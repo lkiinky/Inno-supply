@@ -85,12 +85,10 @@ export default function AdminShell({ children }) {
   const [checking, setChecking] = useState(true);
 
   useEffect(() => {
+    // มีรหัสที่เคยล็อกอินในแท็บนี้ = เข้าเลย ไม่ต้องยิงตรวจซ้ำ (ถ้ารหัสถูกเปลี่ยน API จะตอบ 401 แล้วเด้งไปหน้าล็อกอินเอง)
     const saved = ss.get(PW_KEY);
-    if (!saved) return setChecking(false);
-    call(saved, '/api/sizes', { method: 'POST', body: { check: true } })
-      .then(() => setPassword(saved))
-      .catch(() => ss.set(PW_KEY, null))
-      .finally(() => setChecking(false));
+    if (saved) setPassword(saved);
+    setChecking(false);
   }, []);
 
   const logout = useCallback(() => { ss.set(PW_KEY, null); setPassword(null); }, []);
