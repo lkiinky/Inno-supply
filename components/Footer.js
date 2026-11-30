@@ -28,7 +28,7 @@ export default function Footer() {
         </div>
         <div className="footer-bottom">
           <span>© {new Date().getFullYear()} {SITE.legal} All rights reserved.</span>
-          <span>เลขทะเบียนนิติบุคคล {SITE.taxId} · {SITE.domain}</span>
+          <span>เลขทะเบียนนิติบุคคล {SITE.taxId}</span>
         </div>
       </div>
     </footer>
