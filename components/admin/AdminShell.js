@@ -11,10 +11,11 @@ const NAV = [
   { href: '/admin/customers', label: 'ลูกค้า', icon: 'users' },
   { href: '/admin/stock', label: 'สินค้า', icon: 'box' },
   { href: '/admin/report', label: 'รายงาน', icon: 'chart' },
-  { href: '/admin/sizes', label: 'ขนาดบนเว็บ', icon: 'ruler' },
-  { href: '/admin/settings', label: 'ตั้งค่า', icon: 'settings' },
-  { href: '/admin/users', label: 'ผู้ใช้', icon: 'user', admin: true },
-  { href: '/admin/logs', label: 'ประวัติ', icon: 'history', admin: true },
+  // กลุ่มขวา: เว็บ + ระบบ (แยกจากงานประจำวัน)
+  { href: '/admin/sizes', label: 'ขนาดบนเว็บ', icon: 'ruler', sys: true },
+  { href: '/admin/users', label: 'ผู้ใช้', icon: 'user', sys: true, admin: true },
+  { href: '/admin/logs', label: 'ประวัติ', icon: 'history', sys: true, admin: true },
+  { href: '/admin/settings', label: 'ตั้งค่า', icon: 'settings', sys: true },
 ];
 export const ROLE_LABEL = { admin: 'ผู้ดูแล', staff: 'พนักงาน' };
 
@@ -212,8 +213,10 @@ export default function AdminShell({ children }) {
         {user && (
           <div className="adm-tabs-wrap">
             <nav className="wrap adm-tabs" aria-label="เมนูหลังบ้าน">
-              {nav.map((n) => (
-                <Link key={n.href} href={n.href} className={isActive(n.href) ? 'on' : ''} aria-current={isActive(n.href) ? 'page' : undefined}>
+              {nav.map((n, i) => (
+                <Link key={n.href} href={n.href}
+                  className={[isActive(n.href) && 'on', n.sys && 'sys', n.sys && !nav[i - 1]?.sys && 'sys-first'].filter(Boolean).join(' ')}
+                  aria-current={isActive(n.href) ? 'page' : undefined}>
                   <Icon name={n.icon} />{n.label}
                   {n.href === '/admin/leads' && newLeads > 0 && <span className="nav-count" aria-label={newLeads + ' คำขอใหม่'}>{newLeads}</span>}
                 </Link>
