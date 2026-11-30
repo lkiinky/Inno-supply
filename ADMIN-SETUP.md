@@ -18,8 +18,10 @@
    | `GITHUB_BRANCH` | (ไม่บังคับ) ค่าเริ่มต้น `main` |
 3. กด Redeploy หนึ่งครั้งให้ค่าใหม่มีผล
 
-## ไฟล์ที่เกี่ยวข้อง
-- `admin.html` หน้าหลังบ้าน
-- `api/sizes.js` API (Vercel Function) อ่าน/บันทึกผ่าน GitHub
-- `sizes.js` สคริปต์แสดงตารางขนาดบนหน้าสินค้า
+## โครงสร้างโปรเจกต์ (Next.js)
+- `app/(site)/page.js` หน้าแรก · `app/(site)/[slug]/page.js` หน้าสินค้า
+- `lib/products.js` ข้อความ/สเปกของสินค้าทุกหน้า · `lib/site.js` เบอร์โทร อีเมล ที่อยู่ LINE
+- `app/admin/page.js` หน้าหลังบ้าน · `app/api/sizes/route.js` API บันทึกผ่าน GitHub
+- `components/SizeTable.js` ตารางขนาดบนหน้าสินค้า
 - `data/sizes.json` ข้อมูลขนาด
+- รันบนเครื่อง: `npm install` แล้ว `npm run dev`
