@@ -4,8 +4,8 @@
 //   GITHUB_TOKEN    Fine-grained token (Contents: Read and write เฉพาะ repo นี้)
 //   GITHUB_REPO     (ไม่บังคับ) ค่าเริ่มต้น lkiinky/Inno-supply
 //   GITHUB_BRANCH   (ไม่บังคับ) ค่าเริ่มต้น main
-import crypto from 'node:crypto';
 import { SIZE_PRODUCTS, SIZE_FIELDS } from '@/lib/sizes';
+import { requireAdmin } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,12 +22,6 @@ function cfg() {
   };
 }
 
-function passwordOk(given, expected) {
-  if (!given || !expected) return false;
-  const a = crypto.createHash('sha256').update(String(given)).digest();
-  const b = crypto.createHash('sha256').update(String(expected)).digest();
-  return crypto.timingSafeEqual(a, b);
-}
 
 function gh(c, init) {
   const url = `${process.env.GITHUB_API_URL || 'https://api.github.com'}/repos/${c.repo}/contents/${FILE_PATH}` +
@@ -86,8 +80,11 @@ export async function POST(req) {
   const c = cfg();
   const bad = notConfigured(c);
   if (bad) return bad;
-  const auth = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
-  if (!passwordOk(auth, c.password)) return json({ error: 'รหัสผ่านไม่ถูกต้อง' }, 401);
+  try {
+    await requireAdmin(req);
+  } catch (e) {
+    return json({ error: e.message }, e.status || 401);
+  }
 
   try {
     const body = await req.json().catch(() => ({}));

@@ -17,6 +17,8 @@ export default function NewDoc() {
   const { api } = useAdmin();
   const items = useApi('/api/admin/items');
   const meta = useApi('/api/admin/customers');
+  const team = useApi('/api/admin/salespeople');
+  const [copyOf, setCopyOf] = useState(null);
   const [type, setType] = useState('quote');
   const [docDate, setDocDate] = useState(todayISO());
   const [seller, setSeller] = useState('');
@@ -30,9 +32,30 @@ export default function NewDoc() {
 
   useEffect(() => {
     try { setSeller(localStorage.getItem(SELLER_KEY) || ''); } catch {}
-    const t = new URLSearchParams(window.location.search).get('type');
+    const sp = new URLSearchParams(window.location.search);
+    const t = sp.get('type');
     if (t === 'invoice') { setType('invoice'); setNote(''); }
-  }, []);
+    // คัดลอกจากเอกสารเดิม (?copy=ID) — เติมทุกช่อง วันที่เป็นวันนี้ เลขที่ใหม่
+    const copyId = Number(sp.get('copy'));
+    if (copyId) {
+      api('/api/admin/sales/' + copyId).then((s) => {
+        setCopyOf(s.doc_no);
+        if (!t) setType(s.doc_type);
+        setSeller(s.salesperson || '');
+        setHead({ subject: s.subject || '', attention: s.attention || '', price_valid: s.price_valid || '', payment_term: s.payment_term || '', delivery: s.delivery || '', reference: '' });
+        setCust({ name: s.cust_name, tax_id: s.cust_tax_id || '', branch: s.cust_branch || '', address: s.cust_address || '', phone: s.cust_phone || '' });
+        setVat(Number(s.vat_rate) > 0);
+        setNote(s.note || '');
+        setLines(s.lines.map((l) => ({
+          key: Math.random(), item_id: l.item_id ? String(l.item_id) : '', name: l.name, unit: l.unit || '',
+          qty: String(l.qty), unit_price: String(Number(l.unit_price)), discount_pct: Number(l.discount_pct) ? String(Number(l.discount_pct)) : '',
+        })));
+      }).catch((e) => setMsg({ kind: 'err', text: 'คัดลอกไม่สำเร็จ: ' + e.message }));
+    }
+  }, [api]);
+
+  const sellers = (team.data || []).filter((p) => p.active || p.name === seller);
+  const sellerPhone = (team.data || []).find((p) => p.name === seller)?.phone || '';
 
   const isQuote = type === 'quote';
   const stock = items.data || [];
@@ -78,7 +101,7 @@ export default function NewDoc() {
       const s = await api('/api/admin/sales', {
         method: 'POST',
         body: {
-          type, doc_date: docDate, salesperson: seller, vat, note, ...head,
+          type, doc_date: docDate, salesperson: seller, sales_phone: sellerPhone, vat, note, ...head,
           reference: isQuote ? '' : head.reference,
           customer: { ...cust, tax_id: taxDigits },
           lines: lines.filter((l) => l.item_id || l.name).map((l) => ({
@@ -96,7 +119,7 @@ export default function NewDoc() {
 
   return (
     <form onSubmit={submit}>
-      <PageHead title={'ออก' + DOC_TYPES[type].label} sub={isQuote ? 'ใบเสนอราคาไม่ตัดสต็อก — ออกใบกำกับภาษีจากใบนี้ได้ทีหลังด้วยปุ่มเดียว' : 'บันทึกแล้วระบบจะออกเลขที่และตัดสต็อกให้'}>
+      <PageHead title={'ออก' + DOC_TYPES[type].label} sub={(copyOf ? `คัดลอกจาก ${copyOf} — ตรวจแล้วกดบันทึก จะได้เลขที่ใหม่ · ` : '') + (isQuote ? 'ใบเสนอราคาไม่ตัดสต็อก — ออกใบกำกับภาษีจากใบนี้ได้ทีหลังด้วยปุ่มเดียว' : 'บันทึกแล้วระบบจะออกเลขที่และตัดสต็อกให้')}>
         <div className="seg" role="tablist" aria-label="ประเภทเอกสาร">
           {Object.entries(DOC_TYPES).map(([k, v]) => <button key={k} type="button" aria-selected={type === k} onClick={() => switchType(k)}>{v.label}</button>)}
         </div>
@@ -106,7 +129,13 @@ export default function NewDoc() {
           <h2 className="card-title">ข้อมูลเอกสาร</h2>
           <div className="form-grid">
             <Field label="วันที่ *"><input type="date" required value={docDate} max={todayISO()} onChange={(e) => setDocDate(e.target.value)} /></Field>
-            <Field label="พนักงานขาย / ผู้ออกเอกสาร"><input value={seller} onChange={(e) => setSeller(e.target.value)} list="sellerList" placeholder="เช่น ศิริพรรณ" /></Field>
+            <Field label="พนักงานขาย" hint={team.data && !team.data.length ? 'ยังไม่มีรายชื่อ — เพิ่มที่เมนู ตั้งค่า' : sellerPhone ? 'เบอร์ฝ่ายขายบนเอกสาร: ' + sellerPhone : ''}>
+              <select value={seller} onChange={(e) => setSeller(e.target.value)}>
+                <option value="">— ไม่ระบุ —</option>
+                {sellers.map((p) => <option key={p.id} value={p.name}>{p.name}{p.phone ? ' · ' + p.phone : ''}</option>)}
+                {seller && !sellers.some((p) => p.name === seller) && <option value={seller}>{seller}</option>}
+              </select>
+            </Field>
             {isQuote && <Field label="เรื่อง / Subject" wide><input value={head.subject} onChange={setH('subject')} placeholder="เช่น ใบเสนอปรับราคาพาเลทไม้" /></Field>}
             {!isQuote && <Field label="อ้างอิง / Reference" hint="เช่น เลขที่ใบสั่งซื้อ (PO) ของลูกค้า"><input value={head.reference} onChange={setH('reference')} placeholder="PO-xxxx" /></Field>}
             <Field label="กำหนดยืนราคา"><input value={head.price_valid} onChange={setH('price_valid')} placeholder="7 วัน" /></Field>
@@ -185,7 +214,6 @@ export default function NewDoc() {
         </section>
       </div>
       <datalist id="custList">{customers.map((c) => <option key={c.id} value={c.name}>{c.tax_id || ''}</option>)}</datalist>
-      <datalist id="sellerList">{(meta.data?.salespeople || []).map((s) => <option key={s} value={s} />)}</datalist>
       <datalist id="unitList2">{['ตัว', 'แผ่น', 'ท่อน', 'ชิ้น', 'ชุด', 'ใบ', 'งาน'].map((u) => <option key={u} value={u} />)}</datalist>
       <datalist id="payList">{['เงินสด', '30 วัน', '45 วัน', '60 วัน'].map((s) => <option key={s} value={s} />)}</datalist>
     </form>

@@ -157,3 +157,12 @@ section[id]{scroll-margin-top:84px}
   .section-head h2{font-size:1.75rem}
   .contact-form{padding:18px}
 }
+
+/* active menu */
+.navlinks a:not(.btn){transition:color .15s}
+.navlinks a.active{color:var(--green);font-weight:700}
+.navlinks a.active::after{content:"";position:absolute;left:0;right:0;bottom:-6px;height:2px;border-radius:2px;background:var(--green)}
+@media(max-width:700px){
+  .navlinks a.active::after{display:none}
+  .navlinks a.active{background:var(--mint);margin:0 -12px;padding-left:12px;padding-right:12px;border-radius:10px}
+}

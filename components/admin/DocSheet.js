@@ -3,14 +3,36 @@ import { baht, bahtText, num } from '@/lib/format';
 import { docTitle, dueDate, fmtTaxId, slashDate } from '@/lib/docs';
 import { SITE } from '@/lib/site';
 
-const ROWS_PER_PAGE = 13;
+// จำนวนบรรทัดต่อหน้า A4: หน้าสุดท้ายมีสรุปยอด+ช่องเซ็น จึงได้น้อยกว่าหน้าที่ต่อเนื่อง
+const ROWS_LAST = 13;
+const ROWS_CONT = 23;
+
+function paginate(lines) {
+  const pages = [];
+  let rest = lines.map((l, i) => ({ ...l, no: i + 1 }));
+  while (rest.length > ROWS_LAST) {
+    const take = Math.min(ROWS_CONT, rest.length - 1); // เหลืออย่างน้อย 1 บรรทัดไว้หน้าสุดท้าย
+    pages.push(rest.slice(0, take));
+    rest = rest.slice(take);
+  }
+  pages.push(rest);
+  return pages;
+}
 
 export default function DocSheet({ s, copy }) {
+  const pages = paginate(s.lines);
+  return pages.map((rows, i) => (
+    <Page key={i} s={s} copy={copy} rows={rows} page={i + 1} total={pages.length} />
+  ));
+}
+
+function Page({ s, copy, rows, page, total }) {
   const t = docTitle(s);
   const isQuote = s.doc_type === 'quote';
+  const last = page === total;
   const sub = Number(s.subtotal) + Number(s.discount || 0);
   // เติมบรรทัดว่างให้ตารางยาวเต็มหน้า A4 (เหมือนแบบฟอร์มกระดาษ)
-  const blank = Math.max(0, ROWS_PER_PAGE - s.lines.length);
+  const blank = Math.max(0, (last ? ROWS_LAST : ROWS_CONT) - rows.length);
   const hasDisc = s.lines.some((l) => Number(l.discount_pct) > 0);
   const branchText = (b) => (b ? (/^\d+$/.test(b) ? 'สาขาที่ ' + b : b) : '');
   const due = dueDate(s.doc_date, s.payment_term);
@@ -31,13 +53,14 @@ export default function DocSheet({ s, copy }) {
         <div className="doc-co">
           <b>{SITE.legalTh}</b>
           <div>{SITE.addressShort}</div>
-          <div>โทร {SITE.phone} &nbsp; อีเมล {SITE.email}{SITE.lineId ? <> &nbsp; LINE {SITE.lineId}</> : null}</div>
+          <div>โทร {SITE.phone}{s.sales_phone ? <> &nbsp; ฝ่ายขาย {s.sales_phone}</> : null} &nbsp; อีเมล {SITE.email}{SITE.lineId ? <> &nbsp; LINE {SITE.lineId}</> : null}</div>
           <div>สาขา (Branch) {SITE.branch} &nbsp; เลขผู้เสียภาษีอากร(TAX ID) {SITE.taxId}</div>
         </div>
         <div className="doc-title">
           {copy && <span className="doc-copy">{copy}</span>}
           <div>{t.label}</div>
           <div>{t.en}</div>
+          {total > 1 && <div className="doc-page">หน้า {page}/{total}</div>}
         </div>
       </header>
 
@@ -97,9 +120,9 @@ export default function DocSheet({ s, copy }) {
           </tr>
         </thead>
         <tbody>
-          {s.lines.map((l, i) => (
+          {rows.map((l) => (
             <tr key={l.id}>
-              <td className="c">{i + 1}</td>
+              <td className="c">{l.no}</td>
               <td>{l.name}</td>
               <td className="r">{num(l.qty)} {l.unit}</td>
               <td className="r">{baht(l.unit_price)}</td>
@@ -115,6 +138,8 @@ export default function DocSheet({ s, copy }) {
         </tbody>
       </table>
 
+      {!last && <div className="doc-cont">มีต่อหน้าถัดไป ({page + 1}/{total}) →</div>}
+      {last && <>
       <table className="doc-sum">
         <tbody>
           <tr>
@@ -153,6 +178,7 @@ export default function DocSheet({ s, copy }) {
           </tr>
         </tbody>
       </table>
+      </>}
     </article>
   );
 }

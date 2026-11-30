@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { useAdmin } from '@/components/admin/AdminShell';
+import Icon from '@/components/admin/Icon';
 import { useApi, Loading, PageHead, Msg } from '@/components/admin/ui';
 import { baht, num, thaiMonth, todayISO } from '@/lib/format';
 
@@ -44,7 +45,7 @@ export default function ReportPage() {
   return (
     <>
       <PageHead title="รายงานยอดขาย" sub="สรุปรายเดือนสำหรับทำภาษีขาย (ภ.พ.30) และส่งให้ฝ่ายบัญชี">
-        <button className="btn" onClick={downloadCsv}>⬇ รายงานภาษีขาย (Excel)</button>
+        <button className="btn" onClick={downloadCsv}><Icon name="download" /> รายงานภาษีขาย (Excel)</button>
       </PageHead>
       <div className="toolbar">
         <label className="month-pick">เดือน <input type="month" value={month} max={todayISO().slice(0, 7)} onChange={(e) => e.target.value && setMonth(e.target.value)} /></label>

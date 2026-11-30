@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { useAdmin } from '@/components/admin/AdminShell';
 import { useApi, Loading, Modal, Field, Msg } from '@/components/admin/ui';
 import DocSheet from '@/components/admin/DocSheet';
+import Icon from '@/components/admin/Icon';
 import { docTitle } from '@/lib/docs';
 
 function VoidForm({ sale, onDone, onClose }) {
@@ -84,7 +85,8 @@ export default function DocDetail() {
                 <div className="seg" role="tablist" aria-label="ฉบับ">
                   {['ต้นฉบับ', 'สำเนา'].map((c) => <button key={c} type="button" aria-selected={copy === c} onClick={() => setCopy(c)}>{c}</button>)}
                 </div>
-                <button className="btn" onClick={() => window.print()}>🖨 พิมพ์ / PDF</button>
+                <button className="btn" onClick={() => window.print()}><Icon name="print" /> พิมพ์ / PDF</button>
+                <Link className="btn outline" href={'/admin/sales/new?copy=' + s.id}><Icon name="copy" /> คัดลอกเป็นใบใหม่</Link>
                 {isQuote && s.status === 'active' && !s.converted && (
                   <button className="btn outline" disabled={busy} onClick={convert}>{busy ? 'กำลังออก…' : '→ ออกใบกำกับภาษีจากใบนี้'}</button>
                 )}

@@ -42,7 +42,7 @@ export default function Dashboard() {
                       <li key={it.id}><Link href={'/admin/stock?item=' + it.id}><div><b>{it.name}</b><br /><small>จุดสั่งเพิ่ม {num(it.min_qty)} {it.unit}</small></div><span className={'amt' + (it.qty <= 0 ? ' bad' : ' low')}>{num(it.qty)} {it.unit}</span></Link></li>
                     ))}
                   </ul>
-                ) : <div className="empty">สต็อกปกติทุกรายการ 👍</div>}
+                ) : <div className="empty">สต็อกปกติทุกรายการ</div>}
               </section>
             </div>
           </>

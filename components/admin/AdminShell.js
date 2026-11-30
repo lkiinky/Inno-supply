@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import Icon from './Icon';
 
 const PW_KEY = 'innoAdminPw';
 const ss = {
@@ -10,11 +11,12 @@ const ss = {
 };
 
 const NAV = [
-  { href: '/admin', label: 'ภาพรวม', icon: '◧' },
-  { href: '/admin/sales', label: 'เอกสารขาย', icon: '🧾' },
-  { href: '/admin/stock', label: 'สต็อก', icon: '▦' },
-  { href: '/admin/report', label: 'รายงาน', icon: '📊' },
-  { href: '/admin/sizes', label: 'ขนาดบนเว็บ', icon: '⇲' },
+  { href: '/admin', label: 'ภาพรวม', icon: 'dashboard' },
+  { href: '/admin/sales', label: 'เอกสารขาย', icon: 'doc' },
+  { href: '/admin/stock', label: 'สต็อก', icon: 'box' },
+  { href: '/admin/report', label: 'รายงาน', icon: 'chart' },
+  { href: '/admin/sizes', label: 'ขนาดบนเว็บ', icon: 'ruler' },
+  { href: '/admin/settings', label: 'ตั้งค่า', icon: 'settings' },
 ];
 
 const AdminCtx = createContext(null);
@@ -118,7 +120,7 @@ export default function AdminShell({ children }) {
             <nav className="wrap adm-tabs" aria-label="เมนูหลังบ้าน">
               {NAV.map((n) => (
                 <Link key={n.href} href={n.href} className={isActive(n.href) ? 'on' : ''} aria-current={isActive(n.href) ? 'page' : undefined}>
-                  <span aria-hidden="true">{n.icon}</span>{n.label}
+                  <Icon name={n.icon} />{n.label}
                 </Link>
               ))}
             </nav>
