@@ -1,0 +1,58 @@
+import { query, tx } from '@/lib/db';
+import { adminRoute, json, readBody, str, int, money, HttpError } from '@/lib/auth';
+
+export const dynamic = 'force-dynamic';
+
+const itemId = async (ctx) => int((await ctx.params).id, { min: 1, name: 'รหัสสินค้า' });
+
+// รายละเอียด + ประวัติเข้าออก 100 รายการล่าสุด
+export const GET = adminRoute(async (req, ctx) => {
+  const id = await itemId(ctx);
+  const [item] = await query('SELECT * FROM items WHERE id=$1', [id]);
+  if (!item) throw new HttpError(404, 'ไม่พบสินค้า');
+  const moves = await query(
+    `SELECT m.id, m.sale_id, m.change, m.reason, m.note, m.created_at, s.doc_no, s.cust_name
+       FROM stock_moves m LEFT JOIN sales s ON s.id = m.sale_id
+      WHERE m.item_id=$1 ORDER BY m.id DESC LIMIT 100`, [id]);
+  return json({ item, moves });
+});
+
+// แก้ข้อมูลสินค้า (ไม่แก้จำนวน — จำนวนเปลี่ยนผ่าน POST เท่านั้น เพื่อให้มีประวัติ)
+export const PATCH = adminRoute(async (req, ctx) => {
+  const id = await itemId(ctx);
+  const b = await readBody(req);
+  const name = str(b.name, 200);
+  if (!name) throw new HttpError(400, 'กรุณาใส่ชื่อสินค้า');
+  const [it] = await query(
+    `UPDATE items SET sku=$2, name=$3, category=$4, spec=$5, unit=$6, price=$7, min_qty=$8, active=$9
+      WHERE id=$1 RETURNING *`,
+    [id, str(b.sku, 50) || null, name, str(b.category, 50) || null, str(b.spec, 200) || null,
+      str(b.unit, 20) || 'ชิ้น', money(b.price ?? 0) / 100, int(b.min_qty ?? 0, { min: 0, max: 1e7, name: 'จุดสั่งเพิ่ม' }), b.active !== false]
+  );
+  if (!it) throw new HttpError(404, 'ไม่พบสินค้า');
+  return json(it);
+});
+
+// รับเข้า / ปรับยอด  { mode: 'receive' | 'adjust', qty, note }
+//   receive: บวกเพิ่มตามจำนวน   adjust: ตั้งยอดคงเหลือใหม่ตามที่นับได้
+export const POST = adminRoute(async (req, ctx) => {
+  const id = await itemId(ctx);
+  const b = await readBody(req);
+  const note = str(b.note, 200) || null;
+  const item = await tx(async (q) => {
+    const [cur] = await q('SELECT qty FROM items WHERE id=$1 FOR UPDATE', [id]);
+    if (!cur) throw new HttpError(404, 'ไม่พบสินค้า');
+    let change;
+    if (b.mode === 'adjust') {
+      change = int(b.qty, { min: 0, max: 1e7, name: 'ยอดที่นับได้' }) - cur.qty;
+    } else {
+      change = int(b.qty, { min: 1, max: 1e7, name: 'จำนวนรับเข้า' });
+    }
+    if (change === 0) throw new HttpError(400, 'ยอดไม่เปลี่ยน');
+    const [it] = await q('UPDATE items SET qty = qty + $2 WHERE id=$1 RETURNING *', [id, change]);
+    await q('INSERT INTO stock_moves (item_id, change, reason, note) VALUES ($1,$2,$3,$4)',
+      [id, change, b.mode === 'adjust' ? 'adjust' : 'receive', note]);
+    return it;
+  });
+  return json(item);
+});

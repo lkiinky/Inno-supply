@@ -1,0 +1,139 @@
+'use client';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+
+const PW_KEY = 'innoAdminPw';
+const ss = {
+  get: (k) => { try { return sessionStorage.getItem(k); } catch { return null; } },
+  set: (k, v) => { try { v == null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch {} },
+};
+
+const NAV = [
+  { href: '/admin', label: 'ภาพรวม', icon: '◧' },
+  { href: '/admin/sales', label: 'ขาย / ใบกำกับ', icon: '🧾' },
+  { href: '/admin/stock', label: 'สต็อก', icon: '▦' },
+  { href: '/admin/report', label: 'รายงาน', icon: '📊' },
+  { href: '/admin/sizes', label: 'ขนาดบนเว็บ', icon: '⇲' },
+];
+
+const AdminCtx = createContext(null);
+export const useAdmin = () => useContext(AdminCtx);
+
+async function call(password, path, { method = 'GET', body } = {}) {
+  const r = await fetch(path, {
+    method,
+    cache: 'no-store',
+    headers: { Authorization: 'Bearer ' + password, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(j.error || 'เกิดข้อผิดพลาด (' + r.status + ')'), { status: r.status });
+  return j;
+}
+
+function EyeIcon({ off }) {
+  return off ? (
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M3 3l18 18M10.6 10.6a2 2 0 002.8 2.8M9.9 5.1A10 10 0 0112 5c6 0 10 7 10 7a17 17 0 01-3.2 4M6.6 6.6C3.9 8.4 2 12 2 12s4 7 10 7a9.7 9.7 0 005.4-1.6" /></svg>
+  ) : (
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
+  );
+}
+
+function Login({ onOk }) {
+  const [pw, setPw] = useState('');
+  const [show, setShow] = useState(false);
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  async function submit(e) {
+    e.preventDefault();
+    setErr(''); setBusy(true);
+    try {
+      await call(pw, '/api/sizes', { method: 'POST', body: { check: true } });
+      onOk(pw);
+    } catch (e2) {
+      setErr(e2.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <main className="wrap adm">
+      <section className="card login">
+        <h1>เข้าสู่ระบบหลังบ้าน</h1>
+        <p className="muted">ขาย ออกใบกำกับภาษี จัดการสต็อก และขนาดสินค้าบนเว็บ</p>
+        <form onSubmit={submit}>
+          <label htmlFor="pw">รหัสผ่าน</label>
+          <div className="pw-wrap">
+            <input id="pw" type={show ? 'text' : 'password'} autoComplete="current-password" required value={pw} onChange={(e) => setPw(e.target.value)} />
+            <button type="button" className="pw-eye" aria-label={show ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'} aria-pressed={show} onClick={() => setShow(!show)}><EyeIcon off={show} /></button>
+          </div>
+          {/[฀-๿]/.test(pw) && <div className="pw-warn">⚠ กำลังพิมพ์เป็นภาษาไทยอยู่ — ถ้ารหัสเป็นภาษาอังกฤษ กดปุ่ม ~ (เปลี่ยนภาษา) แล้วพิมพ์ใหม่</div>}
+          <button className="btn submit" style={{ marginTop: 14 }} type="submit" disabled={busy}>{busy ? 'กำลังตรวจสอบ…' : 'เข้าสู่ระบบ'}</button>
+        </form>
+        {err && <div className="msg err">{err}</div>}
+      </section>
+    </main>
+  );
+}
+
+export default function AdminShell({ children }) {
+  const pathname = usePathname();
+  const [password, setPassword] = useState(null);
+  const [checking, setChecking] = useState(true);
+
+  useEffect(() => {
+    const saved = ss.get(PW_KEY);
+    if (!saved) return setChecking(false);
+    call(saved, '/api/sizes', { method: 'POST', body: { check: true } })
+      .then(() => setPassword(saved))
+      .catch(() => ss.set(PW_KEY, null))
+      .finally(() => setChecking(false));
+  }, []);
+
+  const logout = useCallback(() => { ss.set(PW_KEY, null); setPassword(null); }, []);
+  const api = useCallback(async (path, opts) => {
+    try {
+      return await call(password, path, opts);
+    } catch (e) {
+      if (e.status === 401) logout();
+      throw e;
+    }
+  }, [password, logout]);
+
+  const isActive = (href) => (href === '/admin' ? pathname === '/admin' : pathname.startsWith(href));
+
+  return (
+    <div className="adm-page">
+      <header className="navbar adm-top no-print">
+        <div className="wrap navinner">
+          <Link className="brand" href="/admin"><img className="brand-logo" src="/logo.png" alt="INNO SUPPLY" /><span className="adm-badge">หลังบ้าน</span></Link>
+          <nav className="adm-nav">
+            <a href="/" target="_blank">ดูเว็บ ↗</a>
+            {password && <button type="button" onClick={logout}>ออกจากระบบ</button>}
+          </nav>
+        </div>
+        {password && (
+          <div className="adm-tabs-wrap">
+            <nav className="wrap adm-tabs" aria-label="เมนูหลังบ้าน">
+              {NAV.map((n) => (
+                <Link key={n.href} href={n.href} className={isActive(n.href) ? 'on' : ''} aria-current={isActive(n.href) ? 'page' : undefined}>
+                  <span aria-hidden="true">{n.icon}</span>{n.label}
+                </Link>
+              ))}
+            </nav>
+          </div>
+        )}
+      </header>
+      {checking ? (
+        <main className="wrap adm"><div className="empty">กำลังโหลด…</div></main>
+      ) : !password ? (
+        <Login onOk={(pw) => { ss.set(PW_KEY, pw); setPassword(pw); }} />
+      ) : (
+        <AdminCtx.Provider value={{ api, password, logout }}>
+          <main className="wrap adm">{children}</main>
+        </AdminCtx.Provider>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,21 @@
+import { query } from '@/lib/db';
+import { adminRoute, json } from '@/lib/auth';
+import { todayISO } from '@/lib/format';
+
+export const dynamic = 'force-dynamic';
+
+export const GET = adminRoute(async () => {
+  const ym = todayISO().slice(0, 7);
+  const [month] = await query(
+    `SELECT COUNT(*)::int AS count, COALESCE(SUM(total),0) AS total
+       FROM sales WHERE to_char(doc_date,'YYYY-MM')=$1 AND status='active'`, [ym]);
+  const [stock] = await query(
+    `SELECT COUNT(*)::int AS items, COALESCE(SUM(qty),0)::int AS units,
+            COUNT(*) FILTER (WHERE qty <= min_qty)::int AS low
+       FROM items WHERE active`);
+  const low = await query(
+    'SELECT id, name, qty, min_qty, unit FROM items WHERE active AND qty <= min_qty ORDER BY qty LIMIT 10');
+  const recent = await query(
+    `SELECT id, doc_no, doc_date, cust_name, total, status, salesperson FROM sales ORDER BY id DESC LIMIT 8`);
+  return json({ month: { ym, ...month }, stock, low, recent });
+});

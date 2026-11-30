@@ -26,7 +26,9 @@ export default function QuoteForm() {
       '\nรายละเอียด: ' + (f.get('detail') || '-')
     );
     window.location.href = 'mailto:' + SITE.email + '?subject=' + subject + '&body=' + body;
+    setSent(true);
   }
+  const [sent, setSent] = useState(false);
 
   return (
     <form className="contact-form" onSubmit={submit} data-hide-mbar>
@@ -49,6 +51,12 @@ export default function QuoteForm() {
         <textarea id="detail" name="detail" placeholder="ระบุขนาด จำนวน หรือแนบรายละเอียดในอีเมลภายหลังได้" />
       </div>
       <button className="btn submit" type="submit">ส่งคำขอใบเสนอราคา →</button>
+      {sent && (
+        <div className="form-sent" role="status">
+          ✓ เปิดแอปอีเมลแล้ว กด “ส่ง” ในแอปอีเมลเพื่อส่งถึงบริษัท<br />
+          ถ้าแอปอีเมลไม่เปิด โทร <a href={SITE.phoneHref}><b>{SITE.phone}</b></a> หรือส่งอีเมลถึง <a href={'mailto:' + SITE.email}>{SITE.email}</a>
+        </div>
+      )}
       <p className="form-note">
         ปุ่มนี้จะเปิดแอปอีเมลพร้อมข้อความที่กรอกไว้ · ต้องการคุยเร็วกว่า? โทร <a href={SITE.phoneHref}><b>{SITE.phone}</b></a>
       </p>

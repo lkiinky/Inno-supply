@@ -1,27 +1,39 @@
-# หลังบ้าน: จัดการขนาดสินค้า
+# หลังบ้าน INNO SUPPLY
 
-- หน้าหลังบ้าน: `https://<โดเมนเว็บ>/admin`
-- ข้อมูลขนาดเก็บใน `data/sizes.json` เมื่อกด "บันทึก" ระบบจะ commit ไฟล์นี้ลง GitHub แล้ว Vercel deploy ใหม่เอง (~1 นาที)
-- หน้าสินค้า (พาเลท / ลัง / แพ็คกิ้ง / ขาไม้) จะแสดงตาราง "ขนาดที่มีให้เลือก" อัตโนมัติเมื่อมีข้อมูล
+หน้าหลังบ้าน: `/admin` (รหัสผ่านเดียวใช้ร่วมกัน = `ADMIN_PASSWORD`)
+
+| เมนู | ทำอะไร | เก็บข้อมูลที่ |
+|---|---|---|
+| ภาพรวม | ยอดขายเดือนนี้ สินค้าใกล้หมด ใบกำกับล่าสุด | ฐานข้อมูล |
+| ขาย / ใบกำกับ | ออกใบกำกับภาษี (เลขที่ INVปปปป-0001 เรียงต่อกันรายปี) ตัดสต็อกอัตโนมัติ พิมพ์/PDF ยกเลิกใบ (คืนสต็อก เลขที่ยังอยู่) | ฐานข้อมูล |
+| สต็อก | เพิ่มสินค้า (เลือกจากขนาดบนเว็บ หรือเพิ่มเอง) รับเข้า ปรับยอดตามที่นับ ดูประวัติเข้า-ออก | ฐานข้อมูล |
+| รายงาน | สรุปรายเดือน แยกลูกค้า/พนักงานขาย/สินค้า + ดาวน์โหลดรายงานภาษีขาย (CSV เปิดใน Excel) | ฐานข้อมูล |
+| ขนาดบนเว็บ | ตาราง "ขนาดที่มีให้เลือก" ในหน้าสินค้า | `data/sizes.json` ใน GitHub |
+
+> ข้อมูลลูกค้า/การขายอยู่ในฐานข้อมูล (Neon Postgres) เท่านั้น ไม่อยู่ใน GitHub เพราะ repo เป็น Public
 
 ## ตั้งค่าครั้งแรก (ทำครั้งเดียว)
 
-1. สร้าง GitHub token: GitHub → Settings → Developer settings → Personal access tokens → **Fine-grained tokens** → Generate new token
-   - Repository access: **Only select repositories** → `Inno-supply`
-   - Permissions → Repository permissions → **Contents: Read and write**
-2. Vercel → โปรเจกต์ → Settings → **Environment Variables** เพิ่ม:
+1. **ฐานข้อมูล:** Vercel → โปรเจกต์ `inno-supply` → **Storage** → Create Database → **Neon** (Free) → Connect กับโปรเจกต์
+   Vercel จะใส่ `DATABASE_URL` ให้อัตโนมัติ ตารางจะถูกสร้างเองตอนใช้งานครั้งแรก
+2. **GitHub token** (สำหรับเมนูขนาดบนเว็บ): GitHub → Settings → Developer settings → Fine-grained tokens
+   - Only select repositories → `Inno-supply` · Contents: **Read and write**
+3. Vercel → Settings → **Environment Variables**:
    | ชื่อ | ค่า |
    |---|---|
-   | `ADMIN_PASSWORD` | รหัสผ่านเข้าหน้า /admin (ตั้งให้ยาวและเดายาก) |
-   | `GITHUB_TOKEN` | token จากข้อ 1 |
-   | `GITHUB_REPO` | (ไม่บังคับ) ค่าเริ่มต้น `lkiinky/Inno-supply` |
-   | `GITHUB_BRANCH` | (ไม่บังคับ) ค่าเริ่มต้น `main` |
-3. กด Redeploy หนึ่งครั้งให้ค่าใหม่มีผล
+   | `ADMIN_PASSWORD` | รหัสผ่านเข้าหน้า /admin |
+   | `GITHUB_TOKEN` | token จากข้อ 2 |
+   | `DATABASE_URL` | (Vercel ใส่ให้จากข้อ 1) |
+4. Redeploy หนึ่งครั้ง
+
+## ใบกำกับภาษี — ควรให้ฝ่ายบัญชีตรวจก่อนใช้จริง
+- ข้อมูลผู้ขาย (ชื่อ ที่อยู่ เลขผู้เสียภาษี สาขา) แก้ที่ `lib/site.js`
+- ระบบคิด VAT 7% จากราคาก่อน VAT (ปิดได้ต่อใบ — จะออกเป็น "ใบส่งของ / ใบแจ้งหนี้" แทน)
+- ใบที่ออกแล้วแก้ไม่ได้ ให้ "ยกเลิก" แล้วออกใบใหม่ (ตามหลักบัญชี)
 
 ## โครงสร้างโปรเจกต์ (Next.js)
-- `app/(site)/page.js` หน้าแรก · `app/(site)/[slug]/page.js` หน้าสินค้า
-- `lib/products.js` ข้อความ/สเปกของสินค้าทุกหน้า · `lib/site.js` เบอร์โทร อีเมล ที่อยู่ LINE
-- `app/admin/page.js` หน้าหลังบ้าน · `app/api/sizes/route.js` API บันทึกผ่าน GitHub
-- `components/SizeTable.js` ตารางขนาดบนหน้าสินค้า
-- `data/sizes.json` ข้อมูลขนาด
-- รันบนเครื่อง: `npm install` แล้ว `npm run dev`
+- `app/(site)/` หน้าเว็บสาธารณะ · `lib/products.js` ข้อความสินค้า · `lib/site.js` ข้อมูลบริษัท
+- `app/admin/` หน้าหลังบ้าน · `components/admin/` ส่วนประกอบหลังบ้าน
+- `app/api/admin/` API stock/ขาย/รายงาน · `app/api/sizes/` API ขนาดบนเว็บ
+- `lib/db.js` ฐานข้อมูล + โครงสร้างตาราง · `lib/format.js` เงินบาท วันที่ไทย ตัวอักษรบาท
+- รันบนเครื่อง: `npm install` → ตั้ง `PGLITE_DIR=./.pglite` และ `ADMIN_PASSWORD` → `npm run dev` (ไม่ต้องมี Postgres จริง)

@@ -48,7 +48,7 @@ export default function Home() {
                 <div className="product-body">
                   <h3>{p.short || p.name}</h3>
                   <p>{p.card}</p>
-                  <span className="text-link">ดูขนาดและรายละเอียด →</span>
+                  <span className="text-link">ดูรายละเอียด →</span>
                 </div>
               </Link>
             ))}
@@ -125,7 +125,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="section" id="contact">
+      <section className="section" id="contact" data-hide-mbar>
         <div className="wrap contact-grid">
           <div>
             <span className="eyebrow">CONTACT INNO SUPPLY</span>

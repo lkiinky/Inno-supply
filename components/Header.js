@@ -1,12 +1,25 @@
 'use client';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 export default function Header() {
   const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const close = () => setOpen(false);
+  useEffect(() => {
+    const h = () => setScrolled(window.scrollY > 8);
+    h();
+    window.addEventListener('scroll', h, { passive: true });
+    return () => window.removeEventListener('scroll', h);
+  }, []);
+  useEffect(() => {
+    if (!open) return;
+    const h = (e) => e.key === 'Escape' && setOpen(false);
+    window.addEventListener('keydown', h);
+    return () => window.removeEventListener('keydown', h);
+  }, [open]);
   return (
-    <header className="navbar">
+    <header className={'navbar' + (scrolled ? ' scrolled' : '')}>
       <div className="wrap navinner">
         <Link className="brand" href="/" aria-label="INNO SUPPLY หน้าแรก" onClick={close}>
           <img className="brand-logo" src="/logo.png" alt="INNO SUPPLY" />

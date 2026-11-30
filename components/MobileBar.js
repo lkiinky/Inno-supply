@@ -14,7 +14,7 @@ export default function MobileBar({ quoteHref = '/#contact' }) {
         es.forEach((e) => vis.set(e.target, e.isIntersecting));
         setHide([...vis.values()].some(Boolean));
       },
-      { threshold: 0.15 }
+      { threshold: 0 }
     );
     targets.forEach((t) => io.observe(t));
     return () => io.disconnect();
