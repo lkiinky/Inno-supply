@@ -2,9 +2,10 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { useAdmin } from '@/components/admin/AdminShell';
-import { useApi, Msg, PageHead, Field } from '@/components/admin/ui';
+import { useApi, Msg, PageHead, Field, ChoiceInput, TERM_CHOICES } from '@/components/admin/ui';
 import { baht, bahtText, num, todayISO } from '@/lib/format';
-import { DOC_TYPES, dueDate, slashDate } from '@/lib/docs';
+import { DOC_TYPES, dueDate, slashDate, fmtTaxId } from '@/lib/docs';
+import Icon from '@/components/admin/Icon';
 
 const SELLER_KEY = 'innoSeller';
 const QUOTE_NOTE = '*บริการส่งขั้นต่ำ 50 ตัวขึ้นไป*';
@@ -45,9 +46,7 @@ export default function NewDoc() {
     const leadId = Number(sp.get('lead'));
     const custId = Number(sp.get('customer'));
     if (custId) {
-      api('/api/admin/customers/' + custId).then((c) => {
-        setCust({ name: c.name, tax_id: c.tax_id || '', branch: c.branch || '', address: c.address || '', phone: c.phone || '' });
-      }).catch(() => {});
+      api('/api/admin/customers/' + custId).then(pickCustomer).catch(() => {});
     }
     if (leadId) {
       api('/api/admin/leads/' + leadId).then((l) => {
@@ -55,6 +54,7 @@ export default function NewDoc() {
         setType('quote');
         setHead((h) => ({ ...h, attention: 'คุณ' + l.name }));
         setCust((c) => ({ ...c, name: l.company || l.name, phone: l.phone || '' }));
+        setManual(true);
       }).catch((e) => setMsg({ kind: 'err', text: 'โหลดคำขอไม่สำเร็จ: ' + e.message }));
     }
     // ออกใบกำกับจากใบเสนอราคา (?from=ID): ราคาตามที่เสนอ ใส่จำนวนที่ลูกค้าสั่งจริง
@@ -66,7 +66,7 @@ export default function NewDoc() {
         setUnitOnly(!!s.unit_only);
         setSeller(s.salesperson || '');
         setHead({ subject: s.subject || '', attention: s.attention || '', price_valid: s.price_valid || '', payment_term: s.payment_term || '', delivery: s.delivery || '', reference: fromId ? s.doc_no : '' });
-        setCust({ name: s.cust_name, tax_id: s.cust_tax_id || '', branch: s.cust_branch || '', address: s.cust_address || '', phone: s.cust_phone || '' });
+        setCust({ id: s.customer_id || undefined, name: s.cust_name, tax_id: s.cust_tax_id || '', branch: s.cust_branch || '', address: s.cust_address || '', phone: s.cust_phone || '' });
         setVat(Number(s.vat_rate) > 0);
         setNote(fromId && s.note === QUOTE_NOTE ? '' : s.note || '');
         setLines(s.lines.map((l) => ({
@@ -93,10 +93,22 @@ export default function NewDoc() {
     if (t === 'quote' && !note) setNote(QUOTE_NOTE);
     if (t === 'invoice' && note === QUOTE_NOTE) setNote('');
   }
-  function setCustName(name) {
-    const hit = customers.find((c) => c.name === name);
-    setCust(hit ? { name: hit.name, tax_id: hit.tax_id || '', branch: hit.branch || '', address: hit.address || '', phone: hit.phone || '' } : { ...cust, name });
+  // เลือกลูกค้าจากรายชื่อ: เติมข้อมูล + ผู้ติดต่อ + เครดิต + เซลล์ประจำ ให้อัตโนมัติ
+  function pickCustomer(c) {
+    setCust({ id: c.id, name: c.name, tax_id: c.tax_id || '', branch: c.branch || '', address: c.address || '', phone: c.phone || '' });
+    setHead((h) => ({ ...h, attention: c.contact || h.attention, payment_term: c.payment_term || h.payment_term }));
+    if (c.salesperson) setSeller(c.salesperson);
+    setManual(false);
+    setCustQ('');
   }
+  const [manual, setManual] = useState(false);
+  const [custQ, setCustQ] = useState('');
+  const custHits = useMemo(() => {
+    const s = custQ.trim().toLowerCase();
+    if (!s) return customers.slice(0, 6);
+    const d = s.replace(/\D/g, '');
+    return customers.filter((c) => [c.name, c.contact, c.phone].some((v) => (v || '').toLowerCase().includes(s)) || (d.length >= 3 && (c.tax_id || '').includes(d))).slice(0, 8);
+  }, [customers, custQ]);
   function setLine(i, patch) {
     setLines((ls) => ls.map((l, j) => (j === i ? { ...l, ...patch } : l)));
   }
@@ -117,6 +129,7 @@ export default function NewDoc() {
   async function submit(e) {
     e.preventDefault();
     setMsg(null);
+    if (!cust.name.trim()) return setMsg({ kind: 'err', text: 'กรุณาเลือกลูกค้า หรือกด “ลูกค้าใหม่ (กรอกเอง)”' });
     if (!isQuote) {
       for (const [i, l] of lines.entries()) {
         const it = byId[l.item_id];
@@ -182,25 +195,65 @@ export default function NewDoc() {
             </Field>
             {isQuote && <Field label="เรื่อง / Subject" wide><input value={head.subject} onChange={setH('subject')} placeholder="เช่น ใบเสนอปรับราคาพาเลทไม้" /></Field>}
             {!isQuote && <Field label="อ้างอิง / Reference" hint="เช่น เลขที่ใบสั่งซื้อ (PO) ของลูกค้า"><input value={head.reference} onChange={setH('reference')} placeholder="PO-xxxx" /></Field>}
-            <Field label="กำหนดยืนราคา"><input value={head.price_valid} onChange={setH('price_valid')} placeholder="7 วัน" /></Field>
+            <Field label="กำหนดยืนราคา"><ChoiceInput ariaLabel="กำหนดยืนราคา" value={head.price_valid} onChange={(v) => setHead({ ...head, price_valid: v })} options={TERM_CHOICES.price} placeholder="เช่น 20 วัน" /></Field>
             <Field label="ชำระภายใน" hint={!isQuote && dueDate(docDate, head.payment_term) ? 'ครบกำหนดชำระ ' + slashDate(dueDate(docDate, head.payment_term)) : ''}>
-              <input value={head.payment_term} onChange={setH('payment_term')} list="payList" placeholder="เช่น 45 วัน" />
+              <ChoiceInput ariaLabel="ชำระภายใน" value={head.payment_term} onChange={(v) => setHead({ ...head, payment_term: v })} options={TERM_CHOICES.payment} placeholder="เช่น 120 วัน" />
             </Field>
-            <Field label="กำหนดส่งสินค้า"><input value={head.delivery} onChange={setH('delivery')} placeholder="เช่น 7-10 วัน" /></Field>
+            <Field label="กำหนดส่งสินค้า"><ChoiceInput ariaLabel="กำหนดส่งสินค้า" value={head.delivery} onChange={(v) => setHead({ ...head, delivery: v })} options={TERM_CHOICES.delivery} placeholder="เช่น ส่งภายในวันที่ 15" /></Field>
           </div>
           <h2 className="card-title" style={{ marginTop: 18 }}>ลูกค้า</h2>
-          <div className="form-grid">
-            <Field label="บริษัท / Company *" wide hint={customers.length ? 'พิมพ์เพื่อเลือกลูกค้าเดิม ข้อมูลจะเติมให้อัตโนมัติ' : ''}>
-              <input required value={cust.name} onChange={(e) => setCustName(e.target.value)} list="custList" placeholder="เช่น บริษัท ตัวอย่าง จำกัด (มหาชน)" />
-            </Field>
-            {isQuote && <Field label="เรียน / Dear"><input value={head.attention} onChange={setH('attention')} placeholder="เช่น คุณลูกค้า" /></Field>}
-            <Field label="เบอร์โทร"><input type="tel" value={cust.phone} onChange={(e) => setCust({ ...cust, phone: e.target.value })} /></Field>
-            <Field label="ที่อยู่ / Address" wide><textarea rows={2} value={cust.address} onChange={(e) => setCust({ ...cust, address: e.target.value })} placeholder="ที่อยู่ตามที่จดทะเบียน" /></Field>
-            <Field label="เลขประจำตัวผู้เสียภาษี" hint={taxDigits && taxDigits.length !== 13 ? `ต้องมี 13 หลัก (ตอนนี้ ${taxDigits.length})` : ''}>
-              <input inputMode="numeric" value={cust.tax_id} onChange={(e) => setCust({ ...cust, tax_id: e.target.value })} placeholder="13 หลัก" />
-            </Field>
-            <Field label="สาขา" hint="สำนักงานใหญ่ หรือเลขสาขา เช่น 00001"><input value={cust.branch} onChange={(e) => setCust({ ...cust, branch: e.target.value })} /></Field>
-          </div>
+          {cust.name && !manual ? (
+            // เลือกลูกค้าแล้ว: แสดงสรุป ไม่ต้องกรอก
+            <div className="cust-card">
+              <div>
+                <b>{cust.name}</b>
+                {cust.address && <div>{cust.address}</div>}
+                <small className="muted">
+                  {[cust.tax_id && 'Tax ID ' + fmtTaxId(cust.tax_id), cust.branch, cust.phone].filter(Boolean).join(' · ') || 'ยังไม่มีเลขภาษี/ที่อยู่'}
+                </small>
+              </div>
+              <div className="row-actions">
+                <button type="button" className="btn outline small" onClick={() => setManual(true)}><Icon name="edit" /> แก้</button>
+                <button type="button" className="btn outline small" onClick={() => { setCust({ name: '', tax_id: '', branch: 'สำนักงานใหญ่', address: '', phone: '' }); setManual(false); }}>เปลี่ยนลูกค้า</button>
+              </div>
+            </div>
+          ) : !manual ? (
+            // ยังไม่เลือก: ค้นหาจากรายชื่อลูกค้า
+            <div className="cust-pick">
+              <input type="search" autoFocus={!editOf && !fromQuote} value={custQ} onChange={(e) => setCustQ(e.target.value)} placeholder="ค้นหาลูกค้า: ชื่อ ผู้ติดต่อ เบอร์โทร เลขภาษี…" aria-label="ค้นหาลูกค้า" />
+              <ul className="cust-hits">
+                {custHits.map((c) => (
+                  <li key={c.id}><button type="button" onClick={() => pickCustomer(c)}>
+                    <b>{c.name}</b>
+                    <small>{[c.contact, c.phone, c.payment_term && 'เครดิต ' + c.payment_term].filter(Boolean).join(' · ') || (c.tax_id ? 'Tax ID ' + fmtTaxId(c.tax_id) : '')}</small>
+                  </button></li>
+                ))}
+                {!custHits.length && <li className="muted none">{customers.length ? 'ไม่พบลูกค้าที่ค้นหา' : 'ยังไม่มีลูกค้าในระบบ'}</li>}
+              </ul>
+              <button type="button" className="btn outline small" onClick={() => { setManual(true); setCust({ ...cust, id: undefined, name: custQ.trim() }); }}><Icon name="plus" /> ลูกค้าใหม่ (กรอกเอง)</button>
+            </div>
+          ) : (
+            // กรอกเอง (ลูกค้าใหม่ หรือแก้ข้อมูลลูกค้าที่เลือก)
+            <div className="form-grid">
+              <Field label="บริษัท / Company *" wide hint={cust.id ? 'แก้แล้วจะอัปเดตข้อมูลลูกค้ารายนี้ด้วย' : 'ลูกค้าใหม่จะถูกบันทึกไว้ เลือกได้ครั้งหน้า'}>
+                <input required value={cust.name} onChange={(e) => setCust({ ...cust, name: e.target.value })} placeholder="เช่น บริษัท ตัวอย่าง จำกัด (มหาชน)" />
+              </Field>
+              <Field label="เบอร์โทร"><input type="tel" value={cust.phone} onChange={(e) => setCust({ ...cust, phone: e.target.value })} /></Field>
+              <Field label="สาขา" hint="สำนักงานใหญ่ หรือเลขสาขา เช่น 00001"><input value={cust.branch} onChange={(e) => setCust({ ...cust, branch: e.target.value })} /></Field>
+              <Field label="ที่อยู่ / Address" wide><textarea rows={2} value={cust.address} onChange={(e) => setCust({ ...cust, address: e.target.value })} placeholder="ที่อยู่ตามที่จดทะเบียน" /></Field>
+              <Field label="เลขประจำตัวผู้เสียภาษี" hint={taxDigits && taxDigits.length !== 13 ? `ต้องมี 13 หลัก (ตอนนี้ ${taxDigits.length})` : ''}>
+                <input inputMode="numeric" value={cust.tax_id} onChange={(e) => setCust({ ...cust, tax_id: e.target.value })} placeholder="13 หลัก" />
+              </Field>
+              <div className="fld" style={{ justifyContent: 'flex-end' }}>
+                <button type="button" className="btn outline small" onClick={() => setManual(false)}>{cust.id ? 'เสร็จ' : 'ค้นหาลูกค้าเดิมแทน'}</button>
+              </div>
+            </div>
+          )}
+          {isQuote && (
+            <div className="form-grid" style={{ marginTop: 12 }}>
+              <Field label="เรียน / Dear" wide><input value={head.attention} onChange={setH('attention')} placeholder="เช่น คุณลูกค้า" /></Field>
+            </div>
+          )}
         </section>
 
         <section className="card">
@@ -274,9 +327,7 @@ export default function NewDoc() {
           </div>
         </section>
       </div>
-      <datalist id="custList">{customers.map((c) => <option key={c.id} value={c.name}>{c.tax_id || ''}</option>)}</datalist>
       <datalist id="unitList2">{['ตัว', 'แผ่น', 'ท่อน', 'ชิ้น', 'ชุด', 'ใบ', 'งาน'].map((u) => <option key={u} value={u} />)}</datalist>
-      <datalist id="payList">{['เงินสด', '30 วัน', '45 วัน', '60 วัน'].map((s) => <option key={s} value={s} />)}</datalist>
     </form>
   );
 }

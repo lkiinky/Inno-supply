@@ -2,26 +2,34 @@
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { useAdmin } from '@/components/admin/AdminShell';
-import { useApi, Loading, PageHead, Modal, Field, Msg } from '@/components/admin/ui';
+import { useApi, Loading, PageHead, Modal, Field, Msg, ChoiceInput, TERM_CHOICES } from '@/components/admin/ui';
 import Icon from '@/components/admin/Icon';
 import { baht } from '@/lib/format';
 import { fmtTaxId, slashDate, DOC_TYPES } from '@/lib/docs';
 
-function EditCustomer({ id, onDone, onClose }) {
+const NEW_CUST = { name: '', tax_id: '', branch: 'สำนักงานใหญ่', address: '', phone: '', email: '', contact: '', payment_term: '', salesperson: '' };
+
+// เพิ่ม (id = null) หรือแก้ไขลูกค้า
+function CustomerForm({ id, onDone, onClose }) {
   const { api } = useAdmin();
-  const { data, error, loading } = useApi('/api/admin/customers/' + id);
-  const [f, setF] = useState(null);
+  const isNew = !id;
+  const { data, error, loading } = useApi(isNew ? null : '/api/admin/customers/' + id);
+  const team = useApi('/api/admin/salespeople');
+  const [f, setF] = useState(isNew ? NEW_CUST : null);
   const [msg, setMsg] = useState(null);
   const [busy, setBusy] = useState(false);
   const v = f || data;
   const set = (k) => (e) => setF({ ...v, [k]: e.target.value });
+  const sellers = (team.data || []).filter((p) => p.active || p.name === v?.salesperson);
 
   async function save(e) {
     e.preventDefault();
     setBusy(true); setMsg(null);
     try {
-      await api('/api/admin/customers/' + id, { method: 'PATCH', body: v });
-      onDone();
+      const c = isNew
+        ? await api('/api/admin/customers', { method: 'POST', body: v })
+        : await api('/api/admin/customers/' + id, { method: 'PATCH', body: v });
+      onDone(c, isNew);
     } catch (err) {
       setMsg({ kind: 'err', text: err.message });
       setBusy(false);
@@ -29,16 +37,26 @@ function EditCustomer({ id, onDone, onClose }) {
   }
 
   return (
-    <Modal title="ข้อมูลลูกค้า" onClose={onClose} wide>
-      <Loading error={error} loading={loading}>
+    <Modal title={isNew ? 'เพิ่มลูกค้า' : 'ข้อมูลลูกค้า'} onClose={onClose} wide>
+      <Loading error={error} loading={!isNew && loading}>
         {v && (
           <form className="form-grid" onSubmit={save}>
-            <Field label="ชื่อลูกค้า / บริษัท *" wide><input required value={v.name || ''} onChange={set('name')} /></Field>
+            <Field label="ชื่อลูกค้า / บริษัท *" wide><input required autoFocus={isNew} value={v.name || ''} onChange={set('name')} placeholder="เช่น บริษัท ตัวอย่าง จำกัด" /></Field>
             <Field label="เลขประจำตัวผู้เสียภาษี"><input inputMode="numeric" value={v.tax_id || ''} onChange={set('tax_id')} placeholder="13 หลัก" /></Field>
             <Field label="สาขา"><input value={v.branch || ''} onChange={set('branch')} placeholder="สำนักงานใหญ่ / 00001" /></Field>
-            <Field label="ที่อยู่" wide><textarea rows={2} value={v.address || ''} onChange={set('address')} /></Field>
+            <Field label="ที่อยู่ (ตามที่จดทะเบียน)" wide><textarea rows={2} value={v.address || ''} onChange={set('address')} /></Field>
+            <Field label="ผู้ติดต่อ (เรียน)"><input value={v.contact || ''} onChange={set('contact')} placeholder="เช่น คุณลูกค้า ฝ่ายจัดซื้อ" /></Field>
             <Field label="เบอร์โทร"><input type="tel" value={v.phone || ''} onChange={set('phone')} /></Field>
             <Field label="อีเมล"><input type="email" value={v.email || ''} onChange={set('email')} /></Field>
+            <Field label="เครดิต / ชำระภายใน" hint="เติมให้อัตโนมัติตอนออกเอกสาร">
+              <ChoiceInput ariaLabel="เครดิต" value={v.payment_term || ''} onChange={(x) => setF({ ...v, payment_term: x })} options={TERM_CHOICES.payment} placeholder="เช่น 120 วัน" />
+            </Field>
+            <Field label="เซลล์ที่ดูแล" hint={team.data && !team.data.length ? 'ยังไม่มีรายชื่อ — เพิ่มที่เมนู ตั้งค่า' : ''}>
+              <select value={v.salesperson || ''} onChange={set('salesperson')}>
+                <option value="">— ไม่ระบุ —</option>
+                {sellers.map((p) => <option key={p.id} value={p.name}>{p.name}</option>)}
+              </select>
+            </Field>
             {data?.docs?.length > 0 && (
               <div className="wide">
                 <div className="fld"><span>เอกสารล่าสุด</span></div>
@@ -52,11 +70,11 @@ function EditCustomer({ id, onDone, onClose }) {
                 </ul>
               </div>
             )}
-            <p className="muted wide" style={{ margin: 0, fontSize: '.85rem' }}>แก้แล้วมีผลกับเอกสารที่ออกหลังจากนี้ เอกสารที่ออกไปแล้วจะไม่เปลี่ยน (ตามหลักบัญชี)</p>
+            {!isNew && <p className="muted wide" style={{ margin: 0, fontSize: '.85rem' }}>แก้แล้วมีผลกับเอกสารที่ออกหลังจากนี้ เอกสารที่ออกไปแล้วจะไม่เปลี่ยน (ตามหลักบัญชี)</p>}
             <Msg msg={msg} />
             <div className="modal-actions wide">
               <button type="button" className="btn outline" onClick={onClose}>ปิด</button>
-              <Link className="btn outline" href={'/admin/sales/new?type=quote&customer=' + id}><Icon name="doc" /> ออกใบเสนอราคา</Link>
+              {!isNew && <Link className="btn outline" href={'/admin/sales/new?type=quote&customer=' + id}><Icon name="doc" /> ออกใบเสนอราคา</Link>}
               <button className="btn" disabled={busy}><Icon name="check" /> {busy ? 'กำลังบันทึก…' : 'บันทึก'}</button>
             </div>
           </form>
@@ -76,13 +94,15 @@ export default function CustomersPage() {
     const s = q.trim().toLowerCase();
     const d = s.replace(/\D/g, '');
     return (data?.customers || []).filter((c) => !s ||
-      [c.name, c.phone, c.email, c.address].some((v) => (v || '').toLowerCase().includes(s)) ||
+      [c.name, c.phone, c.email, c.address, c.contact, c.salesperson].some((v) => (v || '').toLowerCase().includes(s)) ||
       (d && (c.tax_id || '').includes(d)));
   }, [data, q]);
 
   return (
     <>
-      <PageHead title="ลูกค้า" sub="รายชื่อลูกค้าที่เคยออกเอกสาร — กดที่ชื่อเพื่อแก้ที่อยู่ เลขภาษี หรือเบอร์โทร" />
+      <PageHead title="ลูกค้า" sub="เพิ่มลูกค้าไว้ล่วงหน้า ตอนออกเอกสารแค่ค้นหาแล้วเลือก ไม่ต้องกรอกใหม่ทุกครั้ง">
+        <button className="btn" onClick={() => setEditing('new')}><Icon name="plus" /> เพิ่มลูกค้า</button>
+      </PageHead>
       <Msg msg={flash} />
       <div className="toolbar">
         <input type="search" className="search" placeholder="ค้นหาชื่อ เลขภาษี เบอร์โทร…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="ค้นหาลูกค้า" />
@@ -100,8 +120,8 @@ export default function CustomersPage() {
                         <button type="button" className="linklike" onClick={(e) => { e.stopPropagation(); setEditing(c.id); }}><b>{c.name}</b></button>
                         <small className="sub-note">{c.tax_id ? 'Tax ID ' + fmtTaxId(c.tax_id) + (c.branch ? ' · ' + c.branch : '') : 'ไม่มีเลขภาษี'}</small>
                       </td>
-                      <td className="hide-sm">{c.phone}{c.email && <small className="sub-note">{c.email}</small>}</td>
-                      <td className="r hide-sm">฿{baht(c.bought)}<small className="sub-note">{c.docs} เอกสาร</small></td>
+                      <td className="hide-sm">{c.contact || c.phone}{(c.contact ? c.phone : c.email) && <small className="sub-note">{c.contact ? c.phone : c.email}</small>}</td>
+                      <td className="r hide-sm">฿{baht(c.bought)}<small className="sub-note">{c.docs} เอกสาร{c.payment_term ? ' · เครดิต ' + c.payment_term : ''}{c.salesperson ? ' · ' + c.salesperson : ''}</small></td>
                       <td className="r">{c.last_date ? slashDate(c.last_date) : '–'}</td>
                     </tr>
                   ))}
@@ -109,11 +129,11 @@ export default function CustomersPage() {
               </table>
             </div>
           </div>
-        ) : <div className="empty">{data?.customers?.length ? 'ไม่พบลูกค้าตามที่ค้นหา' : 'ยังไม่มีลูกค้า — ลูกค้าจะถูกเพิ่มเองเมื่อออกเอกสารครั้งแรก'}</div>}
+        ) : <div className="empty">{data?.customers?.length ? 'ไม่พบลูกค้าตามที่ค้นหา' : 'ยังไม่มีลูกค้า — กด “เพิ่มลูกค้า” หรือออกเอกสารแล้วระบบจะเพิ่มให้เอง'}</div>}
       </Loading>
       {editing && (
-        <EditCustomer id={editing} onClose={() => setEditing(null)}
-          onDone={() => { setEditing(null); setFlash({ kind: 'ok', text: '✓ บันทึกข้อมูลลูกค้าแล้ว' }); reload(); }} />
+        <CustomerForm id={editing === 'new' ? null : editing} onClose={() => setEditing(null)}
+          onDone={(c, isNew) => { setEditing(null); setFlash({ kind: 'ok', text: isNew ? '✓ เพิ่ม “' + c.name + '” แล้ว — เลือกได้ตอนออกเอกสาร' : '✓ บันทึกข้อมูลลูกค้าแล้ว' }); reload(); }} />
       )}
     </>
   );

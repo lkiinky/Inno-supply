@@ -60,6 +60,35 @@ export function Modal({ title, onClose, children, wide }) {
   );
 }
 
+// ตัวเลือกที่ใช้บ่อย (เงื่อนไขชำระ / กำหนดส่ง / ยืนราคา)
+export const TERM_CHOICES = {
+  payment: ['เงินสด', '7 วัน', '15 วัน', '30 วัน', '45 วัน', '60 วัน', '90 วัน'],
+  delivery: ['ภายใน 3 วัน', '3-5 วัน', '7-10 วัน', '10-15 วัน', '15-20 วัน', '30 วัน'],
+  price: ['7 วัน', '15 วัน', '30 วัน', '60 วัน'],
+};
+
+// เลือกจากรายการ หรือ "อื่น ๆ" แล้วพิมพ์เอง
+export function ChoiceInput({ value, onChange, options, placeholder = 'ระบุ…', ariaLabel }) {
+  const isOther = !!value && !options.includes(value);
+  const [other, setOther] = useState(isOther);
+  useEffect(() => { if (value && !options.includes(value)) setOther(true); }, [value, options]);
+  if (other) {
+    return (
+      <div className="choice-other">
+        <input autoFocus={!value} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} aria-label={ariaLabel} />
+        <button type="button" className="ib" title="เลือกจากรายการ" aria-label="เลือกจากรายการ" onClick={() => { setOther(false); onChange(''); }}>▾</button>
+      </div>
+    );
+  }
+  return (
+    <select value={value} aria-label={ariaLabel} onChange={(e) => (e.target.value === '__other' ? (setOther(true), onChange('')) : onChange(e.target.value))}>
+      <option value="">— ไม่ระบุ —</option>
+      {options.map((o) => <option key={o} value={o}>{o}</option>)}
+      <option value="__other">อื่น ๆ (พิมพ์เอง)…</option>
+    </select>
+  );
+}
+
 export function Field({ label, hint, children, wide }) {
   return (
     <label className={'fld' + (wide ? ' wide' : '')}>
