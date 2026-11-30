@@ -116,48 +116,54 @@ a.kpi:hover{border-color:var(--green2)}
 
 /* ===== Document (company form, A4) ===== */
 .doc-wrap{overflow-x:auto;padding-bottom:8px}
-.doc{position:relative;box-sizing:border-box;width:210mm;min-height:297mm;background:#fff;color:#111;margin:0 auto;padding:12mm 12mm 10mm;border:1px solid var(--line);box-shadow:var(--shadow);font-size:12.5px;line-height:1.45}
+.doc{--ln:#555;--ln2:#c9cfc6;--hd:#eef3ec;--lb:#f6f8f4;position:relative;box-sizing:border-box;width:210mm;min-height:297mm;background:#fff;color:#1a1a1a;margin:0 auto;padding:12mm 12mm 10mm;border:1px solid var(--line);box-shadow:var(--shadow);font-size:12.5px;line-height:1.45}
 .doc.is-void:after{content:"ยกเลิก";position:absolute;inset:0;display:grid;place-items:center;font-size:120px;font-weight:800;color:#b4231822;transform:rotate(-24deg);pointer-events:none}
-.doc-head{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:start;margin-bottom:16px}
-.doc-logo{height:72px;width:auto}
-.doc-co{font-size:12.5px}
-.doc-co b{display:block;font-size:22px;line-height:1.25;margin-bottom:2px}
-.doc-title{text-align:right;font-size:15px;line-height:1.35;min-width:130px}
-.doc-copy{display:inline-block;border:1px solid #888;border-radius:4px;padding:0 8px;font-size:11px;margin-bottom:4px}
 .doc table{width:100%;border-collapse:collapse}
-.doc-info th,.doc-info td{border:1px solid #333;padding:4px 7px;vertical-align:middle;text-align:left}
-.doc-info th{font-weight:400;white-space:nowrap;width:1%}
-.doc-info td.v{width:26%;font-weight:500}
-.doc-info .top{vertical-align:top}
-.doc-info td.addr{position:relative;height:76px}
-.addr-foot{display:flex;justify-content:space-between;gap:10px;margin-top:8px}
-.doc-items{margin-top:-1px}
-.doc-items th{border-top:1px solid #333;border-bottom:1px solid #333;padding:6px 8px;font-weight:600;line-height:1.2;background:#eef3ec;white-space:nowrap}
-.doc-items th.no{width:48px}
-.doc-items th small{font-size:11px;color:#444}
-.doc-items td{padding:5px 8px}
-.doc-items th:first-child,.doc-items td:first-child{border-left:1px solid #333}
-.doc-items th:last-child,.doc-items td:last-child{border-right:1px solid #333}
-.doc-items tbody tr:last-child td{border-bottom:1px solid #333}
-.doc-items .blank td{height:25px}
 .doc .r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .doc .c{text-align:center}
+/* header */
+.doc-head{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;padding-bottom:10px;margin-bottom:12px;border-bottom:2px solid var(--green)}
+.doc-logo{height:70px;width:auto}
+.doc-co{font-size:12px;color:#333}
+.doc-co b{display:block;font-size:21px;line-height:1.25;margin-bottom:3px;color:#111}
+.doc-title{text-align:center;border:1.5px solid var(--green);border-radius:6px;padding:6px 14px;min-width:120px;align-self:start}
+.doc-title div:first-of-type{font-size:17px;font-weight:700;color:var(--green)}
+.doc-title div:last-of-type{font-size:11px;letter-spacing:.1em;color:#555}
+.doc-copy{display:inline-block;font-size:10.5px;color:#555;border-bottom:1px solid #aaa;margin-bottom:2px}
+/* info box */
+.doc-info th,.doc-info td{border:1px solid var(--ln);padding:4px 8px;vertical-align:middle;text-align:left}
+.doc-info th{font-weight:500;white-space:nowrap;width:1%;background:var(--lb);color:#333;font-size:12px}
+.doc-info td{font-weight:500}
+.doc-info td.v{width:24%}
+.doc-info .top{vertical-align:top}
+.doc-info td.addr{height:60px;vertical-align:top}
+.addr-foot{display:flex;justify-content:space-between;gap:10px;margin-top:6px;font-weight:400;color:#333}
+/* items */
+.doc-items{margin-top:8px}
+.doc-items th{background:var(--hd);border:1px solid var(--ln);padding:6px 8px;font-weight:600;white-space:nowrap}
+.doc-items th.no{width:46px}
+.doc-items td{padding:5px 8px;border-left:1px solid var(--ln2);border-right:1px solid var(--ln2)}
+.doc-items td:first-child{border-left-color:var(--ln)}
+.doc-items td:last-child{border-right-color:var(--ln)}
+.doc-items tbody tr:last-child td{border-bottom:1px solid var(--ln)}
+.doc-items .blank td{height:25px}
+/* summary */
 .doc-sum{margin-top:-1px}
-.doc-sum th,.doc-sum td{border:1px solid #333;padding:4px 8px;font-weight:400;text-align:left}
-.doc-sum th{width:30%;white-space:nowrap}
-.doc-sum td.v{width:17%;text-align:right;font-variant-numeric:tabular-nums}
-.doc-sum .words{font-weight:600}
+.doc-sum th,.doc-sum td{border:1px solid var(--ln);padding:4px 8px;font-weight:400;text-align:left}
+.doc-sum th{width:30%;white-space:nowrap;background:var(--lb)}
+.doc-sum td.v{width:17%;text-align:right;font-variant-numeric:tabular-nums;font-weight:500}
+.doc-sum .words{font-weight:600;background:var(--hd);text-align:center}
 .doc-sum .remarks{vertical-align:top}
-.doc-sum .remarks div{white-space:pre-wrap;margin-top:4px;text-align:center}
+.doc-sum .remarks div{white-space:pre-wrap;margin-top:4px}
 .doc-sum .rate{float:right;padding-left:12px}
-.doc-sum .grand th,.doc-sum .grand td{font-weight:700;font-size:14px}
-.doc-sign{margin-top:-1px}
-.doc-sign td{border:1px solid #333;width:50%;padding:12px 18px 14px;text-align:center;vertical-align:top;height:190px}
-.doc-sign small{display:block;color:#444}
-.sign-name{margin-top:6px;font-weight:600}
-.sign-line{border-bottom:1px dotted #333;margin:0 24px;height:78px}
-.sign-date{font-size:12px;margin-top:6px}
-
+.doc-sum .grand th,.doc-sum .grand td{font-weight:700;font-size:14px;background:var(--hd)}
+/* signatures */
+.doc-sign{margin-top:12px;border-collapse:separate!important;border-spacing:12px 0!important;margin-left:-12px;width:calc(100% + 24px)!important}
+.doc-sign td{border:1px solid var(--ln);border-radius:6px;width:50%;padding:12px 18px 14px;text-align:center;vertical-align:top;height:180px}
+.doc-sign small{display:block;color:#555}
+.sign-line{border-bottom:1px dotted #333;margin:0 24px;height:74px}
+.sign-name{margin-top:6px}
+.sign-date{font-size:12px;margin-top:6px;color:#333}
 @media print{
   body{background:#fff}
   .no-print,.adm-top{display:none!important}

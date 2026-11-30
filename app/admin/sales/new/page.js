@@ -79,7 +79,6 @@ export default function NewDoc() {
         method: 'POST',
         body: {
           type, doc_date: docDate, salesperson: seller, vat, note, ...head,
-          price_valid: isQuote ? head.price_valid : '',
           reference: isQuote ? '' : head.reference,
           customer: { ...cust, tax_id: taxDigits },
           lines: lines.filter((l) => l.item_id || l.name).map((l) => ({
@@ -110,11 +109,11 @@ export default function NewDoc() {
             <Field label="พนักงานขาย / ผู้ออกเอกสาร"><input value={seller} onChange={(e) => setSeller(e.target.value)} list="sellerList" placeholder="เช่น ศิริพรรณ" /></Field>
             {isQuote && <Field label="เรื่อง / Subject" wide><input value={head.subject} onChange={setH('subject')} placeholder="เช่น ใบเสนอปรับราคาพาเลทไม้" /></Field>}
             {!isQuote && <Field label="อ้างอิง / Reference" hint="เช่น เลขที่ใบสั่งซื้อ (PO) ของลูกค้า"><input value={head.reference} onChange={setH('reference')} placeholder="PO-xxxx" /></Field>}
-            {isQuote && <Field label="กำหนดยืนราคา"><input value={head.price_valid} onChange={setH('price_valid')} placeholder="7 วัน" /></Field>}
-            <Field label={isQuote ? 'เงื่อนไขการชำระเงิน' : 'เครดิต / เงื่อนไขชำระ'} hint={!isQuote && dueDate(docDate, head.payment_term) ? 'ครบกำหนดชำระ ' + slashDate(dueDate(docDate, head.payment_term)) : ''}>
+            <Field label="กำหนดยืนราคา"><input value={head.price_valid} onChange={setH('price_valid')} placeholder="7 วัน" /></Field>
+            <Field label="ชำระภายใน" hint={!isQuote && dueDate(docDate, head.payment_term) ? 'ครบกำหนดชำระ ' + slashDate(dueDate(docDate, head.payment_term)) : ''}>
               <input value={head.payment_term} onChange={setH('payment_term')} list="payList" placeholder="เช่น 45 วัน" />
             </Field>
-            {isQuote && <Field label="กำหนดส่งสินค้า"><input value={head.delivery} onChange={setH('delivery')} placeholder="เช่น 7-10 วัน" /></Field>}
+            <Field label="กำหนดส่งสินค้า"><input value={head.delivery} onChange={setH('delivery')} placeholder="เช่น 7-10 วัน" /></Field>
           </div>
           <h2 className="card-title" style={{ marginTop: 18 }}>ลูกค้า</h2>
           <div className="form-grid">

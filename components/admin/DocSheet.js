@@ -3,7 +3,7 @@ import { baht, bahtText, num } from '@/lib/format';
 import { docTitle, dueDate, fmtTaxId, slashDate } from '@/lib/docs';
 import { SITE } from '@/lib/site';
 
-const ROWS_PER_PAGE = 14;
+const ROWS_PER_PAGE = 13;
 
 export default function DocSheet({ s, copy }) {
   const t = docTitle(s);
@@ -57,12 +57,11 @@ export default function DocSheet({ s, copy }) {
               <th>กำหนดยืนราคา/Stand Price Term</th><td className="v">{s.price_valid}</td>
             </tr>
             <tr>
-              <th rowSpan={3} className="top">ที่อยู่/Address</th>
-              <td rowSpan={3} className="top addr">{addr}</td>
-              <th>เงื่อนไขการชำระเงิน/Payment Term</th><td className="v">{s.payment_term}</td>
+              <th rowSpan={2} className="top">ที่อยู่/Address</th>
+              <td rowSpan={2} className="top addr">{addr}</td>
+              <th>ชำระภายใน/Payment Term</th><td className="v">{s.payment_term}</td>
             </tr>
             <tr><th>กำหนดส่งสินค้า/Delivery Date</th><td className="v">{s.delivery}</td></tr>
-            <tr><th>พนักงานขาย/Sales</th><td className="v">{s.salesperson}</td></tr>
           </tbody>
         </table>
       ) : (
@@ -73,14 +72,15 @@ export default function DocSheet({ s, copy }) {
               <th>{t.noLabel}</th><td className="v">{s.doc_no}</td>
             </tr>
             <tr>
-              <th rowSpan={5} className="top">ที่อยู่/Address</th>
-              <td rowSpan={5} className="top addr">{addr}</td>
+              <th rowSpan={6} className="top">ที่อยู่/Address</th>
+              <td rowSpan={6} className="top addr">{addr}</td>
               <th>วันที่/Date</th><td className="v">{slashDate(s.doc_date)}</td>
             </tr>
             <tr><th>อ้างอิง/Reference</th><td className="v">{s.reference || s.ref?.doc_no || ''}</td></tr>
-            <tr><th>เงื่อนไขการชำระเงิน/Credit Term</th><td className="v">{s.payment_term}</td></tr>
+            <tr><th>กำหนดยืนราคา/Stand Price Term</th><td className="v">{s.price_valid}</td></tr>
+            <tr><th>ชำระภายใน/Payment Term</th><td className="v">{s.payment_term}</td></tr>
             <tr><th>ครบกำหนดชำระ/Due Date</th><td className="v">{slashDate(due)}</td></tr>
-            <tr><th>พนักงานขาย/Sales</th><td className="v">{s.salesperson}</td></tr>
+            <tr><th>กำหนดส่งสินค้า/Delivery Date</th><td className="v">{s.delivery}</td></tr>
           </tbody>
         </table>
       )}
@@ -147,7 +147,7 @@ export default function DocSheet({ s, copy }) {
               <div>{isQuote ? 'ผู้ออกใบเสนอราคา / Issued By' : 'ผู้มีอำนาจลงนาม / Authorized Signature'}</div>
               <small>{SITE.legalTh}</small>
               <div className="sign-line" />
-              <div className="sign-name">( {s.salesperson || '........................................................'} )</div>
+              <div className="sign-name">( ........................................................ )</div>
               <div className="sign-date">วันที่ / Date {slashDate(s.doc_date)}</div>
             </td>
           </tr>
