@@ -1,6 +1,6 @@
 // เอกสารแบบฟอร์มบริษัท (ใบเสนอราคา / ใบกำกับภาษี) สำหรับดูและพิมพ์ A4
 import { baht, bahtText, num } from '@/lib/format';
-import { docTitle, fmtTaxId, slashDate } from '@/lib/docs';
+import { docTitle, dueDate, fmtTaxId, slashDate } from '@/lib/docs';
 import { SITE } from '@/lib/site';
 
 const ROWS_PER_PAGE = 14;
@@ -13,6 +13,16 @@ export default function DocSheet({ s, copy }) {
   const blank = Math.max(0, ROWS_PER_PAGE - s.lines.length);
   const hasDisc = s.lines.some((l) => Number(l.discount_pct) > 0);
   const branchText = (b) => (b ? (/^\d+$/.test(b) ? 'สาขาที่ ' + b : b) : '');
+  const due = dueDate(s.doc_date, s.payment_term);
+  const addr = (
+    <>
+      <div>{s.cust_address}</div>
+      <div className="addr-foot">
+        <span>{branchText(s.cust_branch)}</span>
+        {s.cust_tax_id && <span>Tax ID {fmtTaxId(s.cust_tax_id)}</span>}
+      </div>
+    </>
+  );
 
   return (
     <article className={'doc' + (s.status === 'void' ? ' is-void' : '')}>
@@ -31,36 +41,49 @@ export default function DocSheet({ s, copy }) {
         </div>
       </header>
 
-      <table className="doc-info">
-        <tbody>
-          <tr>
-            <th>เรื่อง/Subject</th><td>{s.subject || (isQuote ? 'ใบเสนอราคา' : '')}</td>
-            <th>{t.noLabel}</th><td className="v">{s.doc_no}</td>
-          </tr>
-          <tr>
-            <th>เรียน/Dear</th><td>{s.attention}</td>
-            <th>วันที่/Date</th><td className="v">{slashDate(s.doc_date)}</td>
-          </tr>
-          <tr>
-            <th>บริษัท/Company</th><td>{s.cust_name}</td>
-            <th>{isQuote ? 'กำหนดยืนราคา/Stand Price Term' : 'อ้างอิง/Reference'}</th>
-            <td className="v">{isQuote ? s.price_valid : s.reference || s.ref?.doc_no || ''}</td>
-          </tr>
-          <tr>
-            <th rowSpan={3} className="top">ที่อยู่/Address</th>
-            <td rowSpan={3} className="top addr">
-              <div>{s.cust_address}</div>
-              <div className="addr-foot">
-                <span>{branchText(s.cust_branch)}</span>
-                {s.cust_tax_id && <span>Tax ID {fmtTaxId(s.cust_tax_id)}</span>}
-              </div>
-            </td>
-            <th>เงื่อนไขการชำระเงิน/Payment Term</th><td className="v">{s.payment_term}</td>
-          </tr>
-          <tr><th>กำหนดส่งสินค้า/Delivery Date</th><td className="v">{s.delivery}</td></tr>
-          <tr><th>พนักงานขาย/Sales</th><td className="v">{s.salesperson}</td></tr>
-        </tbody>
-      </table>
+      {isQuote ? (
+        <table className="doc-info">
+          <tbody>
+            <tr>
+              <th>เรื่อง/Subject</th><td>{s.subject || 'ใบเสนอราคา'}</td>
+              <th>{t.noLabel}</th><td className="v">{s.doc_no}</td>
+            </tr>
+            <tr>
+              <th>เรียน/Dear</th><td>{s.attention}</td>
+              <th>วันที่/Date</th><td className="v">{slashDate(s.doc_date)}</td>
+            </tr>
+            <tr>
+              <th>บริษัท/Company</th><td>{s.cust_name}</td>
+              <th>กำหนดยืนราคา/Stand Price Term</th><td className="v">{s.price_valid}</td>
+            </tr>
+            <tr>
+              <th rowSpan={3} className="top">ที่อยู่/Address</th>
+              <td rowSpan={3} className="top addr">{addr}</td>
+              <th>เงื่อนไขการชำระเงิน/Payment Term</th><td className="v">{s.payment_term}</td>
+            </tr>
+            <tr><th>กำหนดส่งสินค้า/Delivery Date</th><td className="v">{s.delivery}</td></tr>
+            <tr><th>พนักงานขาย/Sales</th><td className="v">{s.salesperson}</td></tr>
+          </tbody>
+        </table>
+      ) : (
+        <table className="doc-info">
+          <tbody>
+            <tr>
+              <th>ลูกค้า/Customer</th><td className="cust">{s.cust_name}</td>
+              <th>{t.noLabel}</th><td className="v">{s.doc_no}</td>
+            </tr>
+            <tr>
+              <th rowSpan={5} className="top">ที่อยู่/Address</th>
+              <td rowSpan={5} className="top addr">{addr}</td>
+              <th>วันที่/Date</th><td className="v">{slashDate(s.doc_date)}</td>
+            </tr>
+            <tr><th>อ้างอิง/Reference</th><td className="v">{s.reference || s.ref?.doc_no || ''}</td></tr>
+            <tr><th>เงื่อนไขการชำระเงิน/Credit Term</th><td className="v">{s.payment_term}</td></tr>
+            <tr><th>ครบกำหนดชำระ/Due Date</th><td className="v">{slashDate(due)}</td></tr>
+            <tr><th>พนักงานขาย/Sales</th><td className="v">{s.salesperson}</td></tr>
+          </tbody>
+        </table>
+      )}
 
       <table className="doc-items">
         <thead>

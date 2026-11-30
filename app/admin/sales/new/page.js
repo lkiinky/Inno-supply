@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useAdmin } from '@/components/admin/AdminShell';
 import { useApi, Msg, PageHead, Field } from '@/components/admin/ui';
 import { baht, bahtText, num, todayISO } from '@/lib/format';
-import { DOC_TYPES } from '@/lib/docs';
+import { DOC_TYPES, dueDate, slashDate } from '@/lib/docs';
 
 const SELLER_KEY = 'innoSeller';
 const QUOTE_NOTE = '*บริการส่งขั้นต่ำ 50 ตัวขึ้นไป*';
@@ -108,18 +108,20 @@ export default function NewDoc() {
           <div className="form-grid">
             <Field label="วันที่ *"><input type="date" required value={docDate} max={todayISO()} onChange={(e) => setDocDate(e.target.value)} /></Field>
             <Field label="พนักงานขาย / ผู้ออกเอกสาร"><input value={seller} onChange={(e) => setSeller(e.target.value)} list="sellerList" placeholder="เช่น ศิริพรรณ" /></Field>
-            <Field label="เรื่อง / Subject" wide><input value={head.subject} onChange={setH('subject')} placeholder={isQuote ? 'เช่น ใบเสนอปรับราคาพาเลทไม้' : 'เช่น ขายพาเลทไม้'} /></Field>
+            {isQuote && <Field label="เรื่อง / Subject" wide><input value={head.subject} onChange={setH('subject')} placeholder="เช่น ใบเสนอปรับราคาพาเลทไม้" /></Field>}
             {!isQuote && <Field label="อ้างอิง / Reference" hint="เช่น เลขที่ใบสั่งซื้อ (PO) ของลูกค้า"><input value={head.reference} onChange={setH('reference')} placeholder="PO-xxxx" /></Field>}
             {isQuote && <Field label="กำหนดยืนราคา"><input value={head.price_valid} onChange={setH('price_valid')} placeholder="7 วัน" /></Field>}
-            <Field label="เงื่อนไขการชำระเงิน"><input value={head.payment_term} onChange={setH('payment_term')} list="payList" placeholder="เช่น 45 วัน" /></Field>
-            <Field label="กำหนดส่งสินค้า"><input value={head.delivery} onChange={setH('delivery')} placeholder="เช่น 7-10 วัน" /></Field>
+            <Field label={isQuote ? 'เงื่อนไขการชำระเงิน' : 'เครดิต / เงื่อนไขชำระ'} hint={!isQuote && dueDate(docDate, head.payment_term) ? 'ครบกำหนดชำระ ' + slashDate(dueDate(docDate, head.payment_term)) : ''}>
+              <input value={head.payment_term} onChange={setH('payment_term')} list="payList" placeholder="เช่น 45 วัน" />
+            </Field>
+            {isQuote && <Field label="กำหนดส่งสินค้า"><input value={head.delivery} onChange={setH('delivery')} placeholder="เช่น 7-10 วัน" /></Field>}
           </div>
           <h2 className="card-title" style={{ marginTop: 18 }}>ลูกค้า</h2>
           <div className="form-grid">
             <Field label="บริษัท / Company *" wide hint={customers.length ? 'พิมพ์เพื่อเลือกลูกค้าเดิม ข้อมูลจะเติมให้อัตโนมัติ' : ''}>
               <input required value={cust.name} onChange={(e) => setCustName(e.target.value)} list="custList" placeholder="เช่น บริษัท ตัวอย่าง จำกัด (มหาชน)" />
             </Field>
-            <Field label="เรียน / Dear"><input value={head.attention} onChange={setH('attention')} placeholder="เช่น คุณลูกค้า" /></Field>
+            {isQuote && <Field label="เรียน / Dear"><input value={head.attention} onChange={setH('attention')} placeholder="เช่น คุณลูกค้า" /></Field>}
             <Field label="เบอร์โทร"><input type="tel" value={cust.phone} onChange={(e) => setCust({ ...cust, phone: e.target.value })} /></Field>
             <Field label="ที่อยู่ / Address" wide><textarea rows={2} value={cust.address} onChange={(e) => setCust({ ...cust, address: e.target.value })} placeholder="ที่อยู่ตามที่จดทะเบียน" /></Field>
             <Field label="เลขประจำตัวผู้เสียภาษี" hint={taxDigits && taxDigits.length !== 13 ? `ต้องมี 13 หลัก (ตอนนี้ ${taxDigits.length})` : ''}>

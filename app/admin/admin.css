@@ -132,10 +132,12 @@ a.kpi:hover{border-color:var(--green2)}
 .doc-info td.addr{position:relative;height:76px}
 .addr-foot{display:flex;justify-content:space-between;gap:10px;margin-top:8px}
 .doc-items{margin-top:-1px}
-.doc-items th{border:1px solid #333;padding:6px 8px;font-weight:600;line-height:1.2;background:#eef3ec;white-space:nowrap}
+.doc-items th{border-top:1px solid #333;border-bottom:1px solid #333;padding:6px 8px;font-weight:600;line-height:1.2;background:#eef3ec;white-space:nowrap}
 .doc-items th.no{width:48px}
 .doc-items th small{font-size:11px;color:#444}
-.doc-items td{border-left:1px solid #333;border-right:1px solid #333;padding:5px 8px}
+.doc-items td{padding:5px 8px}
+.doc-items th:first-child,.doc-items td:first-child{border-left:1px solid #333}
+.doc-items th:last-child,.doc-items td:last-child{border-right:1px solid #333}
 .doc-items tbody tr:last-child td{border-bottom:1px solid #333}
 .doc-items .blank td{height:25px}
 .doc .r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
