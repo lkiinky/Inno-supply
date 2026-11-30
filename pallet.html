@@ -34,6 +34,7 @@
         <table class="spec-table"><thead><tr><th>ชิ้นส่วน</th><th>ขนาด (มม.)</th><th>จำนวน</th></tr></thead><tbody><tr><td>ไม้แผ่นบน</td><td>15 × 75 × 1200</td><td>9</td></tr><tr><td>ไม้ขวาง</td><td>15 × 75 × 1000</td><td>3</td></tr><tr><td>บล็อกไม้</td><td>75 × 75 × 90</td><td>9</td></tr><tr><td>ไม้แผ่นล่าง</td><td>15 × 75 × 1000</td><td>3</td></tr></tbody></table>
         <div class="load-grid"><div class="load"><b>2,000</b><span>Static Load (kg)</span></div><div class="load"><b>1,000</b><span>Dynamic Load (kg)</span></div><div class="load"><b>800</b><span>Racking Load (kg)</span></div></div>
       </div>
+      <div class="spec-card size-list" data-sizes="pallet" hidden></div>
     </div></section>
     <section class="p-section"><div class="wrap">
       <span class="eyebrow">REQUEST A QUOTE</span><h2>ข้อมูลที่ใช้ประเมินราคา</h2><p class="sub">เตรียมข้อมูลเหล่านี้ไว้ จะช่วยให้ทีมงานประเมินราคาได้เร็วและแม่นยำขึ้น</p>
@@ -48,5 +49,6 @@
     const toggle=document.getElementById('navToggle');const links=document.getElementById('navLinks');toggle.addEventListener('click',()=>{const open=links.classList.toggle('open');toggle.setAttribute('aria-expanded',String(open));toggle.textContent=open?'✕':'☰'});
     document.getElementById('year').textContent=new Date().getFullYear();
   </script>
+  <script src="sizes.js" defer></script>
 </body>
 </html>

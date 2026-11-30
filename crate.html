@@ -29,6 +29,7 @@
     <section class="p-section"><div class="wrap">
       <span class="eyebrow">SIZES</span><h2>ขนาดลังไม้</h2><p class="sub">ลังไม้แต่ละใบผลิตให้พอดีกับสินค้า เพื่อป้องกันการกระแทกและประหยัดพื้นที่ขนส่ง แจ้งขนาดและน้ำหนักสินค้า ทีมงานจะช่วยประเมินโครงสร้างลังให้</p>
       <div class="size-range"><div><small>ขนาด</small><div class="big">ผลิตตามขนาดสินค้า</div></div><div><small>เหมาะกับ</small><b>เครื่องจักร อะไหล่ สินค้าหนัก สินค้าส่งออก</b></div></div>
+      <div class="spec-card size-list" data-sizes="crate" hidden></div>
     </div></section>
     <section class="p-section"><div class="wrap">
       <span class="eyebrow">REQUEST A QUOTE</span><h2>ข้อมูลที่ใช้ประเมินราคา</h2><p class="sub">เตรียมข้อมูลเหล่านี้ไว้ จะช่วยให้ทีมงานประเมินราคาได้เร็วและแม่นยำขึ้น</p>
@@ -43,5 +44,6 @@
     const toggle=document.getElementById('navToggle');const links=document.getElementById('navLinks');toggle.addEventListener('click',()=>{const open=links.classList.toggle('open');toggle.setAttribute('aria-expanded',String(open));toggle.textContent=open?'✕':'☰'});
     document.getElementById('year').textContent=new Date().getFullYear();
   </script>
+  <script src="sizes.js" defer></script>
 </body>
 </html>

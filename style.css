@@ -67,3 +67,6 @@ body{font-family:"IBM Plex Sans Thai",system-ui,-apple-system,"Segoe UI",Tahoma,
 .other-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.other{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;display:block;transition:.2s}.other:hover{transform:translateY(-3px);box-shadow:var(--shadow)}.other img{width:100%;height:150px;object-fit:cover}.other b{display:block;padding:12px 14px}
 @media(max-width:900px){.p-hero-grid{grid-template-columns:1fr;gap:24px}.p-hero-img img{height:300px}}
 @media(max-width:700px){.p-hero{padding:14px 0 40px}.p-hero-img img{height:240px}.p-actions{max-width:none}.p-section{padding:42px 0}.ask-list{grid-template-columns:1fr}.load-grid{grid-template-columns:1fr 1fr 1fr;gap:6px}.load{padding:10px 6px}.load b{font-size:1rem}.p-cta{flex-direction:column;align-items:flex-start;padding:24px}.other-grid{grid-template-columns:1fr 1fr 1fr;gap:8px}.other img{height:90px}.other b{padding:8px 10px;font-size:.85rem}.size-range{flex-direction:column;align-items:flex-start;gap:6px}}
+
+/* ตารางขนาดสินค้า (data/sizes.json) */
+.size-list{margin-top:18px}.size-list h3{margin:0 0 12px}.size-table-wrap{overflow-x:auto}.size-list .spec-table{min-width:420px}

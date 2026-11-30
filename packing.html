@@ -29,6 +29,7 @@
     <section class="p-section"><div class="wrap">
       <span class="eyebrow">CUSTOM PACKING</span><h2>งานแพ็คกิ้งตามสั่ง</h2><p class="sub">ส่งแบบ Drawing รูปถ่าย หรือขนาดสินค้าให้ทีมงาน เพื่อประเมินรูปแบบโครงไม้ วิธียึดสินค้า และราคา</p>
       <div class="size-range"><div><small>ขนาด</small><div class="big">ตามสินค้าแต่ละชิ้น</div></div><div><small>ตัวอย่างงาน</small><b>โครงไม้ครอบเครื่องจักร แท่นรองสินค้าหนัก</b></div></div>
+      <div class="spec-card size-list" data-sizes="packing" hidden></div>
     </div></section>
     <section class="p-section"><div class="wrap">
       <span class="eyebrow">REQUEST A QUOTE</span><h2>ข้อมูลที่ใช้ประเมินราคา</h2><p class="sub">เตรียมข้อมูลเหล่านี้ไว้ จะช่วยให้ทีมงานประเมินราคาได้เร็วและแม่นยำขึ้น</p>
@@ -43,5 +44,6 @@
     const toggle=document.getElementById('navToggle');const links=document.getElementById('navLinks');toggle.addEventListener('click',()=>{const open=links.classList.toggle('open');toggle.setAttribute('aria-expanded',String(open));toggle.textContent=open?'✕':'☰'});
     document.getElementById('year').textContent=new Date().getFullYear();
   </script>
+  <script src="sizes.js" defer></script>
 </body>
 </html>

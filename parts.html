@@ -29,6 +29,7 @@
     <section class="p-section"><div class="wrap">
       <span class="eyebrow">SIZES</span><h2>ตัวอย่างขนาดชิ้นส่วน</h2><p class="sub">ขนาดด้านล่างเป็นชิ้นส่วนของพาเลท 4 ทาง 1000 × 1200 มม. สามารถสั่งผลิตขนาดอื่นได้</p>
       <div class="spec-card"><table class="spec-table"><thead><tr><th>ชิ้นส่วน</th><th>ขนาด (มม.)</th><th>วัสดุ</th></tr></thead><tbody><tr><td>ไม้แผ่นบน</td><td>15 × 75 × 1200</td><td>ไม้ยางพาราอบแห้ง</td></tr><tr><td>ไม้ขวาง</td><td>15 × 75 × 1000</td><td>ไม้ยางพาราอบแห้ง</td></tr><tr><td>บล็อกไม้</td><td>75 × 75 × 90</td><td>ไม้ยางพาราอบแห้ง</td></tr><tr><td>ไม้แผ่นล่าง</td><td>15 × 75 × 1000</td><td>ไม้ยางพาราอบแห้ง</td></tr></tbody></table></div>
+      <div class="spec-card size-list" data-sizes="parts" hidden></div>
     </div></section>
     <section class="p-section"><div class="wrap">
       <span class="eyebrow">REQUEST A QUOTE</span><h2>ข้อมูลที่ใช้ประเมินราคา</h2><p class="sub">เตรียมข้อมูลเหล่านี้ไว้ จะช่วยให้ทีมงานประเมินราคาได้เร็วและแม่นยำขึ้น</p>
@@ -43,5 +44,6 @@
     const toggle=document.getElementById('navToggle');const links=document.getElementById('navLinks');toggle.addEventListener('click',()=>{const open=links.classList.toggle('open');toggle.setAttribute('aria-expanded',String(open));toggle.textContent=open?'✕':'☰'});
     document.getElementById('year').textContent=new Date().getFullYear();
   </script>
+  <script src="sizes.js" defer></script>
 </body>
 </html>
