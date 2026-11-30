@@ -7,10 +7,13 @@ import { SITE } from '@/lib/site';
 const ROWS_LAST = 13;
 const ROWS_CONT = 23;
 
-function paginate(lines) {
+// ใบเสนอราคาแบบราคาต่อหน่วยไม่มีกล่องสรุปยอด หน้าสุดท้ายจึงใส่ได้มากกว่า
+const rowsLast = (s) => (s.unit_only ? ROWS_LAST + 6 : ROWS_LAST);
+
+function paginate(lines, last) {
   const pages = [];
   let rest = lines.map((l, i) => ({ ...l, no: i + 1 }));
-  while (rest.length > ROWS_LAST) {
+  while (rest.length > last) {
     const take = Math.min(ROWS_CONT, rest.length - 1); // เหลืออย่างน้อย 1 บรรทัดไว้หน้าสุดท้าย
     pages.push(rest.slice(0, take));
     rest = rest.slice(take);
@@ -20,7 +23,7 @@ function paginate(lines) {
 }
 
 export default function DocSheet({ s, copy }) {
-  const pages = paginate(s.lines);
+  const pages = paginate(s.lines, rowsLast(s));
   return pages.map((rows, i) => (
     <Page key={i} s={s} copy={copy} rows={rows} page={i + 1} total={pages.length} />
   ));
@@ -29,10 +32,11 @@ export default function DocSheet({ s, copy }) {
 function Page({ s, copy, rows, page, total }) {
   const t = docTitle(s);
   const isQuote = s.doc_type === 'quote';
+  const unitOnly = isQuote && s.unit_only;
   const last = page === total;
   const sub = Number(s.subtotal) + Number(s.discount || 0);
   // เติมบรรทัดว่างให้ตารางยาวเต็มหน้า A4 (เหมือนแบบฟอร์มกระดาษ)
-  const blank = Math.max(0, (last ? ROWS_LAST : ROWS_CONT) - rows.length);
+  const blank = Math.max(0, (last ? rowsLast(s) : ROWS_CONT) - rows.length);
   const hasDisc = s.lines.some((l) => Number(l.discount_pct) > 0);
   const branchText = (b) => (b ? (/^\d+$/.test(b) ? 'สาขาที่ ' + b : b) : '');
   const due = dueDate(s.doc_date, s.payment_term);
@@ -110,17 +114,37 @@ function Page({ s, copy, rows, page, total }) {
 
       <table className="doc-items">
         <thead>
-          <tr>
-            <th className="c no">ลำดับ</th>
-            <th>รายการ</th>
-            <th className="r">จำนวน</th>
-            <th className="r">ราคา/หน่วย</th>
-            {hasDisc && <th className="r">ส่วนลด</th>}
-            <th className="r">จำนวนเงิน</th>
-          </tr>
+          {unitOnly ? (
+            <tr>
+              <th className="c no">ลำดับ</th>
+              <th>รายการ</th>
+              <th className="c">หน่วย</th>
+              <th className="r">ราคา/หน่วย</th>
+              {hasDisc && <th className="r">ส่วนลด</th>}
+              {hasDisc && <th className="r">สุทธิ/หน่วย</th>}
+            </tr>
+          ) : (
+            <tr>
+              <th className="c no">ลำดับ</th>
+              <th>รายการ</th>
+              <th className="r">จำนวน</th>
+              <th className="r">ราคา/หน่วย</th>
+              {hasDisc && <th className="r">ส่วนลด</th>}
+              <th className="r">จำนวนเงิน</th>
+            </tr>
+          )}
         </thead>
         <tbody>
-          {rows.map((l) => (
+          {rows.map((l) => unitOnly ? (
+            <tr key={l.id}>
+              <td className="c">{l.no}</td>
+              <td>{l.name}</td>
+              <td className="c">{l.unit}</td>
+              <td className="r">{baht(l.unit_price)}</td>
+              {hasDisc && <td className="r">{Number(l.discount_pct) ? Number(l.discount_pct) + '%' : '–'}</td>}
+              {hasDisc && <td className="r">{baht(l.amount)}</td>}
+            </tr>
+          ) : (
             <tr key={l.id}>
               <td className="c">{l.no}</td>
               <td>{l.name}</td>
@@ -132,7 +156,7 @@ function Page({ s, copy, rows, page, total }) {
           ))}
           {Array.from({ length: blank }).map((_, i) => (
             <tr key={'b' + i} className="blank">
-              {Array.from({ length: hasDisc ? 6 : 5 }).map((__, j) => <td key={j}>&nbsp;</td>)}
+              {Array.from({ length: unitOnly ? (hasDisc ? 6 : 4) : (hasDisc ? 6 : 5) }).map((__, j) => <td key={j}>&nbsp;</td>)}
             </tr>
           ))}
         </tbody>
@@ -140,6 +164,22 @@ function Page({ s, copy, rows, page, total }) {
 
       {!last && <div className="doc-cont">มีต่อหน้าถัดไป ({page + 1}/{total}) →</div>}
       {last && <>
+      {unitOnly ? (
+        <table className="doc-sum">
+          <tbody>
+            <tr>
+              <td className="remarks unit-note">
+                <b>หมายเหตุ / Remarks</b>
+                <ul>
+                  <li>ราคาข้างต้นเป็นราคาต่อหน่วย{Number(s.vat_rate) > 0 ? ' ยังไม่รวมภาษีมูลค่าเพิ่ม 7%' : ''}</li>
+                  <li>ยอดรวมคำนวณตามจำนวนที่สั่งจริงในใบกำกับภาษี</li>
+                  {s.note && <li>{s.note}</li>}
+                </ul>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      ) : (
       <table className="doc-sum">
         <tbody>
           <tr>
@@ -155,6 +195,7 @@ function Page({ s, copy, rows, page, total }) {
           <tr className="grand"><th>จำนวนเงินรวม / Grand Total</th><td className="v">{baht(s.total)}</td></tr>
         </tbody>
       </table>
+      )}
 
       <table className="doc-sign">
         <tbody>

@@ -21,6 +21,8 @@ export default function NewDoc() {
   const [copyOf, setCopyOf] = useState(null);
   const [editOf, setEditOf] = useState(null);
   const [lead, setLead] = useState(null);
+  const [fromQuote, setFromQuote] = useState(null); // ออกใบกำกับจากใบเสนอราคา
+  const [unitOnly, setUnitOnly] = useState(true); // ใบเสนอราคา: เสนอราคาต่อหน่วย
   const [type, setType] = useState('quote');
   const [docDate, setDocDate] = useState(todayISO());
   const [seller, setSeller] = useState('');
@@ -55,18 +57,23 @@ export default function NewDoc() {
         setCust((c) => ({ ...c, name: l.company || l.name, phone: l.phone || '' }));
       }).catch((e) => setMsg({ kind: 'err', text: 'โหลดคำขอไม่สำเร็จ: ' + e.message }));
     }
-    if (copyId || eid) {
-      api('/api/admin/sales/' + (eid || copyId)).then((s) => {
-        if (eid) { setEditOf(s); setDocDate(s.doc_date); } else setCopyOf(s.doc_no);
-        if (!t) setType(s.doc_type);
+    // ออกใบกำกับจากใบเสนอราคา (?from=ID): ราคาตามที่เสนอ ใส่จำนวนที่ลูกค้าสั่งจริง
+    const fromId = Number(sp.get('from'));
+    if (copyId || eid || fromId) {
+      api('/api/admin/sales/' + (eid || copyId || fromId)).then((s) => {
+        if (eid) { setEditOf(s); setDocDate(s.doc_date); } else if (fromId) setFromQuote(s); else setCopyOf(s.doc_no);
+        if (fromId) setType('invoice'); else if (!t) setType(s.doc_type);
+        setUnitOnly(!!s.unit_only);
         setSeller(s.salesperson || '');
-        setHead({ subject: s.subject || '', attention: s.attention || '', price_valid: s.price_valid || '', payment_term: s.payment_term || '', delivery: s.delivery || '', reference: '' });
+        setHead({ subject: s.subject || '', attention: s.attention || '', price_valid: s.price_valid || '', payment_term: s.payment_term || '', delivery: s.delivery || '', reference: fromId ? s.doc_no : '' });
         setCust({ name: s.cust_name, tax_id: s.cust_tax_id || '', branch: s.cust_branch || '', address: s.cust_address || '', phone: s.cust_phone || '' });
         setVat(Number(s.vat_rate) > 0);
-        setNote(s.note || '');
+        setNote(fromId && s.note === QUOTE_NOTE ? '' : s.note || '');
         setLines(s.lines.map((l) => ({
           key: Math.random(), item_id: l.item_id ? String(l.item_id) : '', name: l.name, unit: l.unit || '',
-          qty: String(l.qty), unit_price: String(Number(l.unit_price)), discount_pct: Number(l.discount_pct) ? String(Number(l.discount_pct)) : '',
+          // ใบเสนอราคาแบบราคาต่อหน่วย: เว้นจำนวนว่างไว้ให้ใส่ยอดที่ลูกค้าสั่ง
+          qty: fromId && s.unit_only ? '' : String(l.qty),
+          unit_price: String(Number(l.unit_price)), discount_pct: Number(l.discount_pct) ? String(Number(l.discount_pct)) : '',
         })));
       }).catch((e) => setMsg({ kind: 'err', text: 'โหลดเอกสารไม่สำเร็จ: ' + e.message }));
     }
@@ -98,8 +105,11 @@ export default function NewDoc() {
     setLine(i, it ? { item_id: id, name: it.name, unit: it.unit, unit_price: Number(it.price) ? String(Number(it.price)) : '' } : { item_id: '', name: '', unit: '' });
   }
 
-  const gross = lines.reduce((s, l) => s + Math.round(toNum(l.qty) * toNum(l.unit_price) * 100), 0) / 100;
-  const sub = lines.reduce((s, l) => s + Math.round(lineAmt(l) * 100), 0) / 100;
+  // ใบเสนอราคาแบบราคาต่อหน่วย: ไม่ใส่จำนวน (คิดเป็น 1 หน่วย) ไม่แสดงยอดรวม
+  const uo = isQuote && unitOnly;
+  const qtyOf = (l) => (uo ? '1' : l.qty);
+  const gross = lines.reduce((s, l) => s + Math.round(toNum(qtyOf(l)) * toNum(l.unit_price) * 100), 0) / 100;
+  const sub = lines.reduce((s, l) => s + Math.round(lineAmt({ ...l, qty: qtyOf(l) }) * 100), 0) / 100;
   const vatAmt = vat ? Math.round(sub * 7) / 100 : 0;
   const total = sub + vatAmt;
   const taxDigits = cust.tax_id.replace(/\D/g, '');
@@ -121,9 +131,11 @@ export default function NewDoc() {
         body: {
           type, doc_date: docDate, salesperson: seller, sales_phone: sellerPhone, vat, note, ...head,
           reference: isQuote ? '' : head.reference,
+          unit_only: uo,
+          ref_id: fromQuote?.id || null,
           customer: { ...cust, tax_id: taxDigits },
           lines: lines.filter((l) => l.item_id || l.name).map((l) => ({
-            item_id: l.item_id || null, name: l.name, qty: toNum(l.qty), unit: l.unit,
+            item_id: l.item_id || null, name: l.name, qty: toNum(qtyOf(l)), unit: l.unit,
             unit_price: toNum(l.unit_price), discount_pct: toNum(l.discount_pct),
           })),
         },
@@ -139,9 +151,11 @@ export default function NewDoc() {
   return (
     <form onSubmit={submit}>
       <PageHead
-        title={editOf ? 'แก้ไขใบเสนอราคา ' + editOf.doc_no : 'ออก' + DOC_TYPES[type].label}
-        sub={editOf ? 'แก้ราคา จำนวน หรือรายละเอียดได้ เลขที่เอกสารเดิม' : (copyOf ? `คัดลอกจาก ${copyOf} — ตรวจแล้วกดบันทึก จะได้เลขที่ใหม่ · ` : '') + (isQuote ? 'ใบเสนอราคาไม่ตัดสต็อก — ออกใบกำกับภาษีจากใบนี้ได้ทีหลังด้วยปุ่มเดียว' : 'บันทึกแล้วระบบจะออกเลขที่และตัดสต็อกให้')}>
-        {!editOf && !lead && (
+        title={editOf ? 'แก้ไขใบเสนอราคา ' + editOf.doc_no : fromQuote ? 'ออกใบกำกับภาษีจาก ' + fromQuote.doc_no : 'ออก' + DOC_TYPES[type].label}
+        sub={editOf ? 'แก้ราคาหรือรายละเอียดได้ เลขที่เอกสารเดิม'
+          : fromQuote ? 'ราคาตามใบเสนอราคา — ใส่จำนวนที่ลูกค้าสั่งจริง ลบรายการที่ไม่ได้สั่งได้ (ออกได้หลายครั้งจากใบเสนอราคาเดียว)'
+          : (copyOf ? `คัดลอกจาก ${copyOf} — ตรวจแล้วกดบันทึก จะได้เลขที่ใหม่ · ` : '') + (isQuote ? 'เสนอราคาต่อหน่วย ลูกค้าสั่งเมื่อไหร่ค่อยออกใบกำกับพร้อมจำนวนจริง' : 'บันทึกแล้วระบบจะออกเลขที่ให้')}>
+        {!editOf && !lead && !fromQuote && (
           <div className="seg" role="tablist" aria-label="ประเภทเอกสาร">
             {Object.entries(DOC_TYPES).map(([k, v]) => <button key={k} type="button" aria-selected={type === k} onClick={() => switchType(k)}>{v.label}</button>)}
           </div>
@@ -190,7 +204,12 @@ export default function NewDoc() {
         </section>
 
         <section className="card">
-          <h2 className="card-title">รายการสินค้า</h2>
+          <div className="card-head">
+            <h2 className="card-title" style={{ margin: 0 }}>รายการสินค้า</h2>
+            {isQuote && (
+              <label className="chk small-chk"><input type="checkbox" checked={unitOnly} onChange={(e) => setUnitOnly(e.target.checked)} /> เสนอราคาต่อหน่วย (ไม่ระบุจำนวน)</label>
+            )}
+          </div>
           <div className="lines">
             {lines.map((l, i) => {
               const it = byId[l.item_id];
@@ -205,17 +224,25 @@ export default function NewDoc() {
                     </select>
                   </Field>
                   {!l.item_id && <Field label="ชื่อรายการ *" wide><input required value={l.name} onChange={(e) => setLine(i, { name: e.target.value })} placeholder="เช่น ค่าทำแพ็คกิ้งไม้ตามแบบ" /></Field>}
-                  <Field label="จำนวน *" hint={over ? `เกินสต็อก (เหลือ ${num(it.qty)})` : ''}>
-                    <div className="qty-unit">
-                      <input required inputMode="numeric" aria-label="จำนวน" className={over ? 'bad' : ''} value={l.qty} onChange={(e) => setLine(i, { qty: e.target.value.replace(/[^0-9]/g, '') })} />
+                  {uo ? (
+                    <Field label="หน่วย">
                       {l.item_id
-                        ? <span className="unit-tag">{l.unit}</span>
-                        : <input aria-label="หน่วย" className="unit-in" value={l.unit} onChange={(e) => setLine(i, { unit: e.target.value })} placeholder="ตัว" list="unitList2" />}
-                    </div>
-                  </Field>
+                        ? <div className="unit-static">{l.unit || '—'}</div>
+                        : <input value={l.unit} onChange={(e) => setLine(i, { unit: e.target.value })} placeholder="ตัว" list="unitList2" />}
+                    </Field>
+                  ) : (
+                    <Field label={fromQuote ? 'จำนวนที่สั่ง *' : 'จำนวน *'} hint={over ? `เกินสต็อก (เหลือ ${num(it.qty)})` : ''}>
+                      <div className={'qty-unit' + (fromQuote && !l.qty ? ' need' : '')}>
+                        <input required inputMode="numeric" aria-label="จำนวน" className={over ? 'bad' : ''} value={l.qty} onChange={(e) => setLine(i, { qty: e.target.value.replace(/[^0-9]/g, '') })} placeholder={fromQuote ? 'กี่ตัว?' : ''} autoFocus={fromQuote && i === 0} />
+                        {l.item_id
+                          ? <span className="unit-tag">{l.unit}</span>
+                          : <input aria-label="หน่วย" className="unit-in" value={l.unit} onChange={(e) => setLine(i, { unit: e.target.value })} placeholder="ตัว" list="unitList2" />}
+                      </div>
+                    </Field>
+                  )}
                   <Field label="ราคา/หน่วย *"><input required inputMode="decimal" value={l.unit_price} onChange={(e) => setLine(i, { unit_price: e.target.value.replace(/[^0-9.]/g, '') })} placeholder="0.00" /></Field>
                   <Field label="ส่วนลด %"><input inputMode="decimal" value={l.discount_pct} onChange={(e) => setLine(i, { discount_pct: e.target.value.replace(/[^0-9.]/g, '') })} placeholder="0" /></Field>
-                  <div className="line-amt"><small>จำนวนเงิน</small><b>{baht(lineAmt(l))}</b></div>
+                  <div className="line-amt"><small>{uo ? 'สุทธิ/หน่วย' : 'จำนวนเงิน'}</small><b>{baht(lineAmt({ ...l, qty: qtyOf(l) }))}</b></div>
                   {lines.length > 1 && <button type="button" className="ib del line-del" aria-label={'ลบบรรทัดที่ ' + (i + 1)} onClick={() => setLines(lines.filter((_, j) => j !== i))}>✕</button>}
                 </div>
               );
@@ -224,7 +251,10 @@ export default function NewDoc() {
           <button type="button" className="btn outline small" onClick={() => setLines([...lines, newLine()])}>+ เพิ่มรายการ</button>
 
           <div className="totals">
-            <label className="chk"><input type="checkbox" checked={vat} onChange={(e) => setVat(e.target.checked)} /> คิดภาษีมูลค่าเพิ่ม 7%</label>
+            <label className="chk"><input type="checkbox" checked={vat} onChange={(e) => setVat(e.target.checked)} /> {uo ? 'ราคายังไม่รวม VAT 7% (คิดตอนออกใบกำกับ)' : 'คิดภาษีมูลค่าเพิ่ม 7%'}</label>
+            {uo ? (
+              <p className="muted" style={{ margin: '8px 0 0' }}>ใบเสนอราคาแบบราคาต่อหน่วยไม่มียอดรวม — ยอดเงินคำนวณตอนออกใบกำกับตามจำนวนที่ลูกค้าสั่งจริง</p>
+            ) : <>
             <dl>
               <dt>รวมราคาสินค้า</dt><dd>{baht(gross)}</dd>
               <dt>ส่วนลด</dt><dd>{baht(gross - sub)}</dd>
@@ -233,6 +263,7 @@ export default function NewDoc() {
               <dt className="grand">จำนวนเงินรวม</dt><dd className="grand">฿{baht(total)}</dd>
             </dl>
             <p className="baht-text">({bahtText(total)})</p>
+            </>}
           </div>
           <Field label="หมายเหตุ / Remarks (แสดงบนเอกสาร)" wide><input value={note} onChange={(e) => setNote(e.target.value)} /></Field>
           <Msg msg={msg} />

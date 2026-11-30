@@ -15,7 +15,7 @@ export default function DocsPage() {
   const { data, error, loading } = useApi(`/api/admin/sales?type=${type}&month=${month}`);
   const s = q.trim().toLowerCase();
   const rows = (data || []).filter((r) => !s || [r.doc_no, r.cust_name, r.cust_tax_id, r.salesperson].some((v) => (v || '').toLowerCase().includes(s)));
-  const sum = rows.filter((r) => r.status === 'active').reduce((a, r) => a + Number(r.total), 0);
+  const sum = rows.filter((r) => r.status === 'active' && !r.unit_only).reduce((a, r) => a + Number(r.total), 0);
   const isQuote = type === 'quote';
 
   function pick(t) {
@@ -49,8 +49,8 @@ export default function DocsPage() {
                       <td><Link href={'/admin/sales/' + r.id}><b>{r.doc_no}</b></Link>{r.status === 'void' && <span className="tag void">ยกเลิก</span>}</td>
                       <td>{slashDate(r.doc_date)}</td>
                       <td>{r.cust_name}{r.salesperson && <small className="sub-note">{r.salesperson}</small>}</td>
-                      <td className="hide-sm">{isQuote ? (r.converted_to ? <span className="tag ok">ออกใบกำกับแล้ว {r.converted_to}</span> : r.status === 'active' ? 'รอลูกค้าตอบรับ' : '') : r.salesperson}</td>
-                      <td className="r">฿{baht(r.total)}</td>
+                      <td className="hide-sm">{isQuote ? (r.invoice_count ? <span className="tag ok">สั่งแล้ว {r.invoice_count} ครั้ง</span> : r.status === 'active' ? 'รอลูกค้าสั่ง' : '') : r.salesperson}</td>
+                      <td className="r">{r.unit_only ? <small className="muted">ราคาต่อหน่วย</small> : '฿' + baht(r.total)}</td>
                     </tr>
                   ))}
                 </tbody>

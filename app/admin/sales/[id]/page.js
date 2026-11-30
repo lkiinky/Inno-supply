@@ -7,6 +7,7 @@ import { useApi, Loading, Modal, Field, Msg } from '@/components/admin/ui';
 import DocSheet from '@/components/admin/DocSheet';
 import Icon from '@/components/admin/Icon';
 import { docTitle } from '@/lib/docs';
+import { baht } from '@/lib/format';
 
 function VoidForm({ sale, onDone, onClose }) {
   const { api } = useAdmin();
@@ -55,17 +56,6 @@ export default function DocDetail() {
   const [busy, setBusy] = useState(false);
   useEffect(() => { const sp = new URLSearchParams(window.location.search); setIsNew(sp.get('new') === '1'); setEdited(sp.get('edited') === '1'); }, [id]);
 
-  async function convert() {
-    setBusy(true); setMsg(null);
-    try {
-      const inv = await api('/api/admin/sales/' + id, { method: 'POST', body: { action: 'convert' } });
-      router.push('/admin/sales/' + inv.id + '?new=1');
-    } catch (e) {
-      setMsg({ kind: 'err', text: e.message });
-      setBusy(false);
-    }
-  }
-
   const isQuote = s?.doc_type === 'quote';
   return (
     <Loading error={error} loading={loading}>
@@ -81,7 +71,11 @@ export default function DocDetail() {
                 <h1>{s.doc_no} {s.status === 'void' && <span className="tag void">ยกเลิกแล้ว</span>}</h1>
                 {s.status === 'void' && <p className="muted">เหตุผล: {s.void_reason}</p>}
                 {s.ref && <p className="muted">ออกจากใบเสนอราคา <Link href={'/admin/sales/' + s.ref.id}>{s.ref.doc_no}</Link></p>}
-                {s.converted && <p className="muted">ออกใบกำกับแล้ว: <Link href={'/admin/sales/' + s.converted.id}>{s.converted.doc_no}</Link></p>}
+                {s.invoices?.length > 0 && (
+                  <p className="muted">ออกใบกำกับแล้ว {s.invoices.length} ใบ: {s.invoices.map((v, i) => (
+                    <span key={v.id}>{i > 0 && ', '}<Link href={'/admin/sales/' + v.id}>{v.doc_no}</Link> (฿{baht(v.total)})</span>
+                  ))}</p>
+                )}
               </div>
               <div className="adm-head-actions">
                 <div className="seg" role="tablist" aria-label="ฉบับ">
@@ -92,8 +86,8 @@ export default function DocDetail() {
                   <Link className="btn outline" href={'/admin/sales/new?edit=' + s.id}><Icon name="edit" /> แก้ไข / ปรับราคา</Link>
                 )}
                 <Link className="btn outline" href={'/admin/sales/new?copy=' + s.id}><Icon name="copy" /> คัดลอกเป็นใบใหม่</Link>
-                {isQuote && s.status === 'active' && !s.converted && (
-                  <button className="btn outline" disabled={busy} onClick={convert}>{busy ? 'กำลังออก…' : '→ ออกใบกำกับภาษีจากใบนี้'}</button>
+                {isQuote && s.status === 'active' && (
+                  <Link className="btn" href={'/admin/sales/new?type=invoice&from=' + s.id}><Icon name="doc" /> {s.invoices?.length ? 'ลูกค้าสั่งเพิ่ม → ออกใบกำกับ' : 'ลูกค้าสั่ง → ออกใบกำกับ'}</Link>
                 )}
                 {s.status === 'active' && !s.converted && <button className="btn outline danger-o" onClick={() => setVoiding(true)}>ยกเลิก</button>}
               </div>

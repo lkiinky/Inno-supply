@@ -14,15 +14,17 @@ export const GET = adminRoute(async (req, ctx) => {
   const lines = await query('SELECT * FROM sale_items WHERE sale_id=$1 ORDER BY id', [id]);
   const [cust] = sale.customer_id ? await query('SELECT phone FROM customers WHERE id=$1', [sale.customer_id]) : [];
   const ref = sale.ref_id ? (await query('SELECT id, doc_no FROM sales WHERE id=$1', [sale.ref_id]))[0] : null;
-  const converted = await query(`SELECT id, doc_no FROM sales WHERE ref_id=$1 AND status='active'`, [id]);
-  return json({ ...sale, lines, cust_phone: cust?.phone || null, ref, converted: converted[0] || null });
+  // ใบกำกับทั้งหมดที่ออกจากใบเสนอราคานี้ (สั่งซ้ำได้หลายครั้งในราคาเดิม)
+  const invoices = await query(
+    `SELECT id, doc_no, doc_date, total FROM sales WHERE ref_id=$1 AND status='active' ORDER BY id`, [id]);
+  return json({ ...sale, lines, cust_phone: cust?.phone || null, ref, invoices, converted: invoices[0] || null });
 });
 
 // แก้ไขใบเสนอราคา (เลขที่เดิม) — ราคาไม้ไม่คงที่ แก้ราคาได้จนกว่าจะออกใบกำกับ
 export const PUT = adminRoute(async (req, ctx) => json(await createSale(await readBody(req), { editId: await saleId(ctx) })));
 
 // action: 'void' = ยกเลิก (เลขที่ยังอยู่ คืนสต็อกถ้าเป็นใบกำกับ)
-//         'convert' = ออกใบกำกับภาษีจากใบเสนอราคา (ตัดสต็อก)
+//         'convert' = ออกใบกำกับภาษีจากใบเสนอราคาด้วยจำนวนเดิม (ใบเสนอราคาแบบราคาต่อหน่วยต้องใส่จำนวนจริงผ่านฟอร์มแทน)
 export const POST = adminRoute(async (req, ctx) => {
   const id = await saleId(ctx);
   const b = await readBody(req);
@@ -32,8 +34,7 @@ export const POST = adminRoute(async (req, ctx) => {
     if (!s) throw new HttpError(404, 'ไม่พบเอกสาร');
     if (s.doc_type !== 'quote') throw new HttpError(400, 'แปลงได้เฉพาะใบเสนอราคา');
     if (s.status !== 'active') throw new HttpError(409, 'ใบเสนอราคานี้ถูกยกเลิกแล้ว');
-    const [done] = await query(`SELECT doc_no FROM sales WHERE ref_id=$1 AND status='active'`, [id]);
-    if (done) throw new HttpError(409, `ออกใบกำกับไปแล้ว (${done.doc_no})`);
+    if (s.unit_only) throw new HttpError(400, 'ใบเสนอราคาแบบราคาต่อหน่วย — กรุณาใส่จำนวนที่ลูกค้าสั่งในฟอร์มออกใบกำกับ');
     const lines = await query('SELECT * FROM sale_items WHERE sale_id=$1 ORDER BY id', [id]);
     const inv = await createSale({
       type: 'invoice', doc_date: todayISO(), vat: Number(s.vat_rate) > 0,
