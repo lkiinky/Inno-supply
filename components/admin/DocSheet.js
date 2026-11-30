@@ -53,7 +53,7 @@ function Page({ s, copy, rows, page, total }) {
         <div className="doc-co">
           <b>{SITE.legalTh}</b>
           <div>{SITE.addressShort}</div>
-          <div>โทร {SITE.phone}{s.sales_phone ? <> &nbsp; ฝ่ายขาย {s.sales_phone}</> : null} &nbsp; อีเมล {SITE.email}{SITE.lineId ? <> &nbsp; LINE {SITE.lineId}</> : null}</div>
+          <div>โทร {SITE.phone}{s.sales_phone ? <> &nbsp; ฝ่ายขาย {s.sales_phone}</> : null} &nbsp; อีเมล {SITE.email}</div>
           <div>สาขา (Branch) {SITE.branch} &nbsp; เลขผู้เสียภาษีอากร(TAX ID) {SITE.taxId}</div>
         </div>
         <div className="doc-title">
@@ -162,7 +162,7 @@ function Page({ s, copy, rows, page, total }) {
             <td>
               <div>{isQuote ? 'ยืนยันการสั่งซื้อ' : 'ได้รับสินค้าตามรายการข้างต้นเรียบร้อยแล้ว'}</div>
               <small>{isQuote
-                ? `เซ็นยืนยันแล้วส่งกลับทางอีเมล ${SITE.email}${SITE.lineId ? ' หรือ LINE ' + SITE.lineId : ''}`
+                ? `เซ็นยืนยันแล้วส่งกลับทางอีเมล ${SITE.email}`
                 : 'Received in good order and condition'}</small>
               <div className="sign-line" />
               <div className="sign-name">( ........................................................ )</div>

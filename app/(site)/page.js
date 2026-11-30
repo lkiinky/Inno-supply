@@ -144,9 +144,6 @@ export default function Home() {
                   <a className="text-link" target="_blank" rel="noopener" href={SITE.mapUrl}>ดูแผนที่ →</a>
                 </div>
               </div>
-              {SITE.line && (
-                <div className="contact-item"><div className="ci">◎</div><div><strong>LINE Official</strong><span><a href={SITE.line} target="_blank" rel="noopener">แอดไลน์บริษัท</a></span></div></div>
-              )}
             </div>
           </div>
           <QuoteForm />
