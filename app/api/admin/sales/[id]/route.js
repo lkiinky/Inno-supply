@@ -37,6 +37,7 @@ export const POST = adminRoute(async (req, ctx) => {
       customer: { name: s.cust_name, tax_id: s.cust_tax_id, branch: s.cust_branch, address: s.cust_address },
       attention: s.attention, subject: s.subject, payment_term: s.payment_term, delivery: s.delivery,
       salesperson: s.salesperson, note: s.note,
+      reference: [s.doc_no, s.reference].filter(Boolean).join(' / '),
       lines: lines.map((l) => ({ item_id: l.item_id, name: l.name, qty: l.qty, unit: l.unit, unit_price: l.unit_price, discount_pct: l.discount_pct })),
     }, { refId: id });
     return json(inv, 201);

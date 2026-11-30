@@ -3,7 +3,7 @@ import { baht, bahtText, num } from '@/lib/format';
 import { docTitle, fmtTaxId, slashDate } from '@/lib/docs';
 import { SITE } from '@/lib/site';
 
-const ROWS_PER_PAGE = 16;
+const ROWS_PER_PAGE = 14;
 
 export default function DocSheet({ s, copy }) {
   const t = docTitle(s);
@@ -44,7 +44,7 @@ export default function DocSheet({ s, copy }) {
           <tr>
             <th>บริษัท/Company</th><td>{s.cust_name}</td>
             <th>{isQuote ? 'กำหนดยืนราคา/Stand Price Term' : 'อ้างอิง/Reference'}</th>
-            <td className="v">{isQuote ? s.price_valid : s.ref?.doc_no || ''}</td>
+            <td className="v">{isQuote ? s.price_valid : s.reference || s.ref?.doc_no || ''}</td>
           </tr>
           <tr>
             <th rowSpan={3} className="top">ที่อยู่/Address</th>
@@ -84,7 +84,11 @@ export default function DocSheet({ s, copy }) {
               <td className="r">{baht(l.amount)}</td>
             </tr>
           ))}
-          {Array.from({ length: blank }).map((_, i) => <tr key={'b' + i} className="blank"><td colSpan={hasDisc ? 6 : 5}>&nbsp;</td></tr>)}
+          {Array.from({ length: blank }).map((_, i) => (
+            <tr key={'b' + i} className="blank">
+              {Array.from({ length: hasDisc ? 6 : 5 }).map((__, j) => <td key={j}>&nbsp;</td>)}
+            </tr>
+          ))}
         </tbody>
       </table>
 
@@ -113,12 +117,14 @@ export default function DocSheet({ s, copy }) {
                 ? `เซ็นยืนยันแล้วส่งกลับทางอีเมล ${SITE.email}${SITE.lineId ? ' หรือ LINE ' + SITE.lineId : ''}`
                 : 'Received in good order and condition'}</small>
               <div className="sign-line" />
-              <div className="sign-date">วันที่ / Date ........................................</div>
+              <div className="sign-name">( ........................................................ )</div>
+              <div className="sign-date">วันที่ / Date ......../......../........</div>
             </td>
             <td>
-              <div>{isQuote ? 'ผู้ออกใบเสนอราคา / Issued By:' : 'ผู้มีอำนาจลงนาม / Authorized Signature'}</div>
-              <div className="sign-name">{s.salesperson}</div>
+              <div>{isQuote ? 'ผู้ออกใบเสนอราคา / Issued By' : 'ผู้มีอำนาจลงนาม / Authorized Signature'}</div>
+              <small>{SITE.legalTh}</small>
               <div className="sign-line" />
+              <div className="sign-name">( {s.salesperson || '........................................................'} )</div>
               <div className="sign-date">วันที่ / Date {slashDate(s.doc_date)}</div>
             </td>
           </tr>

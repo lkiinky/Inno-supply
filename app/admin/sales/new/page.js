@@ -20,7 +20,7 @@ export default function NewDoc() {
   const [type, setType] = useState('quote');
   const [docDate, setDocDate] = useState(todayISO());
   const [seller, setSeller] = useState('');
-  const [head, setHead] = useState({ subject: '', attention: '', price_valid: '7 วัน', payment_term: '', delivery: '' });
+  const [head, setHead] = useState({ subject: '', attention: '', price_valid: '7 วัน', payment_term: '', delivery: '', reference: '' });
   const [cust, setCust] = useState({ name: '', tax_id: '', branch: 'สำนักงานใหญ่', address: '', phone: '' });
   const [lines, setLines] = useState([newLine()]);
   const [vat, setVat] = useState(true);
@@ -80,6 +80,7 @@ export default function NewDoc() {
         body: {
           type, doc_date: docDate, salesperson: seller, vat, note, ...head,
           price_valid: isQuote ? head.price_valid : '',
+          reference: isQuote ? '' : head.reference,
           customer: { ...cust, tax_id: taxDigits },
           lines: lines.filter((l) => l.item_id || l.name).map((l) => ({
             item_id: l.item_id || null, name: l.name, qty: toNum(l.qty), unit: l.unit,
@@ -108,6 +109,7 @@ export default function NewDoc() {
             <Field label="วันที่ *"><input type="date" required value={docDate} max={todayISO()} onChange={(e) => setDocDate(e.target.value)} /></Field>
             <Field label="พนักงานขาย / ผู้ออกเอกสาร"><input value={seller} onChange={(e) => setSeller(e.target.value)} list="sellerList" placeholder="เช่น ศิริพรรณ" /></Field>
             <Field label="เรื่อง / Subject" wide><input value={head.subject} onChange={setH('subject')} placeholder={isQuote ? 'เช่น ใบเสนอปรับราคาพาเลทไม้' : 'เช่น ขายพาเลทไม้'} /></Field>
+            {!isQuote && <Field label="อ้างอิง / Reference" hint="เช่น เลขที่ใบสั่งซื้อ (PO) ของลูกค้า"><input value={head.reference} onChange={setH('reference')} placeholder="PO-xxxx" /></Field>}
             {isQuote && <Field label="กำหนดยืนราคา"><input value={head.price_valid} onChange={setH('price_valid')} placeholder="7 วัน" /></Field>}
             <Field label="เงื่อนไขการชำระเงิน"><input value={head.payment_term} onChange={setH('payment_term')} list="payList" placeholder="เช่น 45 วัน" /></Field>
             <Field label="กำหนดส่งสินค้า"><input value={head.delivery} onChange={setH('delivery')} placeholder="เช่น 7-10 วัน" /></Field>
@@ -117,7 +119,7 @@ export default function NewDoc() {
             <Field label="บริษัท / Company *" wide hint={customers.length ? 'พิมพ์เพื่อเลือกลูกค้าเดิม ข้อมูลจะเติมให้อัตโนมัติ' : ''}>
               <input required value={cust.name} onChange={(e) => setCustName(e.target.value)} list="custList" placeholder="เช่น บริษัท ตัวอย่าง จำกัด (มหาชน)" />
             </Field>
-            <Field label="เรียน / Dear"><input value={head.attention} onChange={setH('attention')} placeholder="เช่น คุณฟ้าใส" /></Field>
+            <Field label="เรียน / Dear"><input value={head.attention} onChange={setH('attention')} placeholder="เช่น คุณลูกค้า" /></Field>
             <Field label="เบอร์โทร"><input type="tel" value={cust.phone} onChange={(e) => setCust({ ...cust, phone: e.target.value })} /></Field>
             <Field label="ที่อยู่ / Address" wide><textarea rows={2} value={cust.address} onChange={(e) => setCust({ ...cust, address: e.target.value })} placeholder="ที่อยู่ตามที่จดทะเบียน" /></Field>
             <Field label="เลขประจำตัวผู้เสียภาษี" hint={taxDigits && taxDigits.length !== 13 ? `ต้องมี 13 หลัก (ตอนนี้ ${taxDigits.length})` : ''}>

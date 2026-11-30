@@ -150,12 +150,11 @@ a.kpi:hover{border-color:var(--green2)}
 .doc-sum .rate{float:right;padding-left:12px}
 .doc-sum .grand th,.doc-sum .grand td{font-weight:700;font-size:14px}
 .doc-sign{margin-top:-1px}
-.doc-sign td{border:1px solid #333;width:50%;padding:10px 14px;text-align:center;vertical-align:top;height:120px}
+.doc-sign td{border:1px solid #333;width:50%;padding:12px 18px 14px;text-align:center;vertical-align:top;height:190px}
 .doc-sign small{display:block;color:#444}
-.sign-name{margin-top:22px;font-weight:600;min-height:20px}
-.sign-line{border-bottom:1px dotted #333;margin:6px 20px 4px;height:22px}
-.sign-name+.sign-line{height:0;margin-top:2px}
-.sign-date{font-size:12px}
+.sign-name{margin-top:6px;font-weight:600}
+.sign-line{border-bottom:1px dotted #333;margin:0 24px;height:78px}
+.sign-date{font-size:12px;margin-top:6px}
 
 @media print{
   body{background:#fff}
