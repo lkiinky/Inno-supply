@@ -6,14 +6,14 @@ import Icon from '@/components/admin/Icon';
 import { num, when } from '@/lib/format';
 
 
-const NEW = { email: '', name: '', role: 'staff', password: '' };
+const NEW = { email: '', name: '', phone: '', role: 'staff', password: '' };
 
 // เพิ่ม / แก้ผู้ใช้ (u.id = แก้)
 function UserForm({ u, me, onClose, onDone }) {
   const { api } = useAdmin();
   const editing = !!u.id;
   const self = editing && u.id === me.id;
-  const [f, setF] = useState({ ...u, password: '' });
+  const [f, setF] = useState({ ...u, phone: u.phone || '', password: '' });
   const [msg, setMsg] = useState(null);
   const [busy, setBusy] = useState(false);
   const set = (k, v) => setF((o) => ({ ...o, [k]: v }));
@@ -23,13 +23,13 @@ function UserForm({ u, me, onClose, onDone }) {
     setBusy(true); setMsg(null);
     try {
       if (editing) {
-        const body = { name: f.name, role: f.role, active: f.active };
+        const body = { name: f.name, phone: f.phone, role: f.role, active: f.active };
         if (f.password) body.password = f.password;
         await api('/api/admin/users/' + u.id, { method: 'PATCH', body });
       } else {
         await api('/api/admin/users', { method: 'POST', body: f });
       }
-      onDone(editing ? `✓ บันทึก ${f.name} แล้ว` : `✓ เพิ่ม ${f.name} แล้ว — แจ้งอีเมลและรหัสผ่านให้เจ้าตัว แล้วให้เปลี่ยนรหัสเองที่ “ตั้งค่า”`);
+      onDone(editing ? `✓ บันทึก ${f.name} แล้ว` : `✓ เพิ่ม ${f.name} แล้ว — แจ้งอีเมลและรหัสผ่านให้เจ้าตัว แล้วให้เปลี่ยนรหัสเองที่ “บัญชีของฉัน” (กดชื่อมุมขวาบน)`);
     } catch (err) {
       setMsg({ kind: 'err', text: err.message });
       setBusy(false);
@@ -43,6 +43,7 @@ function UserForm({ u, me, onClose, onDone }) {
         <Field label="อีเมล (ใช้ล็อกอิน) *" hint={editing ? 'เปลี่ยนอีเมลไม่ได้ — ถ้าจำเป็นให้เพิ่มผู้ใช้ใหม่แล้วปิดบัญชีเดิม' : ''}>
           <input type="email" required disabled={editing} value={f.email} onChange={(e) => set('email', e.target.value)} autoComplete="off" />
         </Field>
+        <Field label="เบอร์ฝ่ายขาย" hint="ขึ้นบนหัวเอกสารที่คนนี้ออก (เจ้าตัวแก้เองได้ที่บัญชีของฉัน)"><input type="tel" value={f.phone} onChange={(e) => set('phone', e.target.value)} placeholder="08x-xxx-xxxx" /></Field>
         <Field label="สิทธิ์" hint={self ? 'ลดสิทธิ์ตัวเองไม่ได้' : 'ผู้ดูแล: จัดการผู้ใช้ ดูประวัติ สำรอง/ล้างข้อมูลได้'}>
           <select value={f.role} disabled={self} onChange={(e) => set('role', e.target.value)}>
             {Object.entries(ROLE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
@@ -96,7 +97,7 @@ export default function UsersPage() {
                     <td>
                       <b>{u.name}</b>{u.id === me.id && <span className="tag ok" style={{ marginLeft: 6 }}>คุณ</span>}
                       {!u.active && <span className="tag void">ปิดบัญชี</span>}
-                      <small className="sub-note">{u.email}</small>
+                      <small className="sub-note">{u.email}{u.phone ? ' · ' + u.phone : ''}</small>
                     </td>
                     <td>{ROLE_LABEL[u.role] || u.role}</td>
                     <td className="hide-sm">{when(u.last_login_at)}</td>

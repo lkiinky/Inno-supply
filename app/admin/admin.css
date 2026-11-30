@@ -247,3 +247,8 @@ a.kpi:hover{border-color:var(--green2)}
 .adm-tabs a.sys-first{margin-left:auto;position:relative}
 .adm-tabs a.sys-first:before{content:"";position:absolute;left:-3px;top:12px;bottom:12px;border-left:1px solid var(--line)}
 @media (max-width:900px){.adm-tabs a.sys-first{margin-left:14px}}
+/* หน้าบัญชีของฉัน */
+.acct{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;margin:0 0 14px}
+.acct dt{color:var(--muted)}.acct dd{margin:0;font-weight:600;word-break:break-all}
+.adm-me.on{color:var(--green);text-decoration:underline;text-underline-offset:4px}
+.seller-box{padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg,#f7f7f5);font-weight:600}

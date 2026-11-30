@@ -4,6 +4,7 @@
 //   POST { action:'logout' }
 //   POST { action:'setup', setup_password, email, name, password }   (สร้างผู้ดูแลคนแรก ใช้ได้ครั้งเดียว)
 //   POST { action:'password', current, password }                     (เปลี่ยนรหัสตัวเอง)
+//   POST { action:'profile', name, phone }                            (แก้ชื่อ/เบอร์ตัวเอง — เบอร์ขึ้นบนเอกสารที่ออก)
 import { query } from '@/lib/db';
 import {
   json, HttpError, readBody, str, isEmail, currentUser, createSession, clearSessionCookie, destroySession,
@@ -36,12 +37,12 @@ export async function POST(req) {
     if (b.action === 'login') {
       const email = str(b.email, 120).toLowerCase();
       await checkLock(req, email);
-      const [u] = await query('SELECT id, email, name, role, password_hash, active FROM users WHERE email=$1', [email]);
+      const [u] = await query('SELECT id, email, name, role, phone, password_hash, active FROM users WHERE email=$1', [email]);
       if (!u || !u.active || !verifyPassword(b.password, u.password_hash)) await recordFail(req, email);
       await clearFails(req, email);
       await query('UPDATE users SET last_login_at=now() WHERE id=$1', [u.id]);
       const cookie = await createSession(u.id);
-      const user = { id: u.id, email: u.email, name: u.name, role: u.role };
+      const user = { id: u.id, email: u.email, name: u.name, role: u.role, phone: u.phone };
       await logAction(user, 'login');
       return json({ user }, 200, { 'Set-Cookie': cookie });
     }
@@ -65,7 +66,7 @@ export async function POST(req) {
       if (!name) throw new HttpError(400, 'กรุณาใส่ชื่อ');
       const pw = checkNewPassword(b.password);
       const [u] = await query(
-        `INSERT INTO users (email, name, password_hash, role, last_login_at) VALUES ($1,$2,$3,'admin', now()) RETURNING id, email, name, role`,
+        `INSERT INTO users (email, name, password_hash, role, last_login_at) VALUES ($1,$2,$3,'admin', now()) RETURNING id, email, name, role, phone`,
         [email, name, hashPassword(pw)]);
       const cookie = await createSession(u.id);
       await logAction(u, 'setup', { entity: 'user', id: u.id, summary: 'สร้างผู้ดูแลคนแรก ' + email });
@@ -81,6 +82,17 @@ export async function POST(req) {
       await query('UPDATE users SET password_hash=$2 WHERE id=$1', [user.id, hashPassword(pw)]);
       await logAction(user, 'password', { entity: 'user', id: user.id, summary: 'เปลี่ยนรหัสผ่านตัวเอง' });
       return json({ ok: true });
+    }
+
+    if (b.action === 'profile') {
+      const user = await currentUser(req);
+      if (!user) throw new HttpError(401, 'กรุณาเข้าสู่ระบบ');
+      const name = str(b.name, 60);
+      if (!name) throw new HttpError(400, 'กรุณาใส่ชื่อ');
+      const phone = str(b.phone, 30) || null;
+      const [u] = await query('UPDATE users SET name=$2, phone=$3 WHERE id=$1 RETURNING id, email, name, role, phone', [user.id, name, phone]);
+      await logAction(u, 'profile', { entity: 'user', id: u.id, summary: `แก้ข้อมูลตัวเอง: ${name}${phone ? ' · ' + phone : ''}` });
+      return json({ user: u });
     }
 
     throw new HttpError(400, 'คำสั่งไม่ถูกต้อง');

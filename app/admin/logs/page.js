@@ -7,7 +7,7 @@ import { when } from '@/lib/format';
 
 // ชื่อการกระทำ (action ใน audit_log)
 const ACTIONS = {
-  login: 'เข้าสู่ระบบ', logout: 'ออกจากระบบ', setup: 'ตั้งค่าผู้ดูแลคนแรก', password: 'เปลี่ยนรหัสผ่าน',
+  login: 'เข้าสู่ระบบ', logout: 'ออกจากระบบ', setup: 'ตั้งค่าผู้ดูแลคนแรก', password: 'เปลี่ยนรหัสผ่าน', profile: 'แก้ข้อมูลตัวเอง',
   user_create: 'เพิ่มผู้ใช้', user_update: 'แก้ผู้ใช้',
   doc_create: 'ออกเอกสาร', doc_edit: 'แก้ใบเสนอราคา', doc_void: 'ยกเลิกเอกสาร',
   item_create: 'เพิ่มสินค้า', item_update: 'แก้สินค้า', item_price_bulk: 'ปรับราคาทั้งหมวด',

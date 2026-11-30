@@ -41,8 +41,7 @@ export const POST = adminRoute(async (req, ctx, user) => {
       type: 'invoice', doc_date: todayISO(), vat: Number(s.vat_rate) > 0,
       customer: { name: s.cust_name, tax_id: s.cust_tax_id, branch: s.cust_branch, address: s.cust_address },
       attention: s.attention, subject: s.subject, payment_term: s.payment_term, delivery: s.delivery,
-      price_valid: s.price_valid, sales_phone: s.sales_phone,
-      salesperson: s.salesperson, note: s.note,
+      price_valid: s.price_valid, note: s.note,
       reference: [s.doc_no, s.reference].filter(Boolean).join(' / '),
       lines: lines.map((l) => ({ item_id: l.item_id, name: l.name, qty: l.qty, unit: l.unit, unit_price: l.unit_price, discount_pct: l.discount_pct })),
     }, { refId: id, user });

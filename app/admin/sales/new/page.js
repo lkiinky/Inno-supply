@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { useAdmin } from '@/components/admin/AdminShell';
@@ -7,7 +8,6 @@ import { baht, bahtText, num, todayISO } from '@/lib/format';
 import { DOC_TYPES, dueDate, slashDate, fmtTaxId } from '@/lib/docs';
 import Icon from '@/components/admin/Icon';
 
-const SELLER_KEY = 'innoSeller';
 const QUOTE_NOTE = '*บริการส่งขั้นต่ำ 50 ตัวขึ้นไป*';
 const newLine = () => ({ key: Math.random(), item_id: '', name: '', qty: '1', unit: '', unit_price: '', discount_pct: '' });
 const toNum = (v) => { const n = Number(String(v).replace(/,/g, '')); return Number.isFinite(n) ? n : 0; };
@@ -15,10 +15,9 @@ const lineAmt = (l) => Math.round(toNum(l.qty) * toNum(l.unit_price) * (100 - Ma
 
 export default function NewDoc() {
   const router = useRouter();
-  const { api } = useAdmin();
+  const { api, user } = useAdmin();
   const items = useApi('/api/admin/items');
   const meta = useApi('/api/admin/customers');
-  const team = useApi('/api/admin/salespeople');
   const [copyOf, setCopyOf] = useState(null);
   const [editOf, setEditOf] = useState(null);
   const [lead, setLead] = useState(null);
@@ -26,7 +25,6 @@ export default function NewDoc() {
   const [unitOnly, setUnitOnly] = useState(true); // ใบเสนอราคา: เสนอราคาต่อหน่วย
   const [type, setType] = useState('quote');
   const [docDate, setDocDate] = useState(todayISO());
-  const [seller, setSeller] = useState('');
   const [head, setHead] = useState({ subject: '', attention: '', price_valid: '7 วัน', payment_term: '', delivery: '', reference: '' });
   const [cust, setCust] = useState({ name: '', tax_id: '', branch: 'สำนักงานใหญ่', address: '', phone: '' });
   const [lines, setLines] = useState([newLine()]);
@@ -36,7 +34,6 @@ export default function NewDoc() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    try { setSeller(localStorage.getItem(SELLER_KEY) || ''); } catch {}
     const sp = new URLSearchParams(window.location.search);
     const t = sp.get('type');
     if (t === 'invoice') { setType('invoice'); setNote(''); }
@@ -64,7 +61,6 @@ export default function NewDoc() {
         if (eid) { setEditOf(s); setDocDate(s.doc_date); } else if (fromId) setFromQuote(s); else setCopyOf(s.doc_no);
         if (fromId) setType('invoice'); else if (!t) setType(s.doc_type);
         setUnitOnly(!!s.unit_only);
-        setSeller(s.salesperson || '');
         setHead({ subject: s.subject || '', attention: s.attention || '', price_valid: s.price_valid || '', payment_term: s.payment_term || '', delivery: s.delivery || '', reference: fromId ? s.doc_no : '' });
         setCust({ id: s.customer_id || undefined, name: s.cust_name, tax_id: s.cust_tax_id || '', branch: s.cust_branch || '', address: s.cust_address || '', phone: s.cust_phone || '' });
         setVat(Number(s.vat_rate) > 0);
@@ -79,8 +75,8 @@ export default function NewDoc() {
     }
   }, [api]);
 
-  const sellers = (team.data || []).filter((p) => p.active || p.name === seller);
-  const sellerPhone = (team.data || []).find((p) => p.name === seller)?.phone || '';
+  // พนักงานขายบนเอกสาร = คนที่ออก (แก้ใบเสนอราคา = คงคนเดิม)
+  const seller = editOf?.salesperson ? { name: editOf.salesperson, phone: editOf.sales_phone } : user;
 
   const isQuote = type === 'quote';
   const stock = items.data || [];
@@ -97,7 +93,6 @@ export default function NewDoc() {
   function pickCustomer(c) {
     setCust({ id: c.id, name: c.name, tax_id: c.tax_id || '', branch: c.branch || '', address: c.address || '', phone: c.phone || '' });
     setHead((h) => ({ ...h, attention: c.contact || h.attention, payment_term: c.payment_term || h.payment_term }));
-    if (c.salesperson) setSeller(c.salesperson);
     setManual(false);
     setCustQ('');
   }
@@ -138,11 +133,10 @@ export default function NewDoc() {
     }
     setBusy(true);
     try {
-      try { localStorage.setItem(SELLER_KEY, seller); } catch {}
       const s = await api(editOf ? '/api/admin/sales/' + editOf.id : '/api/admin/sales', {
         method: editOf ? 'PUT' : 'POST',
         body: {
-          type, doc_date: docDate, salesperson: seller, sales_phone: sellerPhone, vat, note, ...head,
+          type, doc_date: docDate, vat, note, ...head,
           reference: isQuote ? '' : head.reference,
           unit_only: uo,
           ref_id: fromQuote?.id || null,
@@ -186,13 +180,14 @@ export default function NewDoc() {
           <h2 className="card-title">ข้อมูลเอกสาร</h2>
           <div className="form-grid">
             <Field label="วันที่ *"><input type="date" required value={docDate} max={todayISO()} onChange={(e) => setDocDate(e.target.value)} /></Field>
-            <Field label="พนักงานขาย" hint={team.data && !team.data.length ? 'ยังไม่มีรายชื่อ — เพิ่มที่เมนู ตั้งค่า' : sellerPhone ? 'เบอร์ฝ่ายขายบนเอกสาร: ' + sellerPhone : ''}>
-              <select value={seller} onChange={(e) => setSeller(e.target.value)}>
-                <option value="">— ไม่ระบุ —</option>
-                {sellers.map((p) => <option key={p.id} value={p.name}>{p.name}{p.phone ? ' · ' + p.phone : ''}</option>)}
-                {seller && !sellers.some((p) => p.name === seller) && <option value={seller}>{seller}</option>}
-              </select>
-            </Field>
+            <div className="fld">
+              <span>พนักงานขาย</span>
+              <div className="seller-box">{seller.name}{seller.phone ? ' · ' + seller.phone : ''}</div>
+              <small>
+                {editOf ? 'คนที่ออกใบนี้ครั้งแรก' : 'คุณเป็นผู้ออกเอกสารนี้'}
+                {seller.phone ? ' — เบอร์นี้ขึ้นบนหัวเอกสารเป็น “ฝ่ายขาย”' : !editOf && <> — ยังไม่มีเบอร์ฝ่ายขาย <Link className="text-link" href="/admin/account">ใส่เบอร์ที่บัญชีของฉัน</Link></>}
+              </small>
+            </div>
             {isQuote && <Field label="เรื่อง / Subject" wide><input value={head.subject} onChange={setH('subject')} placeholder="เช่น ใบเสนอปรับราคาพาเลทไม้" /></Field>}
             {!isQuote && <Field label="อ้างอิง / Reference" hint="เช่น เลขที่ใบสั่งซื้อ (PO) ของลูกค้า"><input value={head.reference} onChange={setH('reference')} placeholder="PO-xxxx" /></Field>}
             <Field label="กำหนดยืนราคา"><ChoiceInput ariaLabel="กำหนดยืนราคา" value={head.price_valid} onChange={(v) => setHead({ ...head, price_valid: v })} options={TERM_CHOICES.price} placeholder="เช่น 20 วัน" /></Field>

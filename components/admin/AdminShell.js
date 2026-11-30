@@ -15,7 +15,7 @@ const NAV = [
   { href: '/admin/sizes', label: 'ขนาดบนเว็บ', icon: 'ruler', sys: true },
   { href: '/admin/users', label: 'ผู้ใช้', icon: 'user', sys: true, admin: true },
   { href: '/admin/logs', label: 'ประวัติ', icon: 'history', sys: true, admin: true },
-  { href: '/admin/settings', label: 'ตั้งค่า', icon: 'settings', sys: true },
+  { href: '/admin/settings', label: 'ตั้งค่า', icon: 'settings', sys: true, admin: true },
 ];
 export const ROLE_LABEL = { admin: 'ผู้ดูแล', staff: 'พนักงาน' };
 
@@ -203,7 +203,7 @@ export default function AdminShell({ children }) {
           <nav className="adm-nav">
             <a href="/" target="_blank">ดูเว็บ ↗</a>
             {user && (
-              <Link href="/admin/settings#account" className="adm-me" title={user.email + ' · บัญชีของฉัน'}>
+              <Link href="/admin/account" className={'adm-me' + (pathname === '/admin/account' ? ' on' : '')} title={user.email + ' · บัญชีของฉัน'} aria-current={pathname === '/admin/account' ? 'page' : undefined}>
                 <Icon name="user" /> {user.name}{isAdmin && <small> ({ROLE_LABEL.admin})</small>}
               </Link>
             )}
@@ -232,7 +232,7 @@ export default function AdminShell({ children }) {
       ) : !user ? (
         setup ? <Setup onOk={(u) => { setSetup(false); setUser(u); }} /> : <Login onOk={setUser} />
       ) : (
-        <AdminCtx.Provider value={{ api, user, isAdmin, logout }}>
+        <AdminCtx.Provider value={{ api, user, setUser, isAdmin, logout }}>
           <main className="wrap adm">{children}</main>
         </AdminCtx.Provider>
       )}

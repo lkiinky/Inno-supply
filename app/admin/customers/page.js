@@ -14,13 +14,13 @@ function CustomerForm({ id, onDone, onClose }) {
   const { api } = useAdmin();
   const isNew = !id;
   const { data, error, loading } = useApi(isNew ? null : '/api/admin/customers/' + id);
-  const team = useApi('/api/admin/salespeople');
+  const team = useApi('/api/admin/team');
   const [f, setF] = useState(isNew ? NEW_CUST : null);
   const [msg, setMsg] = useState(null);
   const [busy, setBusy] = useState(false);
   const v = f || data;
   const set = (k) => (e) => setF({ ...v, [k]: e.target.value });
-  const sellers = (team.data || []).filter((p) => p.active || p.name === v?.salesperson);
+  const sellers = team.data || [];
 
   async function save(e) {
     e.preventDefault();
@@ -51,10 +51,11 @@ function CustomerForm({ id, onDone, onClose }) {
             <Field label="เครดิต / ชำระภายใน" hint="เติมให้อัตโนมัติตอนออกเอกสาร">
               <ChoiceInput ariaLabel="เครดิต" value={v.payment_term || ''} onChange={(x) => setF({ ...v, payment_term: x })} options={TERM_CHOICES.payment} placeholder="เช่น 120 วัน" />
             </Field>
-            <Field label="เซลล์ที่ดูแล" hint={team.data && !team.data.length ? 'ยังไม่มีรายชื่อ — เพิ่มที่เมนู ตั้งค่า' : ''}>
+            <Field label="เซลล์ที่ดูแล">
               <select value={v.salesperson || ''} onChange={set('salesperson')}>
                 <option value="">— ไม่ระบุ —</option>
                 {sellers.map((p) => <option key={p.id} value={p.name}>{p.name}</option>)}
+                {v.salesperson && !sellers.some((p) => p.name === v.salesperson) && <option value={v.salesperson}>{v.salesperson}</option>}
               </select>
             </Field>
             {data?.docs?.length > 0 && (

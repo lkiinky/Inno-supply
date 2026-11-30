@@ -3,7 +3,7 @@ import { adminRoute, json, readBody, str, int, hashPassword, checkNewPassword, l
 
 export const dynamic = 'force-dynamic';
 
-// แก้ผู้ใช้ { name?, role?, active?, password? }  (ผู้ดูแลเท่านั้น)
+// แก้ผู้ใช้ { name?, phone?, role?, active?, password? }  (ผู้ดูแลเท่านั้น)
 export const PATCH = adminRoute(async (req, ctx, me) => {
   const id = int((await ctx.params).id, { min: 1, name: 'ผู้ใช้' });
   const b = await readBody(req);
@@ -11,6 +11,7 @@ export const PATCH = adminRoute(async (req, ctx, me) => {
   if (!cur) throw new HttpError(404, 'ไม่พบผู้ใช้');
   const name = b.name !== undefined ? str(b.name, 60) : cur.name;
   if (!name) throw new HttpError(400, 'กรุณาใส่ชื่อ');
+  const phone = b.phone !== undefined ? str(b.phone, 30) || null : cur.phone;
   const role = b.role !== undefined ? (ROLES[b.role] ? b.role : cur.role) : cur.role;
   const active = b.active !== undefined ? b.active === true : cur.active;
   if (id === me.id && (role !== 'admin' || !active)) throw new HttpError(400, 'ลดสิทธิ์หรือปิดบัญชีตัวเองไม่ได้');
@@ -20,12 +21,13 @@ export const PATCH = adminRoute(async (req, ctx, me) => {
   }
   const hash = b.password ? hashPassword(checkNewPassword(b.password)) : cur.password_hash;
   const [u] = await query(
-    'UPDATE users SET name=$2, role=$3, active=$4, password_hash=$5 WHERE id=$1 RETURNING id, email, name, role, active',
-    [id, name, role, active, hash]);
+    'UPDATE users SET name=$2, role=$3, active=$4, password_hash=$5, phone=$6 WHERE id=$1 RETURNING id, email, name, role, phone, active',
+    [id, name, role, active, hash, phone]);
   // ปิดบัญชี / ตั้งรหัสใหม่ = ออกจากระบบทุกเครื่องของคนนั้น
   if (!active || b.password) await query('DELETE FROM sessions WHERE user_id=$1', [id]);
   const changes = [
     name !== cur.name && `ชื่อ → ${name}`,
+    phone !== cur.phone && `เบอร์ → ${phone || '(ไม่มี)'}`,
     role !== cur.role && `สิทธิ์ → ${ROLES[role]}`,
     active !== cur.active && (active ? 'เปิดใช้งาน' : 'ปิดใช้งาน'),
     b.password && 'ตั้งรหัสผ่านใหม่',
