@@ -7,7 +7,7 @@ import { useApi, Loading, Modal, Field, Msg } from '@/components/admin/ui';
 import DocSheet from '@/components/admin/DocSheet';
 import Icon from '@/components/admin/Icon';
 import { docTitle } from '@/lib/docs';
-import { baht } from '@/lib/format';
+import { baht, when } from '@/lib/format';
 
 function VoidForm({ sale, onDone, onClose }) {
   const { api } = useAdmin();
@@ -69,6 +69,7 @@ export default function DocDetail() {
               <div>
                 <Link className="text-link" href={'/admin/sales' + (isQuote ? '?type=quote' : '')}>← {isQuote ? 'ใบเสนอราคา' : 'ใบกำกับภาษี'}ทั้งหมด</Link>
                 <h1>{s.doc_no} {s.status === 'void' && <span className="tag void">ยกเลิกแล้ว</span>}</h1>
+                {s.created_by_name && <p className="muted">ออกโดย {s.created_by_name}{s.created_at ? ' · ' + when(s.created_at) : ''}</p>}
                 {s.status === 'void' && <p className="muted">เหตุผล: {s.void_reason}</p>}
                 {s.ref && <p className="muted">ออกจากใบเสนอราคา <Link href={'/admin/sales/' + s.ref.id}>{s.ref.doc_no}</Link></p>}
                 {s.invoices?.length > 0 && (

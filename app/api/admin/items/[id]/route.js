@@ -1,5 +1,5 @@
 import { query, tx } from '@/lib/db';
-import { adminRoute, json, readBody, str, int, money, HttpError } from '@/lib/auth';
+import { adminRoute, json, readBody, str, int, money, HttpError, logAction } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,7 +18,7 @@ export const GET = adminRoute(async (req, ctx) => {
 });
 
 // แก้ข้อมูลสินค้า (ไม่แก้จำนวน — จำนวนเปลี่ยนผ่าน POST เท่านั้น เพื่อให้มีประวัติ)
-export const PATCH = adminRoute(async (req, ctx) => {
+export const PATCH = adminRoute(async (req, ctx, user) => {
   const id = await itemId(ctx);
   const b = await readBody(req);
   const name = str(b.name, 200);
@@ -33,12 +33,13 @@ export const PATCH = adminRoute(async (req, ctx) => {
       b.active !== false, b.track_stock === true]
   );
   if (!it) throw new HttpError(404, 'ไม่พบสินค้า');
+  await logAction(user, 'item_update', { entity: 'item', id, summary: `แก้สินค้า ${it.name} · ฿${Number(it.price)}${it.active ? '' : ' (ปิดขาย)'}` });
   return json(it);
 });
 
 // รับเข้า / ปรับยอด  { mode: 'receive' | 'adjust', qty, note }
 //   receive: บวกเพิ่มตามจำนวน   adjust: ตั้งยอดคงเหลือใหม่ตามที่นับได้
-export const POST = adminRoute(async (req, ctx) => {
+export const POST = adminRoute(async (req, ctx, user) => {
   const id = await itemId(ctx);
   const b = await readBody(req);
   const note = str(b.note, 200) || null;
@@ -56,7 +57,11 @@ export const POST = adminRoute(async (req, ctx) => {
     const [it] = await q('UPDATE items SET qty = qty + $2 WHERE id=$1 RETURNING *', [id, change]);
     await q('INSERT INTO stock_moves (item_id, change, reason, note) VALUES ($1,$2,$3,$4)',
       [id, change, b.mode === 'adjust' ? 'adjust' : 'receive', note]);
-    return it;
+    return { ...it, change };
+  });
+  await logAction(user, b.mode === 'adjust' ? 'stock_adjust' : 'stock_receive', {
+    entity: 'item', id,
+    summary: `${b.mode === 'adjust' ? 'ปรับยอด' : 'รับเข้า'} ${item.name} ${item.change > 0 ? '+' : ''}${item.change} → คงเหลือ ${item.qty}${note ? ' · ' + note : ''}`,
   });
   return json(item);
 });

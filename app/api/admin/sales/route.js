@@ -18,7 +18,7 @@ export const GET = adminRoute(async (req) => {
   const [from, to] = monthRange(sp.get('month') || todayISO().slice(0, 7));
   const type = sp.get('type') === 'quote' ? 'quote' : 'invoice';
   const rows = await query(
-    `SELECT s.id, s.doc_no, s.doc_type, s.doc_date, s.cust_name, s.cust_tax_id, s.salesperson, s.subtotal, s.vat, s.total, s.status, s.unit_only,
+    `SELECT s.id, s.doc_no, s.doc_type, s.doc_date, s.cust_name, s.cust_tax_id, s.salesperson, s.created_by, s.created_by_name, s.subtotal, s.vat, s.total, s.status, s.unit_only,
             (SELECT COUNT(*)::int FROM sales i WHERE i.ref_id = s.id AND i.status='active') AS invoice_count,
             (SELECT doc_no FROM sales i WHERE i.ref_id = s.id AND i.status='active' ORDER BY id DESC LIMIT 1) AS converted_to
        FROM sales s WHERE s.doc_type=$3 AND s.doc_date >= $1 AND s.doc_date < $2 ORDER BY s.doc_date DESC, s.id DESC`,
@@ -26,4 +26,4 @@ export const GET = adminRoute(async (req) => {
   return json(rows);
 });
 
-export const POST = adminRoute(async (req) => json(await createSale(await readBody(req)), 201));
+export const POST = adminRoute(async (req, ctx, user) => json(await createSale(await readBody(req), { user }), 201));

@@ -1,26 +1,59 @@
 'use client';
 import { useState } from 'react';
-import { useAdmin } from '@/components/admin/AdminShell';
+import { useAdmin, downloadFile, PasswordInput, ROLE_LABEL } from '@/components/admin/AdminShell';
 import { useApi, Loading, PageHead, Msg, Field } from '@/components/admin/ui';
 import Icon from '@/components/admin/Icon';
 
 const EMPTY = { name: '', phone: '' };
 const CONFIRM_TEXT = 'ล้างข้อมูลทดสอบ';
 
+// บัญชีของฉัน: ดูข้อมูล + เปลี่ยนรหัสผ่านตัวเอง
+function Account() {
+  const { api, user } = useAdmin();
+  const [cur, setCur] = useState('');
+  const [pw, setPw] = useState('');
+  const [pw2, setPw2] = useState('');
+  const [msg, setMsg] = useState(null);
+  const [busy, setBusy] = useState(false);
+  async function save(e) {
+    e.preventDefault();
+    setMsg(null);
+    if (pw !== pw2) return setMsg({ kind: 'err', text: 'รหัสผ่านใหม่สองช่องไม่ตรงกัน' });
+    setBusy(true);
+    try {
+      await api('/api/auth', { method: 'POST', body: { action: 'password', current: cur, password: pw } });
+      setMsg({ kind: 'ok', text: '✓ เปลี่ยนรหัสผ่านแล้ว ครั้งหน้าใช้รหัสใหม่ล็อกอิน' });
+      setCur(''); setPw(''); setPw2('');
+    } catch (err) {
+      setMsg({ kind: 'err', text: err.message });
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <section className="card" id="account">
+      <h2 className="card-title"><Icon name="user" /> บัญชีของฉัน</h2>
+      <p className="muted" style={{ marginTop: 0 }}><b>{user.name}</b> · {user.email} · {ROLE_LABEL[user.role] || user.role}</p>
+      <form className="form-grid" onSubmit={save}>
+        <div className="fld wide"><span>รหัสผ่านปัจจุบัน</span><PasswordInput id="cur-pw" value={cur} onChange={setCur} /></div>
+        <div className="fld"><span>รหัสผ่านใหม่ (อย่างน้อย 8 ตัว)</span><PasswordInput id="new-pw" value={pw} onChange={setPw} autoComplete="new-password" /></div>
+        <div className="fld"><span>ยืนยันรหัสผ่านใหม่</span><PasswordInput id="new-pw2" value={pw2} onChange={setPw2} autoComplete="new-password" /></div>
+        <Msg msg={msg} />
+        <div className="modal-actions wide">
+          <button className="btn" disabled={busy}><Icon name="key" /> {busy ? 'กำลังบันทึก…' : 'เปลี่ยนรหัสผ่าน'}</button>
+        </div>
+      </form>
+    </section>
+  );
+}
+
 function Backup() {
-  const { password } = useAdmin();
   const [msg, setMsg] = useState(null);
   const [busy, setBusy] = useState(false);
   async function download() {
     setBusy(true); setMsg(null);
     try {
-      const r = await fetch('/api/admin/backup', { headers: { Authorization: 'Bearer ' + password, 'X-Device': localStorage.getItem('innoDevice') || '' } });
-      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'ดาวน์โหลดไม่สำเร็จ');
-      const name = (r.headers.get('content-disposition') || '').match(/filename="(.+)"/)?.[1] || 'inno-supply-backup.json';
-      const url = URL.createObjectURL(await r.blob());
-      const a = Object.assign(document.createElement('a'), { href: url, download: name });
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      const name = await downloadFile('/api/admin/backup');
       setMsg({ kind: 'ok', text: '✓ ดาวน์โหลด ' + name + ' แล้ว — เก็บไว้ใน Google Drive หรือคอมพิวเตอร์' });
     } catch (e) {
       setMsg({ kind: 'err', text: e.message });
@@ -77,7 +110,7 @@ function ResetTestData() {
 }
 
 export default function SettingsPage() {
-  const { api } = useAdmin();
+  const { api, isAdmin } = useAdmin();
   const { data, error, loading, reload } = useApi('/api/admin/salespeople');
   const [f, setF] = useState(EMPTY);
   const [msg, setMsg] = useState(null);
@@ -134,8 +167,9 @@ export default function SettingsPage() {
           </Loading>
         </section>
       </div>
-      <Backup />
-      <ResetTestData />
+      <Account />
+      {isAdmin && <Backup />}
+      {isAdmin && <ResetTestData />}
     </>
   );
 }

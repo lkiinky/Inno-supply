@@ -1,5 +1,5 @@
 import { query } from '@/lib/db';
-import { adminRoute, json, readBody, int, HttpError } from '@/lib/auth';
+import { adminRoute, json, readBody, int, HttpError, logAction } from '@/lib/auth';
 import { cleanCustomer } from '@/lib/customers';
 
 export const dynamic = 'force-dynamic';
@@ -17,12 +17,13 @@ export const GET = adminRoute(async (req, ctx) => {
 });
 
 // แก้ข้อมูลลูกค้า (มีผลกับเอกสารที่ออกหลังจากนี้ เอกสารเดิมไม่เปลี่ยน)
-export const PATCH = adminRoute(async (req, ctx) => {
+export const PATCH = adminRoute(async (req, ctx, user) => {
   const id = await custId(ctx);
   const v = await cleanCustomer(await readBody(req), id);
   const [c] = await query(
     `UPDATE customers SET name=$2, tax_id=$3, branch=$4, address=$5, phone=$6, email=$7, payment_term=$8, contact=$9, salesperson=$10
       WHERE id=$1 RETURNING *`, [id, ...v]);
   if (!c) throw new HttpError(404, 'ไม่พบลูกค้า');
+  await logAction(user, 'customer_update', { entity: 'customer', id, summary: `แก้ข้อมูลลูกค้า ${c.name}` });
   return json(c);
 });
