@@ -102,7 +102,7 @@ a.kpi:hover{border-color:var(--green2)}
 /* new sale */
 .sale-grid{display:grid;grid-template-columns:minmax(300px,.85fr) 1.15fr;gap:16px;align-items:start}
 .lines{display:flex;flex-direction:column;gap:10px;margin-bottom:12px}
-.line{position:relative;display:grid;grid-template-columns:28px .8fr .8fr 1fr .7fr auto;gap:10px;align-items:end;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px}
+.line{position:relative;display:grid;grid-template-columns:28px 1.1fr 1fr .7fr auto;gap:10px;align-items:end;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px}
 .line .fld.wide{grid-column:2/-1}
 .line-no{grid-row:1/3;align-self:start;width:26px;height:26px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;font-size:.8rem;font-weight:700}
 .line-amt{text-align:right;padding-bottom:8px}.line-amt small{display:block;color:var(--muted);font-size:.78rem}.line-amt b{font-variant-numeric:tabular-nums}
@@ -115,7 +115,8 @@ a.kpi:hover{border-color:var(--green2)}
 .baht-text{margin:6px 0 0;text-align:right;color:var(--muted);font-size:.9rem}
 
 /* ===== Document (company form, A4) ===== */
-.doc{position:relative;background:#fff;color:#111;max-width:820px;margin:0 auto;padding:30px 34px;border:1px solid var(--line);border-radius:6px;box-shadow:var(--shadow);font-size:13px;line-height:1.45}
+.doc-wrap{overflow-x:auto;padding-bottom:8px}
+.doc{position:relative;box-sizing:border-box;width:210mm;min-height:297mm;background:#fff;color:#111;margin:0 auto;padding:12mm 12mm 10mm;border:1px solid var(--line);box-shadow:var(--shadow);font-size:12.5px;line-height:1.45}
 .doc.is-void:after{content:"ยกเลิก";position:absolute;inset:0;display:grid;place-items:center;font-size:120px;font-weight:800;color:#b4231822;transform:rotate(-24deg);pointer-events:none}
 .doc-head{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:start;margin-bottom:16px}
 .doc-logo{height:72px;width:auto}
@@ -131,9 +132,10 @@ a.kpi:hover{border-color:var(--green2)}
 .doc-info td.addr{position:relative;height:76px}
 .addr-foot{display:flex;justify-content:space-between;gap:10px;margin-top:8px}
 .doc-items{margin-top:-1px}
-.doc-items th{border:1px solid #333;padding:4px 6px;font-weight:400;line-height:1.2}
+.doc-items th{border:1px solid #333;padding:6px 8px;font-weight:600;line-height:1.2;background:#eef3ec;white-space:nowrap}
+.doc-items th.no{width:48px}
 .doc-items th small{font-size:11px;color:#444}
-.doc-items td{border-left:1px solid #333;border-right:1px solid #333;padding:4px 6px}
+.doc-items td{border-left:1px solid #333;border-right:1px solid #333;padding:5px 8px}
 .doc-items tbody tr:last-child td{border-bottom:1px solid #333}
 .doc-items .blank td{height:25px}
 .doc .r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -156,12 +158,13 @@ a.kpi:hover{border-color:var(--green2)}
 .sign-date{font-size:12px}
 
 @media print{
-  @page{size:A4;margin:12mm}
   body{background:#fff}
   .no-print,.adm-top{display:none!important}
   .adm{padding:0}
   .wrap{width:100%}
-  .doc{box-shadow:none;border:0;padding:0;max-width:none;font-size:12.5px}
+  @page{size:A4;margin:0}
+  .doc-wrap{overflow:visible;padding:0}
+  .doc{box-shadow:none;border:0;width:210mm;height:297mm;min-height:0;margin:0;overflow:hidden;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 
 /* ===== Mobile ===== */
@@ -191,6 +194,11 @@ a.kpi:hover{border-color:var(--green2)}
   .line-amt{grid-column:2/-1;padding:0}
   .modal-bg{align-items:end;padding:0}
   .modal{border-radius:18px 18px 0 0;max-height:92vh}
-  .doc-wrap{overflow-x:auto;margin:0 -15px;padding:0 15px}
-  .doc{min-width:720px}
+  .doc-wrap{margin:0 -15px;padding:0 15px 8px}
 }
+
+.qty-unit{display:flex;align-items:stretch;border:1px solid var(--line);border-radius:10px;background:#fff;overflow:hidden}
+.qty-unit input{border:0!important;border-radius:0!important;min-width:0}
+.qty-unit input.bad{background:#fff6f5}
+.qty-unit .unit-in{width:64px;flex:0 0 64px;border-left:1px solid var(--line)!important;background:#f6f9f4}
+.unit-tag{display:flex;align-items:center;padding:0 12px;background:#f6f9f4;border-left:1px solid var(--line);color:var(--muted);white-space:nowrap}

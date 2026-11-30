@@ -144,9 +144,13 @@ export default function NewDoc() {
                   </Field>
                   {!l.item_id && <Field label="ชื่อรายการ *" wide><input required value={l.name} onChange={(e) => setLine(i, { name: e.target.value })} placeholder="เช่น ค่าทำแพ็คกิ้งไม้ตามแบบ" /></Field>}
                   <Field label="จำนวน *" hint={over ? `เกินสต็อก (เหลือ ${num(it.qty)})` : ''}>
-                    <input required inputMode="numeric" className={over ? 'bad' : ''} value={l.qty} onChange={(e) => setLine(i, { qty: e.target.value.replace(/[^0-9]/g, '') })} />
+                    <div className="qty-unit">
+                      <input required inputMode="numeric" aria-label="จำนวน" className={over ? 'bad' : ''} value={l.qty} onChange={(e) => setLine(i, { qty: e.target.value.replace(/[^0-9]/g, '') })} />
+                      {l.item_id
+                        ? <span className="unit-tag">{l.unit}</span>
+                        : <input aria-label="หน่วย" className="unit-in" value={l.unit} onChange={(e) => setLine(i, { unit: e.target.value })} placeholder="ตัว" list="unitList2" />}
+                    </div>
                   </Field>
-                  <Field label="หน่วย"><input value={l.unit} onChange={(e) => setLine(i, { unit: e.target.value })} placeholder="ตัว" /></Field>
                   <Field label="ราคา/หน่วย *"><input required inputMode="decimal" value={l.unit_price} onChange={(e) => setLine(i, { unit_price: e.target.value.replace(/[^0-9.]/g, '') })} placeholder="0.00" /></Field>
                   <Field label="ส่วนลด %"><input inputMode="decimal" value={l.discount_pct} onChange={(e) => setLine(i, { discount_pct: e.target.value.replace(/[^0-9.]/g, '') })} placeholder="0" /></Field>
                   <div className="line-amt"><small>จำนวนเงิน</small><b>{baht(lineAmt(l))}</b></div>
@@ -179,6 +183,7 @@ export default function NewDoc() {
       </div>
       <datalist id="custList">{customers.map((c) => <option key={c.id} value={c.name}>{c.tax_id || ''}</option>)}</datalist>
       <datalist id="sellerList">{(meta.data?.salespeople || []).map((s) => <option key={s} value={s} />)}</datalist>
+      <datalist id="unitList2">{['ตัว', 'แผ่น', 'ท่อน', 'ชิ้น', 'ชุด', 'ใบ', 'งาน'].map((u) => <option key={u} value={u} />)}</datalist>
       <datalist id="payList">{['เงินสด', '30 วัน', '45 วัน', '60 วัน'].map((s) => <option key={s} value={s} />)}</datalist>
     </form>
   );

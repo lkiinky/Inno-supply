@@ -1,15 +1,17 @@
 // เอกสารแบบฟอร์มบริษัท (ใบเสนอราคา / ใบกำกับภาษี) สำหรับดูและพิมพ์ A4
-import { baht, bahtText } from '@/lib/format';
+import { baht, bahtText, num } from '@/lib/format';
 import { docTitle, fmtTaxId, slashDate } from '@/lib/docs';
 import { SITE } from '@/lib/site';
 
-const qty2 = (n) => Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const ROWS_PER_PAGE = 16;
 
 export default function DocSheet({ s, copy }) {
   const t = docTitle(s);
   const isQuote = s.doc_type === 'quote';
   const sub = Number(s.subtotal) + Number(s.discount || 0);
-  const blank = Math.max(0, 12 - s.lines.length);
+  // เติมบรรทัดว่างให้ตารางยาวเต็มหน้า A4 (เหมือนแบบฟอร์มกระดาษ)
+  const blank = Math.max(0, ROWS_PER_PAGE - s.lines.length);
+  const hasDisc = s.lines.some((l) => Number(l.discount_pct) > 0);
   const branchText = (b) => (b ? (/^\d+$/.test(b) ? 'สาขาที่ ' + b : b) : '');
 
   return (
@@ -19,7 +21,7 @@ export default function DocSheet({ s, copy }) {
         <div className="doc-co">
           <b>{SITE.legalTh}</b>
           <div>{SITE.addressShort}</div>
-          <div>โทร {SITE.phone} &nbsp; แฟ็กซ์ {SITE.fax}</div>
+          <div>โทร {SITE.phone} &nbsp; อีเมล {SITE.email}{SITE.lineId ? <> &nbsp; LINE {SITE.lineId}</> : null}</div>
           <div>สาขา (Branch) {SITE.branch} &nbsp; เลขผู้เสียภาษีอากร(TAX ID) {SITE.taxId}</div>
         </div>
         <div className="doc-title">
@@ -63,13 +65,12 @@ export default function DocSheet({ s, copy }) {
       <table className="doc-items">
         <thead>
           <tr>
-            <th className="c">ลำดับที่<br /><small>No.</small></th>
-            <th>รายการ<br /><small>Description</small></th>
-            <th className="c">หน่วย<br /><small>Unit</small></th>
-            <th className="r">จำนวน<br /><small>Quantity</small></th>
-            <th className="r">ราคา / หน่วย<br /><small>Unit Price</small></th>
-            <th className="r">ส่วนลด<br /><small>Discount</small></th>
-            <th className="r">จำนวนเงิน<br /><small>Amount</small></th>
+            <th className="c no">ลำดับ</th>
+            <th>รายการ</th>
+            <th className="r">จำนวน</th>
+            <th className="r">ราคา/หน่วย</th>
+            {hasDisc && <th className="r">ส่วนลด</th>}
+            <th className="r">จำนวนเงิน</th>
           </tr>
         </thead>
         <tbody>
@@ -77,14 +78,13 @@ export default function DocSheet({ s, copy }) {
             <tr key={l.id}>
               <td className="c">{i + 1}</td>
               <td>{l.name}</td>
-              <td className="c">{l.unit}</td>
-              <td className="r">{qty2(l.qty)}</td>
+              <td className="r">{num(l.qty)} {l.unit}</td>
               <td className="r">{baht(l.unit_price)}</td>
-              <td className="r">{Number(l.discount_pct || 0).toFixed(2)}%</td>
+              {hasDisc && <td className="r">{Number(l.discount_pct) ? Number(l.discount_pct) + '%' : '–'}</td>}
               <td className="r">{baht(l.amount)}</td>
             </tr>
           ))}
-          {Array.from({ length: blank }).map((_, i) => <tr key={'b' + i} className="blank"><td colSpan={7}>&nbsp;</td></tr>)}
+          {Array.from({ length: blank }).map((_, i) => <tr key={'b' + i} className="blank"><td colSpan={hasDisc ? 6 : 5}>&nbsp;</td></tr>)}
         </tbody>
       </table>
 
@@ -108,8 +108,10 @@ export default function DocSheet({ s, copy }) {
         <tbody>
           <tr>
             <td>
-              <div>{isQuote ? 'กรุณาเซ็นยืนยันการตอบรับ' : 'ได้รับสินค้าตามรายการข้างต้นเรียบร้อยแล้ว'}</div>
-              <small>{isQuote ? 'Please sign to confirm your approval' : 'Received in good order and condition'}</small>
+              <div>{isQuote ? 'ยืนยันการสั่งซื้อ' : 'ได้รับสินค้าตามรายการข้างต้นเรียบร้อยแล้ว'}</div>
+              <small>{isQuote
+                ? `เซ็นยืนยันแล้วส่งกลับทางอีเมล ${SITE.email}${SITE.lineId ? ' หรือ LINE ' + SITE.lineId : ''}`
+                : 'Received in good order and condition'}</small>
               <div className="sign-line" />
               <div className="sign-date">วันที่ / Date ........................................</div>
             </td>
