@@ -26,7 +26,7 @@ export default function Home() {
               <a className="btn ghost" href="#contact">ขอใบเสนอราคา</a>
             </div>
             <div className="hero-chips">
-              <span>✓ รับผลิตตามแบบ</span>
+              <span>✓ รับผลิตตามแบบ</span><span>✓ จัดส่งทั่วประเทศไทย</span>
               <span>✓ อบ ISPM-15 / ตรา IPPC สำหรับงานส่งออก</span>
             </div>
           </div>
@@ -59,7 +59,7 @@ export default function Home() {
       <section className="proof">
         <div className="wrap proof-grid">
           <div className="proof-item"><strong>ผลิตตามแบบ</strong><span>ปรับขนาดให้เหมาะกับสินค้า</span></div>
-          <div className="proof-item"><strong>พาเลทไม้ทุกชนิด</strong><span>รองรับงานหลากหลายรูปแบบ</span></div>
+          <div className="proof-item"><strong>ส่งทั่วประเทศไทย</strong><span>บริการส่งขั้นต่ำ 50 ตัวขึ้นไป</span></div>
           <div className="proof-item"><strong>ISPM-15</strong><span>อบความร้อนสำหรับงานส่งออก เมื่อระบุในคำสั่งผลิต</span></div>
           <div className="proof-item"><strong>สมุทรสาคร</strong><span>สำนักงานใหญ่ อ.บ้านแพ้ว</span></div>
         </div>
@@ -76,7 +76,7 @@ export default function Home() {
             <h2>สั่งผลิตง่าย<br /><span className="nw">ใน 4 ขั้นตอน</span></h2>
             <p>บริษัท อินโนซัพพลาย จำกัด ผลิตพาเลทไม้ ลังไม้ และบรรจุภัณฑ์ไม้ โดยออกแบบให้เหมาะกับลักษณะสินค้าและการขนส่งของลูกค้าแต่ละราย</p>
             <div className="checklist">
-              {['ส่งขนาด รูปถ่าย หรือ Drawing', 'ทีมงานประเมินแบบและราคา', 'ยืนยันสเปกก่อนผลิต', 'ผลิตและนัดส่งสินค้า'].map((t, i) => (
+              {['ส่งขนาด รูปถ่าย หรือ Drawing', 'ทีมงานประเมินแบบและส่งใบเสนอราคา', 'ยืนยันสเปกก่อนผลิต', 'ผลิตและจัดส่งทั่วประเทศไทย'].map((t, i) => (
                 <div className="check" key={t}><i>{i + 1}</i><span>{t}</span></div>
               ))}
             </div>

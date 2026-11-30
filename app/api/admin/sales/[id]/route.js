@@ -1,5 +1,7 @@
 import { query, tx } from '@/lib/db';
 import { adminRoute, json, readBody, str, int, HttpError } from '@/lib/auth';
+import { createSale } from '@/lib/sales';
+import { todayISO } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
 
@@ -8,27 +10,52 @@ const saleId = async (ctx) => int((await ctx.params).id, { min: 1, name: 'เล
 export const GET = adminRoute(async (req, ctx) => {
   const id = await saleId(ctx);
   const [sale] = await query('SELECT * FROM sales WHERE id=$1', [id]);
-  if (!sale) throw new HttpError(404, 'ไม่พบรายการขาย');
+  if (!sale) throw new HttpError(404, 'ไม่พบเอกสาร');
   const lines = await query('SELECT * FROM sale_items WHERE sale_id=$1 ORDER BY id', [id]);
-  return json({ ...sale, lines });
+  const [cust] = sale.customer_id ? await query('SELECT phone FROM customers WHERE id=$1', [sale.customer_id]) : [];
+  const ref = sale.ref_id ? (await query('SELECT id, doc_no FROM sales WHERE id=$1', [sale.ref_id]))[0] : null;
+  const converted = await query(`SELECT id, doc_no FROM sales WHERE ref_id=$1 AND status='active'`, [id]);
+  return json({ ...sale, lines, cust_phone: cust?.phone || null, ref, converted: converted[0] || null });
 });
 
-// ยกเลิกใบกำกับ: เลขที่เอกสารยังอยู่ (ห้ามลบตามหลักบัญชี) และคืนสต็อก
+// action: 'void' = ยกเลิก (เลขที่ยังอยู่ คืนสต็อกถ้าเป็นใบกำกับ)
+//         'convert' = ออกใบกำกับภาษีจากใบเสนอราคา (ตัดสต็อก)
 export const POST = adminRoute(async (req, ctx) => {
   const id = await saleId(ctx);
   const b = await readBody(req);
+
+  if (b.action === 'convert') {
+    const [s] = await query('SELECT * FROM sales WHERE id=$1', [id]);
+    if (!s) throw new HttpError(404, 'ไม่พบเอกสาร');
+    if (s.doc_type !== 'quote') throw new HttpError(400, 'แปลงได้เฉพาะใบเสนอราคา');
+    if (s.status !== 'active') throw new HttpError(409, 'ใบเสนอราคานี้ถูกยกเลิกแล้ว');
+    const [done] = await query(`SELECT doc_no FROM sales WHERE ref_id=$1 AND status='active'`, [id]);
+    if (done) throw new HttpError(409, `ออกใบกำกับไปแล้ว (${done.doc_no})`);
+    const lines = await query('SELECT * FROM sale_items WHERE sale_id=$1 ORDER BY id', [id]);
+    const inv = await createSale({
+      type: 'invoice', doc_date: todayISO(), vat: Number(s.vat_rate) > 0,
+      customer: { name: s.cust_name, tax_id: s.cust_tax_id, branch: s.cust_branch, address: s.cust_address },
+      attention: s.attention, subject: s.subject, payment_term: s.payment_term, delivery: s.delivery,
+      salesperson: s.salesperson, note: s.note,
+      lines: lines.map((l) => ({ item_id: l.item_id, name: l.name, qty: l.qty, unit: l.unit, unit_price: l.unit_price, discount_pct: l.discount_pct })),
+    }, { refId: id });
+    return json(inv, 201);
+  }
+
   if (b.action !== 'void') throw new HttpError(400, 'คำสั่งไม่ถูกต้อง');
   const reason = str(b.reason, 200);
   if (!reason) throw new HttpError(400, 'กรุณาใส่เหตุผลที่ยกเลิก');
   await tx(async (q) => {
-    const [s] = await q('SELECT status FROM sales WHERE id=$1 FOR UPDATE', [id]);
-    if (!s) throw new HttpError(404, 'ไม่พบรายการขาย');
-    if (s.status === 'void') throw new HttpError(409, 'รายการนี้ถูกยกเลิกไปแล้ว');
-    const lines = await q('SELECT item_id, qty FROM sale_items WHERE sale_id=$1 AND item_id IS NOT NULL', [id]);
-    for (const l of lines) {
-      await q('UPDATE items SET qty = qty + $2 WHERE id=$1', [l.item_id, l.qty]);
-      await q(`INSERT INTO stock_moves (item_id, change, reason, sale_id, note) VALUES ($1,$2,'void',$3,$4)`,
-        [l.item_id, l.qty, id, reason]);
+    const [s] = await q('SELECT status, doc_type FROM sales WHERE id=$1 FOR UPDATE', [id]);
+    if (!s) throw new HttpError(404, 'ไม่พบเอกสาร');
+    if (s.status === 'void') throw new HttpError(409, 'เอกสารนี้ถูกยกเลิกไปแล้ว');
+    if (s.doc_type === 'invoice') {
+      const lines = await q('SELECT item_id, qty FROM sale_items WHERE sale_id=$1 AND item_id IS NOT NULL', [id]);
+      for (const l of lines) {
+        await q('UPDATE items SET qty = qty + $2 WHERE id=$1', [l.item_id, l.qty]);
+        await q(`INSERT INTO stock_moves (item_id, change, reason, sale_id, note) VALUES ($1,$2,'void',$3,$4)`,
+          [l.item_id, l.qty, id, reason]);
+      }
     }
     await q(`UPDATE sales SET status='void', void_reason=$2 WHERE id=$1`, [id, reason]);
   });

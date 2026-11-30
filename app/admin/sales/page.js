@@ -1,39 +1,55 @@
 'use client';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useApi, Loading, PageHead } from '@/components/admin/ui';
-import { baht, thaiDate, thaiMonth, todayISO } from '@/lib/format';
+import { baht, thaiMonth, todayISO } from '@/lib/format';
+import { slashDate } from '@/lib/docs';
 
-export default function SalesPage() {
+export default function DocsPage() {
+  const [type, setType] = useState('quote');
   const [month, setMonth] = useState(todayISO().slice(0, 7));
   const [q, setQ] = useState('');
-  const { data, error, loading } = useApi('/api/admin/sales?month=' + month);
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('type') === 'invoice') setType('invoice');
+  }, []);
+  const { data, error, loading } = useApi(`/api/admin/sales?type=${type}&month=${month}`);
   const s = q.trim().toLowerCase();
   const rows = (data || []).filter((r) => !s || [r.doc_no, r.cust_name, r.cust_tax_id, r.salesperson].some((v) => (v || '').toLowerCase().includes(s)));
   const sum = rows.filter((r) => r.status === 'active').reduce((a, r) => a + Number(r.total), 0);
+  const isQuote = type === 'quote';
+
+  function pick(t) {
+    setType(t);
+    window.history.replaceState(null, '', '/admin/sales' + (t === 'invoice' ? '?type=invoice' : ''));
+  }
 
   return (
     <>
-      <PageHead title="ขาย / ใบกำกับภาษี" sub="ทุกการขายออกเลขที่ใบกำกับเรียงต่อกัน และตัดสต็อกอัตโนมัติ">
-        <Link className="btn" href="/admin/sales/new">+ ออกใบกำกับภาษี</Link>
+      <PageHead title="เอกสารขาย" sub="ใบเสนอราคาไม่ตัดสต็อก · ใบกำกับภาษีตัดสต็อกและนับเป็นยอดขาย">
+        <Link className="btn outline" href="/admin/sales/new?type=quote">+ ใบเสนอราคา</Link>
+        <Link className="btn" href="/admin/sales/new?type=invoice">+ ใบกำกับภาษี</Link>
       </PageHead>
       <div className="toolbar">
+        <div className="seg" role="tablist">
+          <button type="button" aria-selected={isQuote} onClick={() => pick('quote')}>ใบเสนอราคา</button>
+          <button type="button" aria-selected={!isQuote} onClick={() => pick('invoice')}>ใบกำกับภาษี</button>
+        </div>
         <label className="month-pick">เดือน <input type="month" value={month} max={todayISO().slice(0, 7)} onChange={(e) => e.target.value && setMonth(e.target.value)} /></label>
-        <input type="search" className="search" placeholder="ค้นหาเลขที่ ลูกค้า พนักงานขาย…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="ค้นหารายการขาย" />
+        <input type="search" className="search" placeholder="ค้นหาเลขที่ ลูกค้า พนักงานขาย…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="ค้นหาเอกสาร" />
       </div>
       <Loading error={error} loading={loading}>
         {rows.length ? (
           <div className="card flush">
             <div className="tbl-wrap">
               <table className="tbl">
-                <thead><tr><th>เลขที่</th><th>วันที่</th><th>ลูกค้า</th><th className="hide-sm">พนักงานขาย</th><th className="r">ยอดรวม</th></tr></thead>
+                <thead><tr><th>เลขที่</th><th>วันที่</th><th>ลูกค้า</th><th className="hide-sm">{isQuote ? 'สถานะ' : 'พนักงานขาย'}</th><th className="r">ยอดรวม</th></tr></thead>
                 <tbody>
                   {rows.map((r) => (
-                    <tr key={r.id} className={'click' + (r.status === 'void' ? ' muted-row' : '')}>
+                    <tr key={r.id} className={r.status === 'void' ? 'muted-row' : ''}>
                       <td><Link href={'/admin/sales/' + r.id}><b>{r.doc_no}</b></Link>{r.status === 'void' && <span className="tag void">ยกเลิก</span>}</td>
-                      <td>{thaiDate(r.doc_date)}</td>
-                      <td>{r.cust_name}{r.cust_tax_id && <small className="sub-note">{r.cust_tax_id}</small>}</td>
-                      <td className="hide-sm">{r.salesperson}</td>
+                      <td>{slashDate(r.doc_date)}</td>
+                      <td>{r.cust_name}{r.salesperson && <small className="sub-note">{r.salesperson}</small>}</td>
+                      <td className="hide-sm">{isQuote ? (r.converted_to ? <span className="tag ok">ออกใบกำกับแล้ว {r.converted_to}</span> : r.status === 'active' ? 'รอลูกค้าตอบรับ' : '') : r.salesperson}</td>
                       <td className="r">฿{baht(r.total)}</td>
                     </tr>
                   ))}
@@ -42,7 +58,7 @@ export default function SalesPage() {
               </table>
             </div>
           </div>
-        ) : <div className="empty">{data?.length ? 'ไม่พบรายการตามที่ค้นหา' : 'ยังไม่มีการขายใน' + thaiMonth(month)}</div>}
+        ) : <div className="empty">{data?.length ? 'ไม่พบเอกสารตามที่ค้นหา' : `ยังไม่มี${isQuote ? 'ใบเสนอราคา' : 'ใบกำกับภาษี'}ใน${thaiMonth(month)}`}</div>}
       </Loading>
     </>
   );

@@ -11,7 +11,7 @@ const ss = {
 
 const NAV = [
   { href: '/admin', label: 'ภาพรวม', icon: '◧' },
-  { href: '/admin/sales', label: 'ขาย / ใบกำกับ', icon: '🧾' },
+  { href: '/admin/sales', label: 'เอกสารขาย', icon: '🧾' },
   { href: '/admin/stock', label: 'สต็อก', icon: '▦' },
   { href: '/admin/report', label: 'รายงาน', icon: '📊' },
   { href: '/admin/sizes', label: 'ขนาดบนเว็บ', icon: '⇲' },

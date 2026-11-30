@@ -8,19 +8,19 @@ export default function Dashboard() {
   return (
     <>
       <PageHead title="ภาพรวม" sub="สรุปยอดขายเดือนนี้และสต็อกที่ต้องดูแล">
-        <Link className="btn" href="/admin/sales/new">+ ออกใบกำกับภาษี</Link>
+        <Link className="btn outline" href="/admin/sales/new?type=quote">+ ใบเสนอราคา</Link><Link className="btn" href="/admin/sales/new?type=invoice">+ ใบกำกับภาษี</Link>
       </PageHead>
       <Loading error={error} loading={loading}>
         {data && (
           <>
             <div className="kpis">
-              <div className="kpi"><small>ยอดขาย {thaiMonth(data.month.ym)}</small><b>฿{baht(data.month.total)}</b><span>{num(data.month.count)} ใบกำกับ</span></div>
+              <div className="kpi"><small>ยอดขาย {thaiMonth(data.month.ym)}</small><b>฿{baht(data.month.total)}</b><span>{num(data.month.count)} ใบกำกับภาษี</span></div>
               <div className="kpi"><small>สินค้าในคลัง</small><b>{num(data.stock.units)}</b><span>{num(data.stock.items)} รายการ</span></div>
               <Link className={'kpi' + (data.stock.low ? ' warn' : '')} href="/admin/stock?filter=low"><small>ใกล้หมด / ต้องสั่งเพิ่ม</small><b>{num(data.stock.low)}</b><span>รายการ →</span></Link>
             </div>
             <div className="adm-grid2">
               <section className="card">
-                <div className="card-head"><h2>ใบกำกับล่าสุด</h2><Link className="text-link" href="/admin/sales">ดูทั้งหมด →</Link></div>
+                <div className="card-head"><h2>เอกสารล่าสุด</h2><Link className="text-link" href="/admin/sales">ดูทั้งหมด →</Link></div>
                 {data.recent.length ? (
                   <ul className="list">
                     {data.recent.map((s) => (
@@ -32,7 +32,7 @@ export default function Dashboard() {
                       </li>
                     ))}
                   </ul>
-                ) : <div className="empty">ยังไม่มีการขาย — กด “+ ออกใบกำกับภาษี” เพื่อเริ่ม</div>}
+                ) : <div className="empty">ยังไม่มีเอกสาร — เริ่มจาก “+ ใบเสนอราคา” หรือ “+ ใบกำกับภาษี”</div>}
               </section>
               <section className="card">
                 <div className="card-head"><h2>สินค้าใกล้หมด</h2><Link className="text-link" href="/admin/stock">จัดการสต็อก →</Link></div>
