@@ -1,5 +1,5 @@
 import { query } from '@/lib/db';
-import { adminRoute, json, readBody } from '@/lib/auth';
+import { adminRoute, json, readBody, logAction } from '@/lib/auth';
 import { cleanCustomer } from '@/lib/customers';
 
 export const dynamic = 'force-dynamic';
@@ -17,10 +17,11 @@ export const GET = adminRoute(async () => {
 });
 
 // เพิ่มลูกค้าล่วงหน้า (ไม่ต้องกรอกใหม่ทุกครั้งที่ออกเอกสาร)
-export const POST = adminRoute(async (req) => {
+export const POST = adminRoute(async (req, ctx, user) => {
   const v = await cleanCustomer(await readBody(req));
   const [c] = await query(
     `INSERT INTO customers (name, tax_id, branch, address, phone, email, payment_term, contact, salesperson)
      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *`, v);
+  await logAction(user, 'customer_create', { entity: 'customer', id: c.id, summary: `เพิ่มลูกค้า ${c.name}` });
   return json(c, 201);
 });

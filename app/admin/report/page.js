@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { useAdmin } from '@/components/admin/AdminShell';
+import { downloadFile } from '@/components/admin/AdminShell';
 import Icon from '@/components/admin/Icon';
 import { useApi, Loading, PageHead, Msg } from '@/components/admin/ui';
 import { baht, num, thaiMonth, todayISO } from '@/lib/format';
@@ -22,7 +22,6 @@ function Table({ title, head, rows, empty }) {
 }
 
 export default function ReportPage() {
-  const { password } = useAdmin();
   const [month, setMonth] = useState(todayISO().slice(0, 7));
   const { data, error, loading } = useApi('/api/admin/report?month=' + month);
   const [msg, setMsg] = useState(null);
@@ -30,12 +29,7 @@ export default function ReportPage() {
   async function downloadCsv() {
     setMsg(null);
     try {
-      const r = await fetch('/api/admin/report?format=csv&month=' + month, { headers: { Authorization: 'Bearer ' + password, 'X-Device': localStorage.getItem('innoDevice') || '' } });
-      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'ดาวน์โหลดไม่สำเร็จ');
-      const url = URL.createObjectURL(await r.blob());
-      const a = Object.assign(document.createElement('a'), { href: url, download: `รายงานภาษีขาย-${month}.csv` });
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      await downloadFile('/api/admin/report?format=csv&month=' + month, `รายงานภาษีขาย-${month}.csv`);
     } catch (e) {
       setMsg({ kind: 'err', text: e.message });
     }

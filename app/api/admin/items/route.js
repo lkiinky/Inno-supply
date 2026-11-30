@@ -1,5 +1,5 @@
 import { query, tx } from '@/lib/db';
-import { adminRoute, json, readBody, str, int, money, HttpError } from '@/lib/auth';
+import { adminRoute, json, readBody, str, int, money, HttpError, logAction } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,7 +14,7 @@ export const GET = adminRoute(async (req) => {
 });
 
 // เพิ่มสินค้าใหม่ (ค่าเริ่มต้น = ผลิตตามสั่ง ไม่นับสต็อก)
-export const POST = adminRoute(async (req) => {
+export const POST = adminRoute(async (req, ctx, user) => {
   const b = await readBody(req);
   const name = str(b.name, 200);
   if (!name) throw new HttpError(400, 'กรุณาใส่ชื่อสินค้า');
@@ -31,11 +31,12 @@ export const POST = adminRoute(async (req) => {
     if (qty > 0) await q(`INSERT INTO stock_moves (item_id, change, reason, note) VALUES ($1,$2,'receive','ยอดตั้งต้น')`, [it.id, qty]);
     return it;
   });
+  await logAction(user, 'item_create', { entity: 'item', id: item.id, summary: `เพิ่มสินค้า ${item.name} · ฿${Number(item.price)}` });
   return json(item, 201);
 });
 
 // ปรับราคาตามตลาดทีละหลายรายการ { pct: -100..+500, category?: string|null, round: 1|5|10, dry?: true }
-export const PATCH = adminRoute(async (req) => {
+export const PATCH = adminRoute(async (req, ctx, user) => {
   const b = await readBody(req);
   const pct = Number(b.pct);
   if (!Number.isFinite(pct) || pct <= -100 || pct > 500 || pct === 0) throw new HttpError(400, 'เปอร์เซ็นต์ไม่ถูกต้อง');
@@ -51,5 +52,6 @@ export const PATCH = adminRoute(async (req) => {
   await tx(async (q) => {
     for (const c of changes) await q('UPDATE items SET price=$2, price_updated_at=now() WHERE id=$1', [c.id, c.price]);
   });
+  await logAction(user, 'item_price_bulk', { summary: `ปรับราคา ${pct > 0 ? '+' : ''}${pct}% ${cat ? 'หมวด ' + cat : 'ทุกหมวด'} (${changes.length} รายการ)` });
   return json({ ok: true, updated: changes.length, changes });
 });

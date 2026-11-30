@@ -1,5 +1,6 @@
 import { query, tx } from '@/lib/db';
-import { adminRoute, json, readBody, str, int, HttpError } from '@/lib/auth';
+import { adminRoute, json, readBody, str, int, HttpError, logAction } from '@/lib/auth';
+import { DOC_TYPES } from '@/lib/docs';
 import { createSale } from '@/lib/sales';
 import { todayISO } from '@/lib/format';
 
@@ -21,11 +22,11 @@ export const GET = adminRoute(async (req, ctx) => {
 });
 
 // แก้ไขใบเสนอราคา (เลขที่เดิม) — ราคาไม้ไม่คงที่ แก้ราคาได้จนกว่าจะออกใบกำกับ
-export const PUT = adminRoute(async (req, ctx) => json(await createSale(await readBody(req), { editId: await saleId(ctx) })));
+export const PUT = adminRoute(async (req, ctx, user) => json(await createSale(await readBody(req), { editId: await saleId(ctx), user })));
 
 // action: 'void' = ยกเลิก (เลขที่ยังอยู่ คืนสต็อกถ้าเป็นใบกำกับ)
 //         'convert' = ออกใบกำกับภาษีจากใบเสนอราคาด้วยจำนวนเดิม (ใบเสนอราคาแบบราคาต่อหน่วยต้องใส่จำนวนจริงผ่านฟอร์มแทน)
-export const POST = adminRoute(async (req, ctx) => {
+export const POST = adminRoute(async (req, ctx, user) => {
   const id = await saleId(ctx);
   const b = await readBody(req);
 
@@ -44,15 +45,15 @@ export const POST = adminRoute(async (req, ctx) => {
       salesperson: s.salesperson, note: s.note,
       reference: [s.doc_no, s.reference].filter(Boolean).join(' / '),
       lines: lines.map((l) => ({ item_id: l.item_id, name: l.name, qty: l.qty, unit: l.unit, unit_price: l.unit_price, discount_pct: l.discount_pct })),
-    }, { refId: id });
+    }, { refId: id, user });
     return json(inv, 201);
   }
 
   if (b.action !== 'void') throw new HttpError(400, 'คำสั่งไม่ถูกต้อง');
   const reason = str(b.reason, 200);
   if (!reason) throw new HttpError(400, 'กรุณาใส่เหตุผลที่ยกเลิก');
-  await tx(async (q) => {
-    const [s] = await q('SELECT status, doc_type FROM sales WHERE id=$1 FOR UPDATE', [id]);
+  const voided = await tx(async (q) => {
+    const [s] = await q('SELECT status, doc_type, doc_no, cust_name FROM sales WHERE id=$1 FOR UPDATE', [id]);
     if (!s) throw new HttpError(404, 'ไม่พบเอกสาร');
     if (s.status === 'void') throw new HttpError(409, 'เอกสารนี้ถูกยกเลิกไปแล้ว');
     if (s.doc_type === 'invoice') {
@@ -65,6 +66,11 @@ export const POST = adminRoute(async (req, ctx) => {
       }
     }
     await q(`UPDATE sales SET status='void', void_reason=$2 WHERE id=$1`, [id, reason]);
+    return s;
+  });
+  await logAction(user, 'doc_void', {
+    entity: 'sale', id,
+    summary: `ยกเลิก${DOC_TYPES[voided.doc_type]?.label || 'เอกสาร'} ${voided.doc_no} · ${voided.cust_name} · เหตุผล: ${reason}`,
   });
   return json({ ok: true });
 });

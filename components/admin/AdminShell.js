@@ -4,12 +4,6 @@ import { usePathname } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import Icon from './Icon';
 
-const PW_KEY = 'innoAdminPw';
-const ss = {
-  get: (k) => { try { return sessionStorage.getItem(k); } catch { return null; } },
-  set: (k, v) => { try { v == null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch {} },
-};
-
 const NAV = [
   { href: '/admin', label: 'ภาพรวม', icon: 'dashboard' },
   { href: '/admin/leads', label: 'คำขอราคา', icon: 'inbox' },
@@ -19,7 +13,10 @@ const NAV = [
   { href: '/admin/report', label: 'รายงาน', icon: 'chart' },
   { href: '/admin/sizes', label: 'ขนาดบนเว็บ', icon: 'ruler' },
   { href: '/admin/settings', label: 'ตั้งค่า', icon: 'settings' },
+  { href: '/admin/users', label: 'ผู้ใช้', icon: 'user', admin: true },
+  { href: '/admin/logs', label: 'ประวัติ', icon: 'history', admin: true },
 ];
+export const ROLE_LABEL = { admin: 'ผู้ดูแล', staff: 'พนักงาน' };
 
 const AdminCtx = createContext(null);
 export const useAdmin = () => useContext(AdminCtx);
@@ -35,16 +32,30 @@ function deviceId() {
   }
 }
 
-async function call(password, path, { method = 'GET', body } = {}) {
+// เรียก API หลังบ้าน (browser ส่ง cookie session ไปเอง)
+async function call(path, { method = 'GET', body } = {}) {
   const r = await fetch(path, {
     method,
     cache: 'no-store',
-    headers: { Authorization: 'Bearer ' + password, 'X-Device': deviceId(), ...(body ? { 'Content-Type': 'application/json' } : {}) },
+    credentials: 'same-origin',
+    headers: { 'X-Device': deviceId(), ...(body ? { 'Content-Type': 'application/json' } : {}) },
     body: body ? JSON.stringify(body) : undefined,
   });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw Object.assign(new Error(j.error || 'เกิดข้อผิดพลาด (' + r.status + ')'), { status: r.status });
   return j;
+}
+
+// ดาวน์โหลดไฟล์จาก API (CSV / ไฟล์สำรอง) — name = null ใช้ชื่อจากเซิร์ฟเวอร์ · คืนชื่อไฟล์
+export async function downloadFile(path, name = null) {
+  const r = await fetch(path, { cache: 'no-store', credentials: 'same-origin', headers: { 'X-Device': deviceId() } });
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'ดาวน์โหลดไม่สำเร็จ');
+  name ||= (r.headers.get('content-disposition') || '').match(/filename="(.+)"/)?.[1] || 'download';
+  const url = URL.createObjectURL(await r.blob());
+  const a = Object.assign(document.createElement('a'), { href: url, download: name });
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return name;
 }
 
 function EyeIcon({ off }) {
@@ -55,38 +66,88 @@ function EyeIcon({ off }) {
   );
 }
 
-function Login({ onOk }) {
-  const [pw, setPw] = useState('');
+// ช่องรหัสผ่าน + ปุ่มแสดง/ซ่อน + เตือนเมื่อพิมพ์เป็นภาษาไทย
+export function PasswordInput({ id, value, onChange, autoComplete = 'current-password', required = true }) {
   const [show, setShow] = useState(false);
+  return (
+    <>
+      <div className="pw-wrap">
+        <input id={id} type={show ? 'text' : 'password'} autoComplete={autoComplete} required={required} value={value} onChange={(e) => onChange(e.target.value)} />
+        <button type="button" className="pw-eye" aria-label={show ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'} aria-pressed={show} onClick={() => setShow(!show)}><EyeIcon off={show} /></button>
+      </div>
+      {/[฀-๿]/.test(value) && <div className="pw-warn">⚠ กำลังพิมพ์เป็นภาษาไทยอยู่ — ถ้ารหัสเป็นภาษาอังกฤษ กดปุ่ม ~ (เปลี่ยนภาษา) แล้วพิมพ์ใหม่</div>}
+    </>
+  );
+}
+
+function useSubmit(fn) {
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
-  async function submit(e) {
+  const submit = async (e) => {
     e.preventDefault();
     setErr(''); setBusy(true);
     try {
-      await call(pw, '/api/sizes', { method: 'POST', body: { check: true } });
-      onOk(pw);
+      await fn();
     } catch (e2) {
       setErr(e2.message);
     } finally {
       setBusy(false);
     }
-  }
+  };
+  return { err, busy, submit };
+}
+
+function Login({ onOk }) {
+  const [email, setEmail] = useState('');
+  const [pw, setPw] = useState('');
+  const { err, busy, submit } = useSubmit(async () => {
+    const j = await call('/api/auth', { method: 'POST', body: { action: 'login', email, password: pw } });
+    onOk(j.user);
+  });
   return (
     <main className="wrap adm">
       <section className="card login">
         <h1>เข้าสู่ระบบหลังบ้าน</h1>
         <p className="muted">ขาย ออกใบกำกับภาษี จัดการสต็อก และขนาดสินค้าบนเว็บ</p>
         <form onSubmit={submit}>
-          <label htmlFor="pw">รหัสผ่าน</label>
-          <div className="pw-wrap">
-            <input id="pw" type={show ? 'text' : 'password'} autoComplete="current-password" required value={pw} onChange={(e) => setPw(e.target.value)} />
-            <button type="button" className="pw-eye" aria-label={show ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'} aria-pressed={show} onClick={() => setShow(!show)}><EyeIcon off={show} /></button>
-          </div>
-          {/[฀-๿]/.test(pw) && <div className="pw-warn">⚠ กำลังพิมพ์เป็นภาษาไทยอยู่ — ถ้ารหัสเป็นภาษาอังกฤษ กดปุ่ม ~ (เปลี่ยนภาษา) แล้วพิมพ์ใหม่</div>}
+          <label htmlFor="email">อีเมล</label>
+          <input id="email" type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} />
+          <label htmlFor="pw" style={{ marginTop: 10 }}>รหัสผ่าน</label>
+          <PasswordInput id="pw" value={pw} onChange={setPw} />
           <button className="btn submit" style={{ marginTop: 14 }} type="submit" disabled={busy}>{busy ? 'กำลังตรวจสอบ…' : 'เข้าสู่ระบบ'}</button>
         </form>
-        {err && <div className="msg err">{err}</div>}
+        {err && <div className="msg err" role="alert">{err}</div>}
+        <p className="muted login-note">ลืมรหัสผ่าน? ให้ผู้ดูแลระบบตั้งรหัสใหม่ให้ที่เมนู “ผู้ใช้”</p>
+      </section>
+    </main>
+  );
+}
+
+// ครั้งแรกที่ยังไม่มีผู้ใช้: ใช้รหัสเดิม (ADMIN_PASSWORD ใน Vercel) สร้างบัญชีผู้ดูแลคนแรก
+function Setup({ onOk }) {
+  const [f, setF] = useState({ setup_password: '', name: '', email: '', password: '' });
+  const set = (k) => (v) => setF((o) => ({ ...o, [k]: v }));
+  const { err, busy, submit } = useSubmit(async () => {
+    const j = await call('/api/auth', { method: 'POST', body: { action: 'setup', ...f } });
+    onOk(j.user);
+  });
+  return (
+    <main className="wrap adm">
+      <section className="card login">
+        <h1>ตั้งค่าผู้ดูแลคนแรก</h1>
+        <p className="muted">หลังบ้านเปลี่ยนเป็นล็อกอินด้วยอีเมลแยกรายคนแล้ว ใส่รหัสผ่านเดิมของหลังบ้านครั้งเดียว แล้วสร้างบัญชีของคุณ จากนั้นเพิ่มพนักงานคนอื่นที่เมนู “ผู้ใช้”</p>
+        <form onSubmit={submit}>
+          <label htmlFor="sp">รหัสผ่านเดิมของหลังบ้าน</label>
+          <PasswordInput id="sp" value={f.setup_password} onChange={set('setup_password')} />
+          <label htmlFor="nm" style={{ marginTop: 10 }}>ชื่อของคุณ</label>
+          <input id="nm" required autoComplete="name" value={f.name} onChange={(e) => set('name')(e.target.value)} />
+          <label htmlFor="em" style={{ marginTop: 10 }}>อีเมล (ใช้ล็อกอิน)</label>
+          <input id="em" type="email" required autoComplete="username" value={f.email} onChange={(e) => set('email')(e.target.value)} />
+          <label htmlFor="np" style={{ marginTop: 10 }}>รหัสผ่านใหม่ของคุณ (อย่างน้อย 8 ตัว)</label>
+          <PasswordInput id="np" value={f.password} onChange={set('password')} autoComplete="new-password" />
+          <button className="btn submit" style={{ marginTop: 14 }} type="submit" disabled={busy}>{busy ? 'กำลังสร้างบัญชี…' : 'สร้างบัญชีผู้ดูแล'}</button>
+        </form>
+        {err && <div className="msg err" role="alert">{err}</div>}
       </section>
     </main>
   );
@@ -94,36 +155,43 @@ function Login({ onOk }) {
 
 export default function AdminShell({ children }) {
   const pathname = usePathname();
-  const [password, setPassword] = useState(null);
+  const [user, setUser] = useState(null);
+  const [setup, setSetup] = useState(false);
   const [checking, setChecking] = useState(true);
+  const [loadErr, setLoadErr] = useState('');
 
   useEffect(() => {
-    // มีรหัสที่เคยล็อกอินในแท็บนี้ = เข้าเลย ไม่ต้องยิงตรวจซ้ำ (ถ้ารหัสถูกเปลี่ยน API จะตอบ 401 แล้วเด้งไปหน้าล็อกอินเอง)
-    const saved = ss.get(PW_KEY);
-    if (saved) setPassword(saved);
-    setChecking(false);
+    call('/api/auth')
+      .then((j) => { setUser(j.user); setSetup(!!j.setup); })
+      .catch((e) => setLoadErr(e.message))
+      .finally(() => setChecking(false));
   }, []);
 
-  const logout = useCallback(() => { ss.set(PW_KEY, null); setPassword(null); }, []);
+  const logout = useCallback(async () => {
+    await call('/api/auth', { method: 'POST', body: { action: 'logout' } }).catch(() => {});
+    setUser(null);
+  }, []);
   const api = useCallback(async (path, opts) => {
     try {
-      return await call(password, path, opts);
+      return await call(path, opts);
     } catch (e) {
-      if (e.status === 401) logout();
+      if (e.status === 401) setUser(null); // session หมดอายุ / ถูกปิดบัญชี -> กลับหน้าล็อกอิน
       throw e;
     }
-  }, [password, logout]);
+  }, []);
 
   // จำนวนคำขอใบเสนอราคาใหม่ (ป้ายแดงบนเมนู)
   const [newLeads, setNewLeads] = useState(0);
   useEffect(() => {
-    if (!password) return;
-    const load = () => call(password, '/api/admin/leads?count=1').then((j) => setNewLeads(j.new)).catch(() => {});
+    if (!user) return;
+    const load = () => call('/api/admin/leads?count=1').then((j) => setNewLeads(j.new)).catch(() => {});
     load();
     window.addEventListener('leads-changed', load);
     return () => window.removeEventListener('leads-changed', load);
-  }, [password, pathname]);
+  }, [user, pathname]);
 
+  const isAdmin = user?.role === 'admin';
+  const nav = NAV.filter((n) => !n.admin || isAdmin);
   const isActive = (href) => (href === '/admin' ? pathname === '/admin' : pathname.startsWith(href));
 
   return (
@@ -133,13 +201,18 @@ export default function AdminShell({ children }) {
           <Link className="brand" href="/admin"><img className="brand-logo" src="/logo.png" alt="INNO SUPPLY" /><span className="adm-badge">หลังบ้าน</span></Link>
           <nav className="adm-nav">
             <a href="/" target="_blank">ดูเว็บ ↗</a>
-            {password && <button type="button" onClick={logout}>ออกจากระบบ</button>}
+            {user && (
+              <Link href="/admin/settings#account" className="adm-me" title={user.email + ' · บัญชีของฉัน'}>
+                <Icon name="user" /> {user.name}{isAdmin && <small> ({ROLE_LABEL.admin})</small>}
+              </Link>
+            )}
+            {user && <button type="button" onClick={logout}>ออกจากระบบ</button>}
           </nav>
         </div>
-        {password && (
+        {user && (
           <div className="adm-tabs-wrap">
             <nav className="wrap adm-tabs" aria-label="เมนูหลังบ้าน">
-              {NAV.map((n) => (
+              {nav.map((n) => (
                 <Link key={n.href} href={n.href} className={isActive(n.href) ? 'on' : ''} aria-current={isActive(n.href) ? 'page' : undefined}>
                   <Icon name={n.icon} />{n.label}
                   {n.href === '/admin/leads' && newLeads > 0 && <span className="nav-count" aria-label={newLeads + ' คำขอใหม่'}>{newLeads}</span>}
@@ -151,10 +224,12 @@ export default function AdminShell({ children }) {
       </header>
       {checking ? (
         <main className="wrap adm"><div className="empty">กำลังโหลด…</div></main>
-      ) : !password ? (
-        <Login onOk={(pw) => { ss.set(PW_KEY, pw); setPassword(pw); }} />
+      ) : loadErr ? (
+        <main className="wrap adm"><div className="msg err" role="alert">{loadErr}</div></main>
+      ) : !user ? (
+        setup ? <Setup onOk={(u) => { setSetup(false); setUser(u); }} /> : <Login onOk={setUser} />
       ) : (
-        <AdminCtx.Provider value={{ api, password, logout }}>
+        <AdminCtx.Provider value={{ api, user, isAdmin, logout }}>
           <main className="wrap adm">{children}</main>
         </AdminCtx.Provider>
       )}

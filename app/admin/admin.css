@@ -235,3 +235,10 @@ a.kpi:hover{border-color:var(--green2)}
 .small-chk{font-size:.88rem;font-weight:600;color:var(--green)}.unit-static{padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:#f6f9f4;color:var(--muted)}.qty-unit.need{border-color:#e8a33a;box-shadow:0 0 0 3px #fff1d6}.doc-sum .unit-note ul{margin:4px 0 0;padding-left:18px}.doc-sum .unit-note li{margin:2px 0}
 .choice-other{display:flex;gap:6px}.choice-other input{flex:1}.choice-other .ib{flex:0 0 38px;height:auto}
 .cust-card{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;background:#f6f9f4;border:1px solid var(--line);border-radius:14px;padding:12px 14px;line-height:1.6}.cust-card b{font-size:1.02rem}.cust-pick{display:flex;flex-direction:column;gap:8px}.cust-pick input{font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px}.cust-hits{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;max-height:260px;overflow-y:auto}.cust-hits li+li{border-top:1px solid #eef2ec}.cust-hits button{font:inherit;width:100%;text-align:left;background:#fff;border:0;padding:9px 12px;cursor:pointer;display:flex;flex-direction:column}.cust-hits button:hover,.cust-hits button:focus-visible{background:var(--mint)}.cust-hits small{color:var(--muted)}.cust-hits .none{padding:10px 12px}.cust-pick>.btn{align-self:flex-start}
+/* ผู้ใช้ที่ล็อกอิน (หัวเว็บ) + หน้าล็อกอิน */
+.adm-me{display:inline-flex;align-items:center;gap:5px;font-weight:600}
+.adm-me small{font-weight:400;opacity:.75}
+.adm .login input[type=email]{width:100%}
+.login-note{font-size:.85rem;margin:14px 0 0}
+@media (max-width:640px){.adm-me small{display:none}}
+.toolbar select{width:auto;min-width:150px}
