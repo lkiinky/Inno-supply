@@ -5,7 +5,7 @@
 //   GITHUB_REPO     (ไม่บังคับ) ค่าเริ่มต้น lkiinky/Inno-supply
 //   GITHUB_BRANCH   (ไม่บังคับ) ค่าเริ่มต้น main
 import { SIZE_PRODUCTS, SIZE_FIELDS } from '@/lib/sizes';
-import { requireAdmin } from '@/lib/auth';
+import { requireUser, logAction } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,7 +18,6 @@ function cfg() {
     token: process.env.GITHUB_TOKEN,
     repo: process.env.GITHUB_REPO || 'lkiinky/Inno-supply',
     branch: process.env.GITHUB_BRANCH || 'main',
-    password: process.env.ADMIN_PASSWORD,
   };
 }
 
@@ -60,8 +59,8 @@ function clean(input) {
 }
 
 function notConfigured(c) {
-  return !c.token || !c.password
-    ? json({ error: 'ยังไม่ได้ตั้งค่า GITHUB_TOKEN / ADMIN_PASSWORD ใน Vercel' }, 500)
+  return !c.token
+    ? json({ error: 'ยังไม่ได้ตั้งค่า GITHUB_TOKEN ใน Vercel' }, 500)
     : null;
 }
 
@@ -80,15 +79,15 @@ export async function POST(req) {
   const c = cfg();
   const bad = notConfigured(c);
   if (bad) return bad;
+  let user;
   try {
-    await requireAdmin(req);
+    user = await requireUser(req);
   } catch (e) {
     return json({ error: e.message }, e.status || 401);
   }
 
   try {
     const body = await req.json().catch(() => ({}));
-    if (body.check) return json({ ok: true });
 
     const data = clean(body.data);
     const { sha } = await readFile(c);
@@ -102,6 +101,8 @@ export async function POST(req) {
       throw new Error('บันทึกลง GitHub ไม่สำเร็จ (' + r.status + ') ' + t);
     }
     const j = await r.json();
+    const total = Object.values(data).reduce((n, l) => n + l.length, 0);
+    await logAction(user, 'sizes_save', { summary: `บันทึกขนาดบนเว็บ ${total} รายการ` });
     return json({ ok: true, data, commit: j.commit?.sha?.slice(0, 7) });
   } catch (e) {
     return json({ error: String(e.message || e) }, 500);
