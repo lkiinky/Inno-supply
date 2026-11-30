@@ -50,9 +50,10 @@ export default function DocDetail() {
   const [copy, setCopy] = useState('ต้นฉบับ');
   const [voiding, setVoiding] = useState(false);
   const [isNew, setIsNew] = useState(false);
+  const [edited, setEdited] = useState(false);
   const [msg, setMsg] = useState(null);
   const [busy, setBusy] = useState(false);
-  useEffect(() => { setIsNew(new URLSearchParams(window.location.search).get('new') === '1'); }, [id]);
+  useEffect(() => { const sp = new URLSearchParams(window.location.search); setIsNew(sp.get('new') === '1'); setEdited(sp.get('edited') === '1'); }, [id]);
 
   async function convert() {
     setBusy(true); setMsg(null);
@@ -72,6 +73,7 @@ export default function DocDetail() {
         <>
           <div className="no-print">
             {isNew && <div className="msg ok">✓ ออก{docTitle(s).label} {s.doc_no} เรียบร้อย{isQuote ? '' : ' และตัดสต็อกแล้ว'}</div>}
+            {edited && <div className="msg ok">✓ บันทึกการแก้ไข {s.doc_no} แล้ว</div>}
             <Msg msg={msg} />
             <div className="adm-head">
               <div>
@@ -86,6 +88,9 @@ export default function DocDetail() {
                   {['ต้นฉบับ', 'สำเนา'].map((c) => <button key={c} type="button" aria-selected={copy === c} onClick={() => setCopy(c)}>{c}</button>)}
                 </div>
                 <button className="btn" onClick={() => window.print()}><Icon name="print" /> พิมพ์ / PDF</button>
+                {isQuote && s.status === 'active' && !s.converted && (
+                  <Link className="btn outline" href={'/admin/sales/new?edit=' + s.id}><Icon name="edit" /> แก้ไข / ปรับราคา</Link>
+                )}
                 <Link className="btn outline" href={'/admin/sales/new?copy=' + s.id}><Icon name="copy" /> คัดลอกเป็นใบใหม่</Link>
                 {isQuote && s.status === 'active' && !s.converted && (
                   <button className="btn outline" disabled={busy} onClick={convert}>{busy ? 'กำลังออก…' : '→ ออกใบกำกับภาษีจากใบนี้'}</button>

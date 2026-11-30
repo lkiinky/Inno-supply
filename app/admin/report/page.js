@@ -30,7 +30,7 @@ export default function ReportPage() {
   async function downloadCsv() {
     setMsg(null);
     try {
-      const r = await fetch('/api/admin/report?format=csv&month=' + month, { headers: { Authorization: 'Bearer ' + password } });
+      const r = await fetch('/api/admin/report?format=csv&month=' + month, { headers: { Authorization: 'Bearer ' + password, 'X-Device': localStorage.getItem('innoDevice') || '' } });
       if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'ดาวน์โหลดไม่สำเร็จ');
       const url = URL.createObjectURL(await r.blob());
       const a = Object.assign(document.createElement('a'), { href: url, download: `รายงานภาษีขาย-${month}.csv` });

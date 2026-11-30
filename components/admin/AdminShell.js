@@ -12,8 +12,10 @@ const ss = {
 
 const NAV = [
   { href: '/admin', label: 'ภาพรวม', icon: 'dashboard' },
+  { href: '/admin/leads', label: 'คำขอราคา', icon: 'inbox' },
   { href: '/admin/sales', label: 'เอกสารขาย', icon: 'doc' },
-  { href: '/admin/stock', label: 'สต็อก', icon: 'box' },
+  { href: '/admin/customers', label: 'ลูกค้า', icon: 'users' },
+  { href: '/admin/stock', label: 'สินค้า', icon: 'box' },
   { href: '/admin/report', label: 'รายงาน', icon: 'chart' },
   { href: '/admin/sizes', label: 'ขนาดบนเว็บ', icon: 'ruler' },
   { href: '/admin/settings', label: 'ตั้งค่า', icon: 'settings' },
@@ -22,11 +24,22 @@ const NAV = [
 const AdminCtx = createContext(null);
 export const useAdmin = () => useContext(AdminCtx);
 
+// รหัสประจำเครื่อง (สุ่มครั้งเดียว) — ใช้แยกการล็อกเมื่อใส่รหัสผิด ไม่ให้ล็อกทั้งออฟฟิศ
+function deviceId() {
+  try {
+    let id = localStorage.getItem('innoDevice');
+    if (!id) { id = crypto.randomUUID(); localStorage.setItem('innoDevice', id); }
+    return id;
+  } catch {
+    return '';
+  }
+}
+
 async function call(password, path, { method = 'GET', body } = {}) {
   const r = await fetch(path, {
     method,
     cache: 'no-store',
-    headers: { Authorization: 'Bearer ' + password, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+    headers: { Authorization: 'Bearer ' + password, 'X-Device': deviceId(), ...(body ? { 'Content-Type': 'application/json' } : {}) },
     body: body ? JSON.stringify(body) : undefined,
   });
   const j = await r.json().catch(() => ({}));
@@ -101,6 +114,16 @@ export default function AdminShell({ children }) {
     }
   }, [password, logout]);
 
+  // จำนวนคำขอใบเสนอราคาใหม่ (ป้ายแดงบนเมนู)
+  const [newLeads, setNewLeads] = useState(0);
+  useEffect(() => {
+    if (!password) return;
+    const load = () => call(password, '/api/admin/leads?count=1').then((j) => setNewLeads(j.new)).catch(() => {});
+    load();
+    window.addEventListener('leads-changed', load);
+    return () => window.removeEventListener('leads-changed', load);
+  }, [password, pathname]);
+
   const isActive = (href) => (href === '/admin' ? pathname === '/admin' : pathname.startsWith(href));
 
   return (
@@ -119,6 +142,7 @@ export default function AdminShell({ children }) {
               {NAV.map((n) => (
                 <Link key={n.href} href={n.href} className={isActive(n.href) ? 'on' : ''} aria-current={isActive(n.href) ? 'page' : undefined}>
                   <Icon name={n.icon} />{n.label}
+                  {n.href === '/admin/leads' && newLeads > 0 && <span className="nav-count" aria-label={newLeads + ' คำขอใหม่'}>{newLeads}</span>}
                 </Link>
               ))}
             </nav>

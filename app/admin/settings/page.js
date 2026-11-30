@@ -7,6 +7,37 @@ import Icon from '@/components/admin/Icon';
 const EMPTY = { name: '', phone: '' };
 const CONFIRM_TEXT = 'ล้างข้อมูลทดสอบ';
 
+function Backup() {
+  const { password } = useAdmin();
+  const [msg, setMsg] = useState(null);
+  const [busy, setBusy] = useState(false);
+  async function download() {
+    setBusy(true); setMsg(null);
+    try {
+      const r = await fetch('/api/admin/backup', { headers: { Authorization: 'Bearer ' + password, 'X-Device': localStorage.getItem('innoDevice') || '' } });
+      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'ดาวน์โหลดไม่สำเร็จ');
+      const name = (r.headers.get('content-disposition') || '').match(/filename="(.+)"/)?.[1] || 'inno-supply-backup.json';
+      const url = URL.createObjectURL(await r.blob());
+      const a = Object.assign(document.createElement('a'), { href: url, download: name });
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setMsg({ kind: 'ok', text: '✓ ดาวน์โหลด ' + name + ' แล้ว — เก็บไว้ใน Google Drive หรือคอมพิวเตอร์' });
+    } catch (e) {
+      setMsg({ kind: 'err', text: e.message });
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <section className="card">
+      <h2 className="card-title">สำรองข้อมูล</h2>
+      <p className="muted" style={{ marginTop: 0 }}>ดาวน์โหลดข้อมูลทั้งหมด (สินค้า ลูกค้า เอกสาร คำขอราคา) เป็นไฟล์เดียว แนะนำให้ทำทุกสิ้นเดือน — ไฟล์มีข้อมูลลูกค้า เก็บในที่ปลอดภัย</p>
+      <button className="btn outline" onClick={download} disabled={busy}><Icon name="download" /> {busy ? 'กำลังเตรียมไฟล์…' : 'ดาวน์โหลดไฟล์สำรอง'}</button>
+      <Msg msg={msg} />
+    </section>
+  );
+}
+
 function ResetTestData() {
   const { api } = useAdmin();
   const [text, setText] = useState('');
@@ -103,6 +134,7 @@ export default function SettingsPage() {
           </Loading>
         </section>
       </div>
+      <Backup />
       <ResetTestData />
     </>
   );

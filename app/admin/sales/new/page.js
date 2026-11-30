@@ -19,6 +19,8 @@ export default function NewDoc() {
   const meta = useApi('/api/admin/customers');
   const team = useApi('/api/admin/salespeople');
   const [copyOf, setCopyOf] = useState(null);
+  const [editOf, setEditOf] = useState(null);
+  const [lead, setLead] = useState(null);
   const [type, setType] = useState('quote');
   const [docDate, setDocDate] = useState(todayISO());
   const [seller, setSeller] = useState('');
@@ -35,11 +37,27 @@ export default function NewDoc() {
     const sp = new URLSearchParams(window.location.search);
     const t = sp.get('type');
     if (t === 'invoice') { setType('invoice'); setNote(''); }
-    // คัดลอกจากเอกสารเดิม (?copy=ID) — เติมทุกช่อง วันที่เป็นวันนี้ เลขที่ใหม่
+    // คัดลอกจากเอกสารเดิม (?copy=ID) = เลขที่ใหม่ วันที่วันนี้ · แก้ไขใบเสนอราคา (?edit=ID) = เลขที่เดิม
     const copyId = Number(sp.get('copy'));
-    if (copyId) {
-      api('/api/admin/sales/' + copyId).then((s) => {
-        setCopyOf(s.doc_no);
+    const eid = Number(sp.get('edit'));
+    const leadId = Number(sp.get('lead'));
+    const custId = Number(sp.get('customer'));
+    if (custId) {
+      api('/api/admin/customers/' + custId).then((c) => {
+        setCust({ name: c.name, tax_id: c.tax_id || '', branch: c.branch || '', address: c.address || '', phone: c.phone || '' });
+      }).catch(() => {});
+    }
+    if (leadId) {
+      api('/api/admin/leads/' + leadId).then((l) => {
+        setLead(l);
+        setType('quote');
+        setHead((h) => ({ ...h, attention: 'คุณ' + l.name }));
+        setCust((c) => ({ ...c, name: l.company || l.name, phone: l.phone || '' }));
+      }).catch((e) => setMsg({ kind: 'err', text: 'โหลดคำขอไม่สำเร็จ: ' + e.message }));
+    }
+    if (copyId || eid) {
+      api('/api/admin/sales/' + (eid || copyId)).then((s) => {
+        if (eid) { setEditOf(s); setDocDate(s.doc_date); } else setCopyOf(s.doc_no);
         if (!t) setType(s.doc_type);
         setSeller(s.salesperson || '');
         setHead({ subject: s.subject || '', attention: s.attention || '', price_valid: s.price_valid || '', payment_term: s.payment_term || '', delivery: s.delivery || '', reference: '' });
@@ -50,7 +68,7 @@ export default function NewDoc() {
           key: Math.random(), item_id: l.item_id ? String(l.item_id) : '', name: l.name, unit: l.unit || '',
           qty: String(l.qty), unit_price: String(Number(l.unit_price)), discount_pct: Number(l.discount_pct) ? String(Number(l.discount_pct)) : '',
         })));
-      }).catch((e) => setMsg({ kind: 'err', text: 'คัดลอกไม่สำเร็จ: ' + e.message }));
+      }).catch((e) => setMsg({ kind: 'err', text: 'โหลดเอกสารไม่สำเร็จ: ' + e.message }));
     }
   }, [api]);
 
@@ -92,14 +110,14 @@ export default function NewDoc() {
     if (!isQuote) {
       for (const [i, l] of lines.entries()) {
         const it = byId[l.item_id];
-        if (it && toNum(l.qty) > it.qty) return setMsg({ kind: 'err', text: `บรรทัดที่ ${i + 1}: สต็อก “${it.name}” เหลือแค่ ${num(it.qty)} ${it.unit}` });
+        if (it?.track_stock && toNum(l.qty) > it.qty) return setMsg({ kind: 'err', text: `บรรทัดที่ ${i + 1}: สต็อก “${it.name}” เหลือแค่ ${num(it.qty)} ${it.unit}` });
       }
     }
     setBusy(true);
     try {
       try { localStorage.setItem(SELLER_KEY, seller); } catch {}
-      const s = await api('/api/admin/sales', {
-        method: 'POST',
+      const s = await api(editOf ? '/api/admin/sales/' + editOf.id : '/api/admin/sales', {
+        method: editOf ? 'PUT' : 'POST',
         body: {
           type, doc_date: docDate, salesperson: seller, sales_phone: sellerPhone, vat, note, ...head,
           reference: isQuote ? '' : head.reference,
@@ -110,7 +128,8 @@ export default function NewDoc() {
           })),
         },
       });
-      router.push('/admin/sales/' + s.id + '?new=1');
+      if (lead) await api('/api/admin/leads/' + lead.id, { method: 'PATCH', body: { status: 'quoted', sale_id: s.id } }).catch(() => {});
+      router.push('/admin/sales/' + s.id + (editOf ? '?edited=1' : '?new=1'));
     } catch (err) {
       setMsg({ kind: 'err', text: err.message });
       setBusy(false);
@@ -119,11 +138,22 @@ export default function NewDoc() {
 
   return (
     <form onSubmit={submit}>
-      <PageHead title={'ออก' + DOC_TYPES[type].label} sub={(copyOf ? `คัดลอกจาก ${copyOf} — ตรวจแล้วกดบันทึก จะได้เลขที่ใหม่ · ` : '') + (isQuote ? 'ใบเสนอราคาไม่ตัดสต็อก — ออกใบกำกับภาษีจากใบนี้ได้ทีหลังด้วยปุ่มเดียว' : 'บันทึกแล้วระบบจะออกเลขที่และตัดสต็อกให้')}>
-        <div className="seg" role="tablist" aria-label="ประเภทเอกสาร">
-          {Object.entries(DOC_TYPES).map(([k, v]) => <button key={k} type="button" aria-selected={type === k} onClick={() => switchType(k)}>{v.label}</button>)}
-        </div>
+      <PageHead
+        title={editOf ? 'แก้ไขใบเสนอราคา ' + editOf.doc_no : 'ออก' + DOC_TYPES[type].label}
+        sub={editOf ? 'แก้ราคา จำนวน หรือรายละเอียดได้ เลขที่เอกสารเดิม' : (copyOf ? `คัดลอกจาก ${copyOf} — ตรวจแล้วกดบันทึก จะได้เลขที่ใหม่ · ` : '') + (isQuote ? 'ใบเสนอราคาไม่ตัดสต็อก — ออกใบกำกับภาษีจากใบนี้ได้ทีหลังด้วยปุ่มเดียว' : 'บันทึกแล้วระบบจะออกเลขที่และตัดสต็อกให้')}>
+        {!editOf && !lead && (
+          <div className="seg" role="tablist" aria-label="ประเภทเอกสาร">
+            {Object.entries(DOC_TYPES).map(([k, v]) => <button key={k} type="button" aria-selected={type === k} onClick={() => switchType(k)}>{v.label}</button>)}
+          </div>
+        )}
       </PageHead>
+      {lead && (
+        <div className="lead-box">
+          <b>คำขอจากเว็บ #{lead.id}</b> · {lead.name}{lead.company ? ' · ' + lead.company : ''} · {lead.phone}{lead.email ? ' · ' + lead.email : ''}
+          {lead.product && <div>สนใจ: {lead.product}</div>}
+          {lead.detail && <div className="lead-detail">“{lead.detail}”</div>}
+        </div>
+      )}
       <div className="sale-grid">
         <section className="card">
           <h2 className="card-title">ข้อมูลเอกสาร</h2>
@@ -164,14 +194,14 @@ export default function NewDoc() {
           <div className="lines">
             {lines.map((l, i) => {
               const it = byId[l.item_id];
-              const over = !isQuote && it && toNum(l.qty) > it.qty;
+              const over = !isQuote && it?.track_stock && toNum(l.qty) > it.qty;
               return (
                 <div className="line" key={l.key}>
                   <div className="line-no">{i + 1}</div>
                   <Field label="สินค้า" wide>
                     <select value={l.item_id} onChange={(e) => pickItem(i, e.target.value)}>
-                      <option value="">— พิมพ์ชื่อรายการเอง{isQuote ? '' : ' (ไม่ตัดสต็อก)'} —</option>
-                      {stock.map((s) => <option key={s.id} value={s.id} disabled={!isQuote && s.qty <= 0}>{s.name} · ฿{baht(s.price)}{isQuote ? '' : ` (เหลือ ${num(s.qty)} ${s.unit})`}</option>)}
+                      <option value="">— พิมพ์ชื่อรายการเอง —</option>
+                      {stock.map((s) => <option key={s.id} value={s.id} disabled={!isQuote && s.track_stock && s.qty <= 0}>{s.name} · ฿{baht(s.price)}{!isQuote && s.track_stock ? ` (เหลือ ${num(s.qty)} ${s.unit})` : ''}</option>)}
                     </select>
                   </Field>
                   {!l.item_id && <Field label="ชื่อรายการ *" wide><input required value={l.name} onChange={(e) => setLine(i, { name: e.target.value })} placeholder="เช่น ค่าทำแพ็คกิ้งไม้ตามแบบ" /></Field>}
@@ -209,7 +239,7 @@ export default function NewDoc() {
           <div className="bar">
             <span className="spacer" />
             <button type="button" className="btn outline" onClick={() => router.back()}>ยกเลิก</button>
-            <button className="btn" disabled={busy || sub <= 0}>{busy ? 'กำลังบันทึก…' : 'บันทึกและออก' + DOC_TYPES[type].label}</button>
+            <button className="btn" disabled={busy || sub <= 0}>{busy ? 'กำลังบันทึก…' : editOf ? 'บันทึกการแก้ไข' : 'บันทึกและออก' + DOC_TYPES[type].label}</button>
           </div>
         </section>
       </div>

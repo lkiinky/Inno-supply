@@ -24,10 +24,13 @@ export const PATCH = adminRoute(async (req, ctx) => {
   const name = str(b.name, 200);
   if (!name) throw new HttpError(400, 'กรุณาใส่ชื่อสินค้า');
   const [it] = await query(
-    `UPDATE items SET sku=$2, name=$3, category=$4, spec=$5, unit=$6, price=$7, min_qty=$8, active=$9
+    `UPDATE items SET sku=$2, name=$3, category=$4, spec=$5, unit=$6,
+            price_updated_at = CASE WHEN price <> $7 THEN now() ELSE price_updated_at END,
+            price=$7, min_qty=$8, active=$9, track_stock=$10
       WHERE id=$1 RETURNING *`,
     [id, str(b.sku, 50) || null, name, str(b.category, 50) || null, str(b.spec, 200) || null,
-      str(b.unit, 20) || 'ชิ้น', money(b.price ?? 0) / 100, int(b.min_qty ?? 0, { min: 0, max: 1e7, name: 'จุดสั่งเพิ่ม' }), b.active !== false]
+      str(b.unit, 20) || 'ชิ้น', money(b.price ?? 0) / 100, int(b.min_qty ?? 0, { min: 0, max: 1e7, name: 'จุดสั่งเพิ่ม' }),
+      b.active !== false, b.track_stock === true]
   );
   if (!it) throw new HttpError(404, 'ไม่พบสินค้า');
   return json(it);
@@ -40,8 +43,9 @@ export const POST = adminRoute(async (req, ctx) => {
   const b = await readBody(req);
   const note = str(b.note, 200) || null;
   const item = await tx(async (q) => {
-    const [cur] = await q('SELECT qty FROM items WHERE id=$1 FOR UPDATE', [id]);
+    const [cur] = await q('SELECT qty, track_stock FROM items WHERE id=$1 FOR UPDATE', [id]);
     if (!cur) throw new HttpError(404, 'ไม่พบสินค้า');
+    if (!cur.track_stock) throw new HttpError(400, 'สินค้านี้ผลิตตามสั่ง (ไม่นับสต็อก) — เปิด “นับสต็อก” ในแก้ไขข้อมูลก่อน');
     let change;
     if (b.mode === 'adjust') {
       change = int(b.qty, { min: 0, max: 1e7, name: 'ยอดที่นับได้' }) - cur.qty;

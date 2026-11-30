@@ -18,6 +18,9 @@ export const GET = adminRoute(async (req, ctx) => {
   return json({ ...sale, lines, cust_phone: cust?.phone || null, ref, converted: converted[0] || null });
 });
 
+// แก้ไขใบเสนอราคา (เลขที่เดิม) — ราคาไม้ไม่คงที่ แก้ราคาได้จนกว่าจะออกใบกำกับ
+export const PUT = adminRoute(async (req, ctx) => json(await createSale(await readBody(req), { editId: await saleId(ctx) })));
+
 // action: 'void' = ยกเลิก (เลขที่ยังอยู่ คืนสต็อกถ้าเป็นใบกำกับ)
 //         'convert' = ออกใบกำกับภาษีจากใบเสนอราคา (ตัดสต็อก)
 export const POST = adminRoute(async (req, ctx) => {
@@ -52,8 +55,9 @@ export const POST = adminRoute(async (req, ctx) => {
     if (!s) throw new HttpError(404, 'ไม่พบเอกสาร');
     if (s.status === 'void') throw new HttpError(409, 'เอกสารนี้ถูกยกเลิกไปแล้ว');
     if (s.doc_type === 'invoice') {
-      const lines = await q('SELECT item_id, qty FROM sale_items WHERE sale_id=$1 AND item_id IS NOT NULL', [id]);
-      for (const l of lines) {
+      // คืนเฉพาะที่ถูกตัดจริงตอนขาย (สินค้าผลิตตามสั่งไม่ได้ตัด จึงไม่ต้องคืน)
+      const moves = await q(`SELECT item_id, -change AS qty FROM stock_moves WHERE sale_id=$1 AND reason='sale'`, [id]);
+      for (const l of moves) {
         await q('UPDATE items SET qty = qty + $2 WHERE id=$1', [l.item_id, l.qty]);
         await q(`INSERT INTO stock_moves (item_id, change, reason, sale_id, note) VALUES ($1,$2,'void',$3,$4)`,
           [l.item_id, l.qty, id, reason]);
