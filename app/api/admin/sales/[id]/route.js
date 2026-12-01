@@ -39,7 +39,7 @@ export const POST = adminRoute(async (req, ctx, user) => {
     const lines = await query('SELECT * FROM sale_items WHERE sale_id=$1 ORDER BY id', [id]);
     const inv = await createSale({
       type: 'invoice', doc_date: todayISO(), vat: Number(s.vat_rate) > 0,
-      customer: { name: s.cust_name, tax_id: s.cust_tax_id, branch: s.cust_branch, address: s.cust_address },
+      customer: { id: s.customer_id, name: s.cust_name, tax_id: s.cust_tax_id, branch: s.cust_branch, address: s.cust_address },
       attention: s.attention, subject: s.subject, payment_term: s.payment_term, delivery: s.delivery,
       price_valid: s.price_valid, note: s.note,
       reference: [s.doc_no, s.reference].filter(Boolean).join(' / '),
@@ -55,6 +55,10 @@ export const POST = adminRoute(async (req, ctx, user) => {
     const [s] = await q('SELECT status, doc_type, doc_no, cust_name FROM sales WHERE id=$1 FOR UPDATE', [id]);
     if (!s) throw new HttpError(404, 'ไม่พบเอกสาร');
     if (s.status === 'void') throw new HttpError(409, 'เอกสารนี้ถูกยกเลิกไปแล้ว');
+    if (s.doc_type === 'quote') {
+      const [inv] = await q(`SELECT doc_no FROM sales WHERE ref_id=$1 AND status='active' LIMIT 1`, [id]);
+      if (inv) throw new HttpError(409, `ออกใบกำกับ ${inv.doc_no} จากใบเสนอราคานี้แล้ว — ยกเลิกใบกำกับก่อน`);
+    }
     if (s.doc_type === 'invoice') {
       // คืนเฉพาะที่ถูกตัดจริงตอนขาย (สินค้าผลิตตามสั่งไม่ได้ตัด จึงไม่ต้องคืน)
       const moves = await q(`SELECT item_id, -change AS qty FROM stock_moves WHERE sale_id=$1 AND reason='sale'`, [id]);
