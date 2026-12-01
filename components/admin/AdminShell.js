@@ -8,6 +8,7 @@ const NAV = [
   { href: '/admin', label: 'ภาพรวม', icon: 'dashboard' },
   { href: '/admin/leads', label: 'คำขอราคา', icon: 'inbox' },
   { href: '/admin/sales', label: 'เอกสารขาย', icon: 'doc' },
+  { href: '/admin/receipts', label: 'ใบเสร็จ', icon: 'receipt' },
   { href: '/admin/customers', label: 'ลูกค้า', icon: 'users' },
   { href: '/admin/stock', label: 'สินค้า', icon: 'box' },
   { href: '/admin/report', label: 'รายงาน', icon: 'chart' },

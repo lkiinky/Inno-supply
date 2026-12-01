@@ -253,3 +253,15 @@ a.kpi:hover{border-color:var(--green2)}
 .adm-me.on{color:var(--green);text-decoration:underline;text-underline-offset:4px}
 .seller-box{padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg,#f7f7f5);font-weight:600}
 .msg.warn{background:#fff4e0;color:#8a5300}
+/* ใบเสร็จรับเงิน: ช่องวิธีชำระ */
+.rc-pay{border:1px solid var(--ln);border-top:0;padding:8px 10px;display:grid;gap:5px;font-size:12px}
+.rc-pay small{color:#555}
+.rc-box{display:inline-grid;place-items:center;width:13px;height:13px;border:1px solid #333;font-size:11px;line-height:1;margin-right:4px;vertical-align:-2px}
+.rc-inv{display:grid;gap:6px;margin:6px 0 2px}
+.rc-inv label{display:grid;grid-template-columns:auto 1fr 120px;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.rc-inv label.on{border-color:var(--green);background:var(--mint)}
+.rc-inv input[type=checkbox]{width:18px;height:18px;accent-color:var(--green)}
+.rc-inv input[inputmode]{text-align:right}
+.rc-sum{display:grid;grid-template-columns:1fr auto;gap:4px 16px;max-width:360px;margin-left:auto}
+.rc-sum .grand{font-weight:700;font-size:1.1rem;color:var(--green)}
+@media (max-width:640px){.rc-inv label{grid-template-columns:auto 1fr}.rc-inv label > :nth-child(3){grid-column:2}}

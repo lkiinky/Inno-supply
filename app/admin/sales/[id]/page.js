@@ -75,6 +75,16 @@ export default function DocDetail() {
                   <p className="muted">ยืนราคาถึง {slashDate(priceValidUntil(s))}{priceValidUntil(s) < todayISO() && <span className="tag void">หมดอายุยืนราคาแล้ว</span>}</p>
                 )}
                 {s.ref && <p className="muted">ออกจากใบเสนอราคา <Link href={'/admin/sales/' + s.ref.id}>{s.ref.doc_no}</Link></p>}
+                {!isQuote && s.status === 'active' && (() => {
+                  const owe = Number(s.total) - Number(s.paid || 0);
+                  const rcs = (s.receipts || []).filter((x) => x.status === 'active');
+                  return (
+                    <p className="muted">
+                      {owe <= 0 ? <span className="tag ok">ชำระครบแล้ว</span> : Number(s.paid) > 0 ? <>ชำระแล้ว ฿{baht(s.paid)} · <b>ค้าง ฿{baht(owe)}</b></> : <b>ค้างชำระ ฿{baht(owe)}</b>}
+                      {rcs.length > 0 && <> · ใบเสร็จ {rcs.map((x, i) => <span key={x.id}>{i > 0 && ', '}<Link href={'/admin/receipts/' + x.id}>{x.doc_no}</Link></span>)}</>}
+                    </p>
+                  );
+                })()}
                 {s.invoices?.length > 0 && (
                   <p className="muted">ออกใบกำกับแล้ว {s.invoices.length} ใบ: {s.invoices.map((v, i) => (
                     <span key={v.id}>{i > 0 && ', '}<Link href={'/admin/sales/' + v.id}>{v.doc_no}</Link> (฿{baht(v.total)})</span>
@@ -93,7 +103,10 @@ export default function DocDetail() {
                 {isQuote && s.status === 'active' && (
                   <Link className="btn" href={'/admin/sales/new?type=invoice&from=' + s.id}><Icon name="doc" /> {s.invoices?.length ? 'ลูกค้าสั่งเพิ่ม → ออกใบกำกับ' : 'ลูกค้าสั่ง → ออกใบกำกับ'}</Link>
                 )}
-                {s.status === 'active' && !s.converted && <button className="btn outline danger-o" onClick={() => setVoiding(true)}>ยกเลิก</button>}
+                {!isQuote && s.status === 'active' && Number(s.total) - Number(s.paid || 0) > 0 && (
+                  <Link className="btn" href={'/admin/receipts/new?invoice=' + s.id}><Icon name="receipt" /> ออกใบเสร็จ</Link>
+                )}
+                {s.status === 'active' && !s.converted && !(s.receipts || []).some((x) => x.status === 'active') && <button className="btn outline danger-o" onClick={() => setVoiding(true)}>ยกเลิก</button>}
               </div>
             </div>
           </div>

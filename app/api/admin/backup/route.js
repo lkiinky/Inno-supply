@@ -4,7 +4,7 @@ import { todayISO } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
 
-const TABLES = ['items', 'customers', 'sales', 'sale_items', 'stock_moves', 'salespeople', 'leads', 'doc_seq'];
+const TABLES = ['items', 'customers', 'sales', 'sale_items', 'receipts', 'receipt_items', 'stock_moves', 'salespeople', 'leads', 'doc_seq'];
 
 // สำรองข้อมูลทั้งหมดเป็นไฟล์ JSON (เก็บไว้ในเครื่อง/Google Drive ทุกเดือน)
 export const GET = adminRoute(async (req, ctx, user) => {

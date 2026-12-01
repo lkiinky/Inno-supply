@@ -2,6 +2,7 @@ import { query } from '@/lib/db';
 import { adminRoute, json, readBody, HttpError } from '@/lib/auth';
 import { todayISO } from '@/lib/format';
 import { createSale } from '@/lib/sales';
+import { PAID_SQL } from '@/lib/receipts';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,6 +21,7 @@ export const GET = adminRoute(async (req) => {
   const rows = await query(
     `SELECT s.id, s.doc_no, s.doc_type, s.doc_date, s.cust_name, s.cust_tax_id, s.salesperson, s.created_by, s.created_by_name, s.subtotal, s.vat, s.total, s.status, s.unit_only,
             (SELECT COUNT(*)::int FROM sales i WHERE i.ref_id = s.id AND i.status='active') AS invoice_count,
+            ${PAID_SQL('s')} AS paid,
             (SELECT doc_no FROM sales i WHERE i.ref_id = s.id AND i.status='active' ORDER BY id DESC LIMIT 1) AS converted_to
        FROM sales s WHERE s.doc_type=$3 AND s.doc_date >= $1 AND s.doc_date < $2 ORDER BY s.doc_date DESC, s.id DESC`,
     [from, to, type]);

@@ -1,0 +1,34 @@
+import { query, tx } from '@/lib/db';
+import { adminRoute, json, readBody, str, int, HttpError, logAction } from '@/lib/auth';
+
+export const dynamic = 'force-dynamic';
+
+const receiptId = async (ctx) => int((await ctx.params).id, { min: 1, name: 'เลขใบเสร็จ' });
+
+export const GET = adminRoute(async (req, ctx) => {
+  const id = await receiptId(ctx);
+  const [r] = await query('SELECT * FROM receipts WHERE id=$1', [id]);
+  if (!r) throw new HttpError(404, 'ไม่พบใบเสร็จ');
+  const items = await query(
+    `SELECT ri.id, ri.sale_id, ri.amount, s.doc_no, s.doc_date, s.total, s.vat_rate
+       FROM receipt_items ri JOIN sales s ON s.id = ri.sale_id WHERE ri.receipt_id=$1 ORDER BY s.doc_date, s.id`, [id]);
+  return json({ ...r, items });
+});
+
+// ยกเลิกใบเสร็จ { action:'void', reason } — เลขที่ยังอยู่ ยอดค้างของใบกำกับกลับมา
+export const POST = adminRoute(async (req, ctx, user) => {
+  const id = await receiptId(ctx);
+  const b = await readBody(req);
+  if (b.action !== 'void') throw new HttpError(400, 'คำสั่งไม่ถูกต้อง');
+  const reason = str(b.reason, 200);
+  if (!reason) throw new HttpError(400, 'กรุณาใส่เหตุผลที่ยกเลิก');
+  const r = await tx(async (q) => {
+    const [cur] = await q('SELECT doc_no, cust_name, status FROM receipts WHERE id=$1 FOR UPDATE', [id]);
+    if (!cur) throw new HttpError(404, 'ไม่พบใบเสร็จ');
+    if (cur.status === 'void') throw new HttpError(409, 'ใบเสร็จนี้ถูกยกเลิกไปแล้ว');
+    await q(`UPDATE receipts SET status='void', void_reason=$2 WHERE id=$1`, [id, reason]);
+    return cur;
+  });
+  await logAction(user, 'receipt_void', { entity: 'receipt', id, summary: `ยกเลิกใบเสร็จ ${r.doc_no} · ${r.cust_name} · เหตุผล: ${reason}` });
+  return json({ ok: true });
+});

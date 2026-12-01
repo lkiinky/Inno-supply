@@ -10,6 +10,7 @@ const ACTIONS = {
   login: 'เข้าสู่ระบบ', logout: 'ออกจากระบบ', setup: 'ตั้งค่าผู้ดูแลคนแรก', password: 'เปลี่ยนรหัสผ่าน', profile: 'แก้ข้อมูลตัวเอง',
   user_create: 'เพิ่มผู้ใช้', user_update: 'แก้ผู้ใช้',
   doc_create: 'ออกเอกสาร', doc_edit: 'แก้ใบเสนอราคา', doc_void: 'ยกเลิกเอกสาร',
+  receipt_create: 'ออกใบเสร็จ', receipt_void: 'ยกเลิกใบเสร็จ',
   item_create: 'เพิ่มสินค้า', item_update: 'แก้สินค้า', item_price_bulk: 'ปรับราคาทั้งหมวด',
   stock_receive: 'รับเข้าสต็อก', stock_adjust: 'ปรับยอดสต็อก',
   customer_create: 'เพิ่มลูกค้า', customer_update: 'แก้ลูกค้า',
@@ -18,10 +19,10 @@ const ACTIONS = {
 };
 // ตัวกรอง (ส่งไป API เป็น prefix ของ action)
 const GROUPS = [
-  ['', 'ทุกอย่าง'], ['doc', 'เอกสารขาย'], ['item', 'สินค้า/ราคา'], ['stock', 'สต็อก'], ['customer', 'ลูกค้า'],
+  ['', 'ทุกอย่าง'], ['doc', 'เอกสารขาย'], ['receipt', 'ใบเสร็จ'], ['item', 'สินค้า/ราคา'], ['stock', 'สต็อก'], ['customer', 'ลูกค้า'],
   ['log', 'เข้า/ออกระบบ'], ['user', 'ผู้ใช้'], ['lead', 'คำขอราคา'],
 ];
-const LINK = { sale: '/admin/sales/', item: '/admin/stock?item=' };
+const LINK = { sale: '/admin/sales/', item: '/admin/stock?item=', receipt: '/admin/receipts/' };
 
 export default function LogsPage() {
   const { api, isAdmin } = useAdmin();
@@ -84,7 +85,7 @@ export default function LogsPage() {
                     <td style={{ whiteSpace: 'nowrap' }}>{when(r.created_at)}</td>
                     <td>{r.user_name || '—'}</td>
                     <td style={{ whiteSpace: 'nowrap' }}>{ACTIONS[r.action] || r.action}</td>
-                    <td>{r.entity_id && LINK[r.entity] && r.action !== 'doc_void' ? <Link href={LINK[r.entity] + r.entity_id}>{r.summary || '#' + r.entity_id}</Link> : r.summary}</td>
+                    <td>{r.entity_id && LINK[r.entity] && !r.action.endsWith('_void') ? <Link href={LINK[r.entity] + r.entity_id}>{r.summary || '#' + r.entity_id}</Link> : r.summary}</td>
                   </tr>
                 ))}
               </tbody>

@@ -2,6 +2,7 @@ import { query, tx } from '@/lib/db';
 import { adminRoute, json, readBody, str, int, HttpError, logAction } from '@/lib/auth';
 import { DOC_TYPES } from '@/lib/docs';
 import { createSale } from '@/lib/sales';
+import { PAID_SQL } from '@/lib/receipts';
 import { todayISO } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
@@ -10,7 +11,7 @@ const saleId = async (ctx) => int((await ctx.params).id, { min: 1, name: 'เล
 
 export const GET = adminRoute(async (req, ctx) => {
   const id = await saleId(ctx);
-  const [sale] = await query('SELECT * FROM sales WHERE id=$1', [id]);
+  const [sale] = await query(`SELECT s.*, ${PAID_SQL('s')} AS paid FROM sales s WHERE s.id=$1`, [id]);
   if (!sale) throw new HttpError(404, 'ไม่พบเอกสาร');
   const lines = await query('SELECT * FROM sale_items WHERE sale_id=$1 ORDER BY id', [id]);
   const [cust] = sale.customer_id ? await query('SELECT phone FROM customers WHERE id=$1', [sale.customer_id]) : [];
@@ -18,7 +19,11 @@ export const GET = adminRoute(async (req, ctx) => {
   // ใบกำกับทั้งหมดที่ออกจากใบเสนอราคานี้ (สั่งซ้ำได้หลายครั้งในราคาเดิม)
   const invoices = await query(
     `SELECT id, doc_no, doc_date, total FROM sales WHERE ref_id=$1 AND status='active' ORDER BY id`, [id]);
-  return json({ ...sale, lines, cust_phone: cust?.phone || null, ref, invoices, converted: invoices[0] || null });
+  // ใบเสร็จที่รับชำระใบนี้
+  const receipts = sale.doc_type === 'invoice' ? await query(
+    `SELECT r.id, r.doc_no, r.doc_date, r.status, ri.amount FROM receipt_items ri JOIN receipts r ON r.id = ri.receipt_id
+      WHERE ri.sale_id=$1 ORDER BY r.doc_date, r.id`, [id]) : [];
+  return json({ ...sale, lines, cust_phone: cust?.phone || null, ref, invoices, converted: invoices[0] || null, receipts });
 });
 
 // แก้ไขใบเสนอราคา (เลขที่เดิม) — ราคาไม้ไม่คงที่ แก้ราคาได้จนกว่าจะออกใบกำกับ
@@ -55,6 +60,10 @@ export const POST = adminRoute(async (req, ctx, user) => {
     const [s] = await q('SELECT status, doc_type, doc_no, cust_name FROM sales WHERE id=$1 FOR UPDATE', [id]);
     if (!s) throw new HttpError(404, 'ไม่พบเอกสาร');
     if (s.status === 'void') throw new HttpError(409, 'เอกสารนี้ถูกยกเลิกไปแล้ว');
+    if (s.doc_type === 'invoice') {
+      const [rc] = await q(`SELECT r.doc_no FROM receipt_items ri JOIN receipts r ON r.id = ri.receipt_id WHERE ri.sale_id=$1 AND r.status='active' LIMIT 1`, [id]);
+      if (rc) throw new HttpError(409, `รับชำระแล้วในใบเสร็จ ${rc.doc_no} — ยกเลิกใบเสร็จก่อน`);
+    }
     if (s.doc_type === 'quote') {
       const [inv] = await q(`SELECT doc_no FROM sales WHERE ref_id=$1 AND status='active' LIMIT 1`, [id]);
       if (inv) throw new HttpError(409, `ออกใบกำกับ ${inv.doc_no} จากใบเสนอราคานี้แล้ว — ยกเลิกใบกำกับก่อน`);

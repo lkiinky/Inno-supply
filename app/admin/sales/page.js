@@ -42,14 +42,14 @@ export default function DocsPage() {
           <div className="card flush">
             <div className="tbl-wrap">
               <table className="tbl">
-                <thead><tr><th>เลขที่</th><th>วันที่</th><th>ลูกค้า</th><th className="hide-sm">{isQuote ? 'สถานะ' : 'พนักงานขาย'}</th><th className="r">ยอดรวม</th></tr></thead>
+                <thead><tr><th>เลขที่</th><th>วันที่</th><th>ลูกค้า</th><th className="hide-sm">{isQuote ? 'สถานะ' : 'การชำระ'}</th><th className="r">ยอดรวม</th></tr></thead>
                 <tbody>
                   {rows.map((r) => (
                     <tr key={r.id} className={r.status === 'void' ? 'muted-row' : ''}>
                       <td><Link href={'/admin/sales/' + r.id}><b>{r.doc_no}</b></Link>{r.status === 'void' && <span className="tag void">ยกเลิก</span>}</td>
                       <td>{slashDate(r.doc_date)}{r.created_by_name && <small className="sub-note" title="ผู้ออกเอกสาร">โดย {r.created_by_name}</small>}</td>
                       <td>{r.cust_name}{r.salesperson && <small className="sub-note">{r.salesperson}</small>}</td>
-                      <td className="hide-sm">{isQuote ? (r.invoice_count ? <span className="tag ok">สั่งแล้ว {r.invoice_count} ครั้ง</span> : r.status === 'active' ? 'รอลูกค้าสั่ง' : '') : r.salesperson}</td>
+                      <td className="hide-sm">{isQuote ? (r.invoice_count ? <span className="tag ok">สั่งแล้ว {r.invoice_count} ครั้ง</span> : r.status === 'active' ? 'รอลูกค้าสั่ง' : '') : r.status !== 'active' ? '' : Number(r.paid) >= Number(r.total) ? <span className="tag ok">ชำระแล้ว</span> : Number(r.paid) > 0 ? <small>ค้าง ฿{baht(Number(r.total) - Number(r.paid))}</small> : <small className="muted">ค้างชำระ</small>}</td>
                       <td className="r">{r.unit_only ? <small className="muted">ราคาต่อหน่วย</small> : '฿' + baht(r.total)}</td>
                     </tr>
                   ))}
