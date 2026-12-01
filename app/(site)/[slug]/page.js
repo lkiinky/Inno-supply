@@ -4,6 +4,7 @@ import { PRODUCTS, getProduct } from '@/lib/products';
 import { SITE, quoteHref } from '@/lib/site';
 import SizeTable from '@/components/SizeTable';
 import MobileBar from '@/components/MobileBar';
+import JsonLd, { breadcrumbLd } from '@/components/JsonLd';
 
 export const dynamicParams = false;
 
@@ -13,7 +14,14 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }) {
   const p = getProduct((await params).slug);
-  return p ? { title: p.name, description: p.lead } : {};
+  if (!p) return {};
+  const title = p.seoTitle || p.name;
+  return {
+    title,
+    description: p.lead,
+    alternates: { canonical: '/' + p.slug },
+    openGraph: { type: 'website', locale: 'th_TH', siteName: 'INNO SUPPLY', url: '/' + p.slug, title, description: p.lead, images: [{ url: p.image, alt: p.alt }] },
+  };
 }
 
 export default async function ProductPage({ params }) {
@@ -24,6 +32,7 @@ export default async function ProductPage({ params }) {
 
   return (
     <>
+      <JsonLd data={breadcrumbLd(p)} />
       <div className="wrap crumbs">
         <Link href="/">หน้าแรก</Link><span>›</span><Link href="/#products">สินค้า</Link><span>›</span>{p.name}
       </div>
