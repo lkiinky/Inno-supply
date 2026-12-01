@@ -239,6 +239,18 @@ export default function StockPage() {
     const sp = new URLSearchParams(window.location.search);
     if (sp.get('filter') === 'low') setFilter('low');
   }, []);
+  // เมนู ⋯ เปิดได้ทีละอัน: คลิกที่อื่น / เปิดอีกอัน / เลือกคำสั่งในเมนู = ปิดเอง (กด Esc ก็ปิด)
+  useEffect(() => {
+    const closeMenus = (keep) => document.querySelectorAll('details.more[open]').forEach((d) => { if (d !== keep) d.removeAttribute('open'); });
+    const onClick = (e) => {
+      const menu = e.target.closest?.('details.more');
+      closeMenus(menu && !e.target.closest('.more div') ? menu : null);
+    };
+    const onKey = (e) => e.key === 'Escape' && closeMenus(null);
+    document.addEventListener('click', onClick);
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('click', onClick); document.removeEventListener('keydown', onKey); };
+  }, []);
   useEffect(() => {
     const id = Number(new URLSearchParams(window.location.search).get('item'));
     if (id && data) { const it = data.find((x) => x.id === id); if (it) setModal({ type: 'history', item: it }); }

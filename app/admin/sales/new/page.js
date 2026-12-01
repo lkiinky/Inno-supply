@@ -5,12 +5,14 @@ import { useEffect, useMemo, useState } from 'react';
 import { useAdmin } from '@/components/admin/AdminShell';
 import { useApi, Msg, PageHead, Field, ChoiceInput, TERM_CHOICES } from '@/components/admin/ui';
 import { baht, bahtText, num, todayISO } from '@/lib/format';
-import { DOC_TYPES, dueDate, slashDate, fmtTaxId } from '@/lib/docs';
+import { DOC_TYPES, dueDate, slashDate, fmtTaxId, priceValidUntil } from '@/lib/docs';
 import Icon from '@/components/admin/Icon';
 
 const QUOTE_NOTE = '*บริการส่งขั้นต่ำ 50 ตัวขึ้นไป*';
 const newLine = () => ({ key: Math.random(), item_id: '', name: '', qty: '1', unit: '', unit_price: '', discount_pct: '' });
 const toNum = (v) => { const n = Number(String(v).replace(/,/g, '')); return Number.isFinite(n) ? n : 0; };
+// จำนวน: ตัวเลข + ทศนิยมไม่เกิน 2 ตำแหน่ง
+const cleanQty = (v) => (v.replace(/[^0-9.]/g, '').match(/^\d*(\.\d{0,2})?/) || [''])[0];
 const lineAmt = (l) => Math.round(toNum(l.qty) * toNum(l.unit_price) * (100 - Math.min(100, toNum(l.discount_pct)))) / 100;
 
 export default function NewDoc() {
@@ -68,7 +70,7 @@ export default function NewDoc() {
         setLines(s.lines.map((l) => ({
           key: Math.random(), item_id: l.item_id ? String(l.item_id) : '', name: l.name, unit: l.unit || '',
           // ใบเสนอราคาแบบราคาต่อหน่วย: เว้นจำนวนว่างไว้ให้ใส่ยอดที่ลูกค้าสั่ง
-          qty: fromId && s.unit_only ? '' : String(l.qty),
+          qty: fromId && s.unit_only ? '' : String(Number(l.qty)),
           unit_price: String(Number(l.unit_price)), discount_pct: Number(l.discount_pct) ? String(Number(l.discount_pct)) : '',
         })));
       }).catch((e) => setMsg({ kind: 'err', text: 'โหลดเอกสารไม่สำเร็จ: ' + e.message }));
@@ -168,6 +170,9 @@ export default function NewDoc() {
           </div>
         )}
       </PageHead>
+      {fromQuote && priceValidUntil(fromQuote) && priceValidUntil(fromQuote) < todayISO() && (
+        <div className="msg warn" role="alert">⚠ ใบเสนอราคา {fromQuote.doc_no} ยืนราคาถึง {slashDate(priceValidUntil(fromQuote))} — หมดอายุแล้ว ตรวจราคาให้เป็นปัจจุบันก่อนออกใบกำกับ</div>
+      )}
       {lead && (
         <div className="lead-box">
           <b>คำขอจากเว็บ #{lead.id}</b> · {lead.name}{lead.company ? ' · ' + lead.company : ''} · {lead.phone}{lead.email ? ' · ' + lead.email : ''}
@@ -281,7 +286,7 @@ export default function NewDoc() {
                   ) : (
                     <Field label={fromQuote ? 'จำนวนที่สั่ง *' : 'จำนวน *'} hint={over ? `เกินสต็อก (เหลือ ${num(it.qty)})` : ''}>
                       <div className={'qty-unit' + (fromQuote && !l.qty ? ' need' : '')}>
-                        <input required inputMode="numeric" aria-label="จำนวน" className={over ? 'bad' : ''} value={l.qty} onChange={(e) => setLine(i, { qty: e.target.value.replace(/[^0-9]/g, '') })} placeholder={fromQuote ? 'กี่ตัว?' : ''} autoFocus={fromQuote && i === 0} />
+                        <input required inputMode="decimal" aria-label="จำนวน" className={over ? 'bad' : ''} value={l.qty} onChange={(e) => setLine(i, { qty: cleanQty(e.target.value) })} placeholder={fromQuote ? 'กี่ตัว?' : ''} autoFocus={fromQuote && i === 0} />
                         {l.item_id
                           ? <span className="unit-tag">{l.unit}</span>
                           : <input aria-label="หน่วย" className="unit-in" value={l.unit} onChange={(e) => setLine(i, { unit: e.target.value })} placeholder="ตัว" list="unitList2" />}

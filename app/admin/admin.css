@@ -228,7 +228,7 @@ a.kpi:hover{border-color:var(--green2)}
 .lead-contact{display:flex;gap:16px;flex-wrap:wrap;margin-top:6px}
 .lead-contact a{color:var(--green);font-weight:600}
 .lead .lead-detail{margin:8px 0 0;padding:10px 12px;background:#f6f9f4;border-radius:10px;white-space:pre-wrap}
-.pill{display:inline-block;font-size:.75rem;font-weight:700;padding:3px 10px;border-radius:999px}
+.pill{display:inline-block;white-space:nowrap;font-size:.75rem;font-weight:700;padding:3px 10px;border-radius:999px}
 .pill.new{background:#fde8e8;color:#b42318}.pill.mid{background:#fff1d6;color:#a15c00}.pill.ok{background:var(--mint);color:var(--green)}.pill.off{background:#eef0ee;color:#667}
 .linklike{font:inherit;background:none;border:0;padding:0;color:inherit;cursor:pointer;text-align:left}.linklike:hover b{color:var(--green);text-decoration:underline}.tbl tr.click{cursor:pointer}.list.compact li a{padding:7px 4px}
 .track-toggle{align-items:flex-start;background:#f6f9f4;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-weight:400}.track-toggle input{margin-top:3px}.track-toggle small{color:var(--muted)}.reprice{max-height:280px;overflow:auto;border:1px solid var(--line);border-radius:12px}
@@ -252,3 +252,4 @@ a.kpi:hover{border-color:var(--green2)}
 .acct dt{color:var(--muted)}.acct dd{margin:0;font-weight:600;word-break:break-all}
 .adm-me.on{color:var(--green);text-decoration:underline;text-underline-offset:4px}
 .seller-box{padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg,#f7f7f5);font-weight:600}
+.msg.warn{background:#fff4e0;color:#8a5300}
