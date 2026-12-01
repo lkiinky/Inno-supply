@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { useAdmin } from '@/components/admin/AdminShell';
 import { useApi, Loading, Modal, Field, Msg } from '@/components/admin/ui';
 import DocSheet from '@/components/admin/DocSheet';
+import SendDoc from '@/components/admin/SendDoc';
 import Icon from '@/components/admin/Icon';
 import { docTitle, priceValidUntil, slashDate } from '@/lib/docs';
 import { baht, when, todayISO } from '@/lib/format';
@@ -50,6 +51,7 @@ export default function DocDetail() {
   const { data: s, error, loading, reload } = useApi('/api/admin/sales/' + id);
   const [copy, setCopy] = useState('ต้นฉบับ');
   const [voiding, setVoiding] = useState(false);
+  const [sending, setSending] = useState(false);
   const [isNew, setIsNew] = useState(false);
   const [edited, setEdited] = useState(false);
   const [msg, setMsg] = useState(null);
@@ -95,7 +97,8 @@ export default function DocDetail() {
                 <div className="seg" role="tablist" aria-label="ฉบับ">
                   {['ต้นฉบับ', 'สำเนา'].map((c) => <button key={c} type="button" aria-selected={copy === c} onClick={() => setCopy(c)}>{c}</button>)}
                 </div>
-                <button className="btn" onClick={() => window.print()}><Icon name="print" /> พิมพ์ / PDF</button>
+                <button className="btn" onClick={() => window.print()}><Icon name="print" /> พิมพ์</button>
+                {s.status === 'active' && <button className="btn" onClick={() => setSending(true)}><Icon name="send" /> ส่ง / PDF</button>}
                 {isQuote && s.status === 'active' && !s.converted && (
                   <Link className="btn outline" href={'/admin/sales/new?edit=' + s.id}><Icon name="edit" /> แก้ไข / ปรับราคา</Link>
                 )}
@@ -110,7 +113,8 @@ export default function DocDetail() {
               </div>
             </div>
           </div>
-          <div className="doc-wrap"><DocSheet s={s} copy={copy} /></div>
+          <div className="doc-wrap" id="doc-pages"><DocSheet s={s} copy={copy} /></div>
+          {sending && <SendDoc s={s} copy={copy} containerId="doc-pages" onClose={() => setSending(false)} />}
           {voiding && <VoidForm sale={s} onClose={() => setVoiding(false)} onDone={() => { setVoiding(false); reload(); }} />}
         </>
       )}

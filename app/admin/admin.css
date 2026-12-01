@@ -265,3 +265,9 @@ a.kpi:hover{border-color:var(--green2)}
 .rc-sum{display:grid;grid-template-columns:1fr auto;gap:4px 16px;max-width:360px;margin-left:auto}
 .rc-sum .grand{font-weight:700;font-size:1.1rem;color:var(--green)}
 @media (max-width:640px){.rc-inv label{grid-template-columns:auto 1fr}.rc-inv label > :nth-child(3){grid-column:2}}
+/* ส่งเอกสาร */
+.send-quick{display:flex;flex-wrap:wrap;gap:10px}
+.btn.line{background:#06c755;border-color:#06c755;color:#fff}
+.small-note{font-size:.85rem;margin:8px 0 0}
+.send-mail{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+.send-mail h3{margin:0;font-size:1rem}

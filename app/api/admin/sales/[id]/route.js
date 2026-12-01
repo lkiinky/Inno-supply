@@ -14,7 +14,7 @@ export const GET = adminRoute(async (req, ctx) => {
   const [sale] = await query(`SELECT s.*, ${PAID_SQL('s')} AS paid FROM sales s WHERE s.id=$1`, [id]);
   if (!sale) throw new HttpError(404, 'ไม่พบเอกสาร');
   const lines = await query('SELECT * FROM sale_items WHERE sale_id=$1 ORDER BY id', [id]);
-  const [cust] = sale.customer_id ? await query('SELECT phone FROM customers WHERE id=$1', [sale.customer_id]) : [];
+  const [cust] = sale.customer_id ? await query('SELECT phone, email, contact FROM customers WHERE id=$1', [sale.customer_id]) : [];
   const ref = sale.ref_id ? (await query('SELECT id, doc_no FROM sales WHERE id=$1', [sale.ref_id]))[0] : null;
   // ใบกำกับทั้งหมดที่ออกจากใบเสนอราคานี้ (สั่งซ้ำได้หลายครั้งในราคาเดิม)
   const invoices = await query(
@@ -23,7 +23,7 @@ export const GET = adminRoute(async (req, ctx) => {
   const receipts = sale.doc_type === 'invoice' ? await query(
     `SELECT r.id, r.doc_no, r.doc_date, r.status, ri.amount FROM receipt_items ri JOIN receipts r ON r.id = ri.receipt_id
       WHERE ri.sale_id=$1 ORDER BY r.doc_date, r.id`, [id]) : [];
-  return json({ ...sale, lines, cust_phone: cust?.phone || null, ref, invoices, converted: invoices[0] || null, receipts });
+  return json({ ...sale, lines, cust_phone: cust?.phone || null, cust_email: cust?.email || null, cust_contact: cust?.contact || null, ref, invoices, converted: invoices[0] || null, receipts });
 });
 
 // แก้ไขใบเสนอราคา (เลขที่เดิม) — ราคาไม้ไม่คงที่ แก้ราคาได้จนกว่าจะออกใบกำกับ
