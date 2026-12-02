@@ -3,6 +3,7 @@
 import { Field, Msg } from './ui';
 import Icon from './Icon';
 import CertSheet from './CertSheet';
+import DocPreview from './DocPreview';
 
 export default function CertForm({ f, setF, onSubmit, busy, msg, editing, extra }) {
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
@@ -33,7 +34,7 @@ export default function CertForm({ f, setF, onSubmit, busy, msg, editing, extra 
         </div>
       </form>
       <p className="muted" style={{ margin: '18px 0 8px' }}>ตัวอย่างหน้าตาจริง</p>
-      <div className="doc-wrap"><CertSheet c={{ ...f, cert_no: f.cert_no || '(เลขอัตโนมัติ)', status: 'active' }} /></div>
+      <DocPreview id="cert-preview"><CertSheet c={{ ...f, cert_no: f.cert_no || '(เลขอัตโนมัติ)', status: 'active' }} /></DocPreview>
     </>
   );
 }

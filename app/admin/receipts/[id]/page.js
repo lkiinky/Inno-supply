@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { useAdmin } from '@/components/admin/AdminShell';
 import { useApi, Loading, Modal, Field, Msg } from '@/components/admin/ui';
 import ReceiptSheet from '@/components/admin/ReceiptSheet';
+import DocPreview, { printDoc } from '@/components/admin/DocPreview';
 import Icon from '@/components/admin/Icon';
 import { when } from '@/lib/format';
 
@@ -67,12 +68,12 @@ export default function ReceiptDetail() {
                 <div className="seg" role="tablist" aria-label="ฉบับ">
                   {['ต้นฉบับ', 'สำเนา'].map((c) => <button key={c} type="button" aria-selected={copy === c} onClick={() => setCopy(c)}>{c}</button>)}
                 </div>
-                <button className="btn" onClick={() => window.print()}><Icon name="print" /> พิมพ์ / PDF</button>
+                <button className="btn" onClick={() => printDoc('receipt-page')}><Icon name="print" /> พิมพ์ / PDF</button>
                 {r.status === 'active' && <button className="btn outline danger-o" onClick={() => setVoiding(true)}>ยกเลิก</button>}
               </div>
             </div>
           </div>
-          <div className="doc-wrap"><ReceiptSheet r={r} copy={copy} /></div>
+          <DocPreview id="receipt-page"><ReceiptSheet r={r} copy={copy} /></DocPreview>
           {voiding && <VoidForm r={r} onClose={() => setVoiding(false)} onDone={() => { setVoiding(false); reload(); }} />}
         </>
       )}

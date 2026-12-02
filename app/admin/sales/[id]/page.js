@@ -6,6 +6,7 @@ import { useAdmin } from '@/components/admin/AdminShell';
 import { useApi, Loading, Modal, Field, Msg } from '@/components/admin/ui';
 import DocSheet from '@/components/admin/DocSheet';
 import SendDoc from '@/components/admin/SendDoc';
+import DocPreview, { printDoc } from '@/components/admin/DocPreview';
 import Icon from '@/components/admin/Icon';
 import { docTitle, priceValidUntil, slashDate } from '@/lib/docs';
 import { baht, num, when, todayISO } from '@/lib/format';
@@ -134,7 +135,7 @@ export default function DocDetail() {
                   <Link className="btn outline" href={'/admin/certs/new?sale=' + s.id}><Icon name="cert" /> ออกใบ Cer</Link>
                 )}
                 <Link className="btn outline" href={'/admin/sales/new?copy=' + s.id}><Icon name="copy" /> คัดลอกเป็นใบใหม่</Link>
-                <button className="btn outline" onClick={() => window.print()}><Icon name="print" /> พิมพ์</button>
+                <button className="btn outline" onClick={() => printDoc('doc-pages')}><Icon name="print" /> พิมพ์</button>
                 <div className="seg" role="tablist" aria-label="ฉบับที่พิมพ์">
                   {['ต้นฉบับ', 'สำเนา'].map((c) => <button key={c} type="button" aria-selected={copy === c} onClick={() => setCopy(c)}>{c}</button>)}
                 </div>
@@ -142,7 +143,7 @@ export default function DocDetail() {
               </div>
             </div>
           </div>
-          <div className="doc-wrap" id="doc-pages"><DocSheet s={s} copy={copy} /></div>
+          <DocPreview id="doc-pages"><DocSheet s={s} copy={copy} /></DocPreview>
           {sending && <SendDoc s={s} copy={copy} containerId="doc-pages" onClose={() => setSending(false)} />}
           {voiding && <VoidForm sale={s} onClose={() => setVoiding(false)} onDone={() => { setVoiding(false); reload(); }} />}
         </>

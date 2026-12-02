@@ -6,6 +6,7 @@ import { useAdmin } from '@/components/admin/AdminShell';
 import { useApi, Loading, Modal, Field, Msg } from '@/components/admin/ui';
 import CertSheet from '@/components/admin/CertSheet';
 import CertForm from '@/components/admin/CertForm';
+import DocPreview, { printDoc } from '@/components/admin/DocPreview';
 import Icon from '@/components/admin/Icon';
 import { docToPdf, downloadBlob, shareFile } from '@/components/admin/pdf';
 import { when } from '@/lib/format';
@@ -100,7 +101,7 @@ export default function CertDetail() {
               </div>
               {!edit && (
                 <div className="adm-head-actions">
-                  <button className="btn" onClick={() => window.print()}><Icon name="print" /> พิมพ์</button>
+                  <button className="btn" onClick={() => printDoc('cert-page')}><Icon name="print" /> พิมพ์</button>
                   <button className="btn outline" onClick={download} disabled={!!busy}><Icon name="download" /> {busy === 'dl' ? 'กำลังทำ PDF…' : 'PDF'}</button>
                   <button className="btn line" onClick={share} disabled={!!busy}><Icon name="share" /> {busy === 'share' ? 'กำลังทำ PDF…' : 'แชร์ LINE'}</button>
                   {c.status === 'active' && (
@@ -119,7 +120,7 @@ export default function CertDetail() {
                 extra={<div className="wide"><button type="button" className="btn outline small" onClick={() => { setEdit(null); setMsg(null); }}>← ไม่แก้แล้ว</button></div>} />
             </div>
           ) : (
-            <div className="doc-wrap" id="cert-page"><CertSheet c={c} /></div>
+            <DocPreview id="cert-page"><CertSheet c={c} /></DocPreview>
           )}
           {voiding && <VoidForm c={c} onClose={() => setVoiding(false)} onDone={() => { setVoiding(false); reload(); }} />}
         </>

@@ -1,7 +1,9 @@
 // ทำไฟล์ PDF จากเอกสารที่แสดงบนหน้าจอ (หน้าละ 1 แผ่น A4) — หน้าตาเหมือนตอนพิมพ์
 // โหลดไลบรารีตอนกดเท่านั้น ไม่ทำให้หน้าเว็บช้า
+import { docPages } from './DocPreview';
+
 export async function docToPdf(container, filename) {
-  const pages = [...container.querySelectorAll('.doc')];
+  const pages = docPages(container); // รวมเอกสารที่อยู่ในกรอบบนมือถือ
   if (!pages.length) throw new Error('ไม่พบเอกสารบนหน้าจอ');
   const [{ toJpeg }, { jsPDF }] = await Promise.all([import('html-to-image'), import('jspdf')]);
   if (document.fonts?.ready) await document.fonts.ready;

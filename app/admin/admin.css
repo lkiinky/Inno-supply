@@ -360,3 +360,9 @@ a.kpi:hover{border-color:var(--green2)}
 /* iPhone Safari: ห้ามขยายตัวหนังสือในเอกสารเอง (text autosizing) ให้หน้าตาเหมือน PDF/พิมพ์ทุกเครื่อง
    max-height ใหญ่ ๆ = ปิด font boosting ของ Chrome บน Android ด้วย */
 .doc,.doc *{-webkit-text-size-adjust:none!important;text-size-adjust:none!important;max-height:1000000px}
+/* มือถือ: เอกสารเป็นภาพหน้า A4 (เหมือน PDF) */
+.doc-framed{position:relative}
+.doc-frame-hidden{position:absolute;left:-10000px;top:0;width:800px;overflow:hidden;opacity:0;pointer-events:none}
+.doc-frame-fallback{overflow-x:auto}
+.doc-img{display:block;width:100%;height:auto;background:#fff;border:1px solid var(--line);box-shadow:var(--shadow)}
+.doc-img+.doc-img{margin-top:12px}
