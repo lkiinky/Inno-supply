@@ -134,8 +134,9 @@ export default function Home() {
               <p>ติดต่อสอบถามสินค้า ขอรายละเอียดเพิ่มเติม หรือส่งข้อมูลเพื่อประเมินราคา</p>
             </div>
             <div className="contact-info">
-              <div className="contact-item"><div className="ci">☎</div><div><strong>โทรศัพท์</strong><span><a href={SITE.phoneHref}>{SITE.phone}</a></span></div></div>
+              <div className="contact-item"><div className="ci">☎</div><div><strong>โทรศัพท์</strong><span><a href={SITE.phoneHref}>{SITE.phone}</a>, <a href={SITE.phone2Href}>{SITE.phone2}</a></span></div></div>
               <div className="contact-item"><div className="ci">✉</div><div><strong>อีเมล</strong><span><a href={'mailto:' + SITE.email}>{SITE.email}</a></span></div></div>
+              <div className="contact-item"><div className="ci">f</div><div><strong>Facebook</strong><span><a href={SITE.facebook} target="_blank" rel="noopener noreferrer">เพจบริษัท อินโนซัพพลาย</a></span></div></div>
               <div className="contact-item">
                 <div className="ci">⌖</div>
                 <div>

@@ -19,6 +19,7 @@ export const businessLd = {
   name: SITE.legalTh,
   alternateName: [SITE.name, SITE.legal],
   url: SITE_URL,
+  sameAs: [SITE.facebook],
   logo: SITE_URL + '/logo.png',
   image: [SITE_URL + '/img-factory.jpg', SITE_URL + '/img-pallet.jpg'],
   description: 'ผู้ผลิตและจำหน่ายพาเลทไม้ 2 ทาง / 4 ทาง ลังไม้ ขาไม้พาเลท และแพ็คกิ้งไม้ รับผลิตตามแบบและขนาด อบ ISPM-15 สำหรับงานส่งออก',

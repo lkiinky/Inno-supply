@@ -16,7 +16,9 @@ export default function Footer() {
             </p>
             <p className="footer-contact">
               <a href={SITE.phoneHref}>☎ {SITE.phone}</a>
+              <a href={SITE.phone2Href}>☎ {SITE.phone2}</a>
               <a href={'mailto:' + SITE.email}>✉ {SITE.email}</a>
+              <a href={SITE.facebook} target="_blank" rel="noopener noreferrer">f Facebook</a>
             </p>
           </div>
           <div className="footer-links">
