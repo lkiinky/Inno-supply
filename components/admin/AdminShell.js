@@ -195,16 +195,22 @@ export default function AdminShell({ children }) {
   // เอกสาร A4 บนจอแคบ (มือถือ): ย่อให้พอดีความกว้างจอ ไม่ต้องเลื่อนซ้ายขวา (พิมพ์/PDF ยังเป็นขนาดจริง)
   useEffect(() => {
     if (!user) return;
+    // ใช้ transform: scale (ไม่ใช้ CSS zoom — Safari บน iPhone ย่อตัวหนังสือบางส่วนไม่ตาม ทำให้ตัวหนังสือล้น)
     const fit = () => document.querySelectorAll('.doc-wrap').forEach((w) => {
       const doc = w.querySelector('.doc');
       if (!doc || !w.parentElement) return;
-      const z = w.parentElement.clientWidth / (doc.offsetWidth + 2);
-      w.style.zoom = z < 1 ? String(Math.floor(z * 1000) / 1000) : '';
+      w.style.cssText = '';
+      const full = doc.offsetWidth + 2;
+      const z = Math.floor((w.parentElement.clientWidth / full) * 1000) / 1000;
+      if (z >= 1) return;
+      // วางเอกสารเต็มขนาด A4 แล้วย่อทั้งก้อน · ดึงพื้นที่ว่างด้านล่างที่เหลือจากการย่อกลับมา
+      w.style.cssText = `width:${full}px;padding:0;margin:0;overflow:visible;transform-origin:0 0;transform:scale(${z})`;
+      w.style.marginBottom = `-${Math.round(w.offsetHeight * (1 - z))}px`;
     });
     let t;
     const later = () => { clearTimeout(t); t = setTimeout(fit, 60); };
     const mo = new MutationObserver(later);
-    mo.observe(document.body, { childList: true, subtree: true });
+    mo.observe(document.body, { childList: true, subtree: true, characterData: true });
     window.addEventListener('resize', later);
     fit();
     return () => { mo.disconnect(); window.removeEventListener('resize', later); clearTimeout(t); };

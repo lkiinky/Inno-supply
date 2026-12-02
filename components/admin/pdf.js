@@ -6,8 +6,8 @@ export async function docToPdf(container, filename) {
   const [{ toJpeg }, { jsPDF }] = await Promise.all([import('html-to-image'), import('jspdf')]);
   if (document.fonts?.ready) await document.fonts.ready;
   // บนมือถือเอกสารถูกย่อให้พอดีจอ — คืนขนาดจริงก่อนทำ PDF แล้วค่อยย่อกลับ
-  const zoom = container.style.zoom;
-  container.style.zoom = '';
+  const saved = container.style.cssText;
+  container.style.cssText = '';
   try {
     const pdf = new jsPDF({ unit: 'mm', format: 'a4', compress: true });
     for (const [i, el] of pages.entries()) {
@@ -24,7 +24,7 @@ export async function docToPdf(container, filename) {
     const name = filename.replace(/[\\/:*?"<>|]+/g, '-') + '.pdf';
     return new File([pdf.output('blob')], name, { type: 'application/pdf' });
   } finally {
-    container.style.zoom = zoom;
+    container.style.cssText = saved;
   }
 }
 
