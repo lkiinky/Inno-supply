@@ -20,8 +20,8 @@ export const GET = adminRoute(async () => {
 export const POST = adminRoute(async (req, ctx, user) => {
   const v = await cleanCustomer(await readBody(req));
   const [c] = await query(
-    `INSERT INTO customers (name, tax_id, branch, address, phone, email, payment_term, contact, salesperson)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *`, v);
+    `INSERT INTO customers (name, tax_id, branch, address, phone, email, payment_term, contact, salesperson, name_en, address_en)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING *`, v);
   await logAction(user, 'customer_create', { entity: 'customer', id: c.id, summary: `เพิ่มลูกค้า ${c.name}` });
   return json(c, 201);
 });

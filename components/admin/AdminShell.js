@@ -7,9 +7,8 @@ import Icon from './Icon';
 const NAV = [
   { href: '/admin', label: 'ภาพรวม', icon: 'dashboard' },
   { href: '/admin/leads', label: 'คำขอราคา', icon: 'inbox' },
-  { href: '/admin/sales', label: 'เอกสารขาย', icon: 'doc' },
-  { href: '/admin/receipts', label: 'ใบเสร็จ', icon: 'receipt' },
-  { href: '/admin/certs', label: 'ใบ Cer', icon: 'cert' },
+  // ใบเสนอราคา / ใบกำกับ / ใบเสร็จ / ใบ Cer อยู่เป็นแท็บในเมนูเดียว
+  { href: '/admin/sales', label: 'เอกสารขาย', icon: 'doc', also: ['/admin/receipts', '/admin/certs'] },
   { href: '/admin/customers', label: 'ลูกค้า', icon: 'users' },
   { href: '/admin/stock', label: 'สินค้า', icon: 'box' },
   { href: '/admin/report', label: 'รายงาน', icon: 'chart' },
@@ -213,7 +212,11 @@ export default function AdminShell({ children }) {
 
   const isAdmin = user?.role === 'admin';
   const nav = NAV.filter((n) => !n.admin || isAdmin);
-  const isActive = (href) => (href === '/admin' ? pathname === '/admin' : pathname.startsWith(href));
+  const isActive = (href) => {
+    if (href === '/admin') return pathname === '/admin';
+    const n = NAV.find((x) => x.href === href);
+    return [href, ...(n?.also || [])].some((h) => pathname.startsWith(h));
+  };
 
   return (
     <div className="adm-page">

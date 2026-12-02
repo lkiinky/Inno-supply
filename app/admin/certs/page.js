@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { useApi, Loading, PageHead } from '@/components/admin/ui';
+import DocTabs from '@/components/admin/DocTabs';
 import { thaiMonth, todayISO } from '@/lib/format';
 import { slashDate } from '@/lib/docs';
 
@@ -14,7 +15,8 @@ export default function CertsPage() {
 
   return (
     <>
-      <PageHead title="ใบ Cer (ISPM 15)" sub="Certificate of Heat Treatment — ออกจากใบกำกับได้เลย (ปุ่ม “ออกใบ Cer” ในหน้าใบกำกับ) ระบบเติมชื่อลูกค้าและรายการพาเลทให้">
+      <DocTabs current="cert" />
+      <PageHead title="ใบ Cer (ISPM 15)" sub="Certificate of Heat Treatment — ออกจากหน้าใบกำกับได้เลย (ปุ่ม “ออกใบ Cer”) ระบบเติมชื่อลูกค้าและรายการพาเลทให้">
         <Link className="btn" href="/admin/certs/new">+ ออกใบ Cer</Link>
       </PageHead>
       <div className="toolbar">

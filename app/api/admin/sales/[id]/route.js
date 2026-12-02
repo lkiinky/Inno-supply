@@ -4,6 +4,7 @@ import { DOC_TYPES } from '@/lib/docs';
 import { createSale } from '@/lib/sales';
 import { PAID_SQL } from '@/lib/receipts';
 import { todayISO } from '@/lib/format';
+import { voidSale, voidPreview } from '@/lib/voiding';
 
 export const dynamic = 'force-dynamic';
 
@@ -56,35 +57,9 @@ export const POST = adminRoute(async (req, ctx, user) => {
   }
 
   if (b.action !== 'void') throw new HttpError(400, 'คำสั่งไม่ถูกต้อง');
+  // ยกเลิกทั้งสาย: preview = ดูก่อนว่ามีใบไหนบ้างที่จะถูกยกเลิกด้วย
+  if (b.preview) return json({ affected: await voidPreview(id) });
   const reason = str(b.reason, 200);
   if (!reason) throw new HttpError(400, 'กรุณาใส่เหตุผลที่ยกเลิก');
-  const voided = await tx(async (q) => {
-    const [s] = await q('SELECT status, doc_type, doc_no, cust_name FROM sales WHERE id=$1 FOR UPDATE', [id]);
-    if (!s) throw new HttpError(404, 'ไม่พบเอกสาร');
-    if (s.status === 'void') throw new HttpError(409, 'เอกสารนี้ถูกยกเลิกไปแล้ว');
-    if (s.doc_type === 'invoice') {
-      const [rc] = await q(`SELECT r.doc_no FROM receipt_items ri JOIN receipts r ON r.id = ri.receipt_id WHERE ri.sale_id=$1 AND r.status='active' LIMIT 1`, [id]);
-      if (rc) throw new HttpError(409, `รับชำระแล้วในใบเสร็จ ${rc.doc_no} — ยกเลิกใบเสร็จก่อน`);
-    }
-    if (s.doc_type === 'quote') {
-      const [inv] = await q(`SELECT doc_no FROM sales WHERE ref_id=$1 AND status='active' LIMIT 1`, [id]);
-      if (inv) throw new HttpError(409, `ออกใบกำกับ ${inv.doc_no} จากใบเสนอราคานี้แล้ว — ยกเลิกใบกำกับก่อน`);
-    }
-    if (s.doc_type === 'invoice') {
-      // คืนเฉพาะที่ถูกตัดจริงตอนขาย (สินค้าผลิตตามสั่งไม่ได้ตัด จึงไม่ต้องคืน)
-      const moves = await q(`SELECT item_id, -change AS qty FROM stock_moves WHERE sale_id=$1 AND reason='sale'`, [id]);
-      for (const l of moves) {
-        await q('UPDATE items SET qty = qty + $2 WHERE id=$1', [l.item_id, l.qty]);
-        await q(`INSERT INTO stock_moves (item_id, change, reason, sale_id, note) VALUES ($1,$2,'void',$3,$4)`,
-          [l.item_id, l.qty, id, reason]);
-      }
-    }
-    await q(`UPDATE sales SET status='void', void_reason=$2 WHERE id=$1`, [id, reason]);
-    return s;
-  });
-  await logAction(user, 'doc_void', {
-    entity: 'sale', id,
-    summary: `ยกเลิก${DOC_TYPES[voided.doc_type]?.label || 'เอกสาร'} ${voided.doc_no} · ${voided.cust_name} · เหตุผล: ${reason}`,
-  });
-  return json({ ok: true });
+  return json({ ok: true, voided: await voidSale(id, reason, user) });
 });

@@ -31,6 +31,7 @@ export default function NewDoc() {
   const [cust, setCust] = useState({ name: '', tax_id: '', branch: 'สำนักงานใหญ่', address: '', phone: '' });
   const [lines, setLines] = useState([newLine()]);
   const [vat, setVat] = useState(true);
+  const [withCert, setWithCert] = useState(true); // ใบกำกับ: ออกใบ Cer ต่อเลย (ส่งมอบพร้อมกัน)
   const [note, setNote] = useState(QUOTE_NOTE);
   const [msg, setMsg] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -157,7 +158,9 @@ export default function NewDoc() {
         },
       });
       if (lead) await api('/api/admin/leads/' + lead.id, { method: 'PATCH', body: { status: 'quoted', sale_id: s.id } }).catch(() => {});
-      router.push('/admin/sales/' + s.id + (editOf ? '?edited=1' : '?new=1'));
+      // ใบกำกับ + ติ๊ก "ออกใบ Cer ต่อเลย" = ไปหน้าใบ Cer ที่เติมข้อมูลจากใบกำกับนี้ให้
+      if (!isQuote && withCert) router.push('/admin/certs/new?sale=' + s.id);
+      else router.push('/admin/sales/' + s.id + (editOf ? '?edited=1' : '?new=1'));
     } catch (err) {
       setMsg({ kind: 'err', text: err.message });
       setBusy(false);
@@ -327,6 +330,12 @@ export default function NewDoc() {
           </div>
           <Field label="หมายเหตุ / Remarks (แสดงบนเอกสาร)" wide><input value={note} onChange={(e) => setNote(e.target.value)} /></Field>
           <Msg msg={msg} />
+          {!isQuote && (
+            <label className="chk with-cert">
+              <input type="checkbox" checked={withCert} onChange={(e) => setWithCert(e.target.checked)} />
+              ออกใบ Cer (ISPM 15) ต่อเลย — ส่งมอบลูกค้าพร้อมใบกำกับ
+            </label>
+          )}
           <div className="bar">
             <span className="spacer" />
             <button type="button" className="btn outline" onClick={() => router.back()}>ยกเลิก</button>

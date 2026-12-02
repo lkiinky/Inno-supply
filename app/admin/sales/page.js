@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useApi, Loading, PageHead } from '@/components/admin/ui';
+import DocTabs from '@/components/admin/DocTabs';
 import { baht, thaiMonth, todayISO } from '@/lib/format';
 import { slashDate } from '@/lib/docs';
 
@@ -25,15 +26,12 @@ export default function DocsPage() {
 
   return (
     <>
-      <PageHead title="เอกสารขาย" sub="ใบเสนอราคาไม่ตัดสต็อก · ใบกำกับภาษีตัดสต็อกและนับเป็นยอดขาย">
-        <Link className="btn outline" href="/admin/sales/new?type=quote">+ ใบเสนอราคา</Link>
-        <Link className="btn" href="/admin/sales/new?type=invoice">+ ใบกำกับภาษี</Link>
+      <DocTabs current={type} onPick={pick} />
+      <PageHead title={isQuote ? 'ใบเสนอราคา' : 'ใบกำกับภาษี'}
+        sub={isQuote ? 'เสนอราคาให้ลูกค้า (ไม่ตัดสต็อก) — ลูกค้าสั่งแล้วกด “ออกใบกำกับ” ในใบนั้น' : 'ส่งของ + เรียกเก็บเงิน (ตัดสต็อก นับเป็นยอดขาย) — รับเงินแล้วออกใบเสร็จ'}>
+        <Link className="btn" href={'/admin/sales/new?type=' + type}>+ {isQuote ? 'ใบเสนอราคา' : 'ใบกำกับภาษี'}</Link>
       </PageHead>
       <div className="toolbar">
-        <div className="seg" role="tablist">
-          <button type="button" aria-selected={isQuote} onClick={() => pick('quote')}>ใบเสนอราคา</button>
-          <button type="button" aria-selected={!isQuote} onClick={() => pick('invoice')}>ใบกำกับภาษี</button>
-        </div>
         <label className="month-pick">เดือน <input type="month" value={month} max={todayISO().slice(0, 7)} onChange={(e) => e.target.value && setMonth(e.target.value)} /></label>
         <input type="search" className="search" placeholder="ค้นหาเลขที่ ลูกค้า พนักงานขาย ผู้ออก…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="ค้นหาเอกสาร" />
       </div>

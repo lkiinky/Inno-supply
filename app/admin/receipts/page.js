@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { useApi, Loading, PageHead } from '@/components/admin/ui';
+import DocTabs from '@/components/admin/DocTabs';
 import { baht, thaiMonth, todayISO } from '@/lib/format';
 import { slashDate } from '@/lib/docs';
 
@@ -19,6 +20,7 @@ export default function ReceiptsPage() {
 
   return (
     <>
+      <DocTabs current="receipt" />
       <PageHead title="ใบเสร็จรับเงิน" sub="รับชำระตามใบกำกับภาษี / ใบส่งของที่ออกไปแล้ว — ใบเดียวหรือหลายใบ ชำระบางส่วนได้">
         <Link className="btn" href="/admin/receipts/new">+ ออกใบเสร็จ</Link>
       </PageHead>

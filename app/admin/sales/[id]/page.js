@@ -15,7 +15,12 @@ function VoidForm({ sale, onDone, onClose }) {
   const [reason, setReason] = useState('');
   const [msg, setMsg] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [affected, setAffected] = useState(null); // ทุกใบที่จะถูกยกเลิกไปด้วย
   const isQuote = sale.doc_type === 'quote';
+  useEffect(() => {
+    api('/api/admin/sales/' + sale.id, { method: 'POST', body: { action: 'void', preview: true } })
+      .then((j) => setAffected(j.affected)).catch((e) => setMsg({ kind: 'err', text: e.message }));
+  }, [api, sale.id]);
   async function submit(e) {
     e.preventDefault();
     setBusy(true);
@@ -27,17 +32,26 @@ function VoidForm({ sale, onDone, onClose }) {
       setBusy(false);
     }
   }
+  const linked = (affected || []).filter((x) => !x.main);
   return (
     <Modal title={'ยกเลิก ' + sale.doc_no} onClose={onClose}>
       <form onSubmit={submit} className="form-grid">
         <p className="wide muted" style={{ margin: 0 }}>
           เลขที่เอกสารจะยังอยู่ในระบบ (ห้ามลบตามหลักบัญชี){isQuote ? '' : ' ไม่นับในยอดขาย และสินค้าจะถูกคืนเข้าสต็อก'}
         </p>
+        {affected === null ? <div className="wide muted">กำลังตรวจเอกสารที่ผูกกัน…</div> : linked.length > 0 && (
+          <div className="msg warn wide void-list">
+            <b>จะยกเลิกเอกสารที่ผูกกันไปด้วย {linked.length} ใบ:</b>
+            <ul>
+              {linked.map((x) => <li key={x.kind + x.id}>{x.label} <b>{x.no}</b>{x.note ? <small> — {x.note}</small> : null}</li>)}
+            </ul>
+          </div>
+        )}
         <Field label="เหตุผลที่ยกเลิก *" wide><input required autoFocus value={reason} onChange={(e) => setReason(e.target.value)} placeholder="เช่น ลูกค้าขอเปลี่ยนชื่อผู้ซื้อ ออกใบใหม่แทน" /></Field>
         <Msg msg={msg} />
         <div className="modal-actions wide">
           <button type="button" className="btn outline" onClick={onClose}>ไม่ยกเลิก</button>
-          <button className="btn danger" disabled={busy || !reason.trim()}>{busy ? 'กำลังยกเลิก…' : 'ยืนยันยกเลิก'}</button>
+          <button className="btn danger" disabled={busy || !reason.trim() || affected === null}>{busy ? 'กำลังยกเลิก…' : linked.length ? `ยกเลิกทั้งหมด ${linked.length + 1} ใบ` : 'ยืนยันยกเลิก'}</button>
         </div>
       </form>
     </Modal>
@@ -114,7 +128,7 @@ export default function DocDetail() {
                 <div className="seg" role="tablist" aria-label="ฉบับที่พิมพ์">
                   {['ต้นฉบับ', 'สำเนา'].map((c) => <button key={c} type="button" aria-selected={copy === c} onClick={() => setCopy(c)}>{c}</button>)}
                 </div>
-                {s.status === 'active' && !s.converted && !(s.receipts || []).some((x) => x.status === 'active') && <button className="btn outline danger-o" onClick={() => setVoiding(true)}>ยกเลิก</button>}
+                {s.status === 'active' && <button className="btn outline danger-o" onClick={() => setVoiding(true)}>ยกเลิก</button>}
               </div>
             </div>
           </div>

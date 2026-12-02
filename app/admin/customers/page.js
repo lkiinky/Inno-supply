@@ -7,7 +7,7 @@ import Icon from '@/components/admin/Icon';
 import { baht } from '@/lib/format';
 import { fmtTaxId, slashDate, DOC_TYPES } from '@/lib/docs';
 
-const NEW_CUST = { name: '', tax_id: '', branch: 'สำนักงานใหญ่', address: '', phone: '', email: '', contact: '', payment_term: '', salesperson: '' };
+const NEW_CUST = { name: '', tax_id: '', branch: 'สำนักงานใหญ่', address: '', phone: '', email: '', contact: '', payment_term: '', salesperson: '', name_en: '', address_en: '' };
 
 // เพิ่ม (id = null) หรือแก้ไขลูกค้า
 function CustomerForm({ id, onDone, onClose }) {
@@ -45,6 +45,8 @@ function CustomerForm({ id, onDone, onClose }) {
             <Field label="เลขประจำตัวผู้เสียภาษี"><input inputMode="numeric" value={v.tax_id || ''} onChange={set('tax_id')} placeholder="13 หลัก" /></Field>
             <Field label="สาขา"><input value={v.branch || ''} onChange={set('branch')} placeholder="สำนักงานใหญ่ / 00001" /></Field>
             <Field label="ที่อยู่ (ตามที่จดทะเบียน)" wide><textarea rows={2} value={v.address || ''} onChange={set('address')} /></Field>
+            <Field label="ชื่อภาษาอังกฤษ (ใบ Cer)" wide hint="ใช้บนใบ Certificate ISPM 15 · ออกใบ Cer ครั้งแรกแล้วระบบเติมให้เองก็ได้"><input value={v.name_en || ''} onChange={set('name_en')} placeholder="เช่น ABC COMPANY CO.,LTD." /></Field>
+            <Field label="ที่อยู่ภาษาอังกฤษ (ใบ Cer)" wide><textarea rows={2} value={v.address_en || ''} onChange={set('address_en')} placeholder={'เช่น 99 Moo 1, Tambon Sample,\nAmphoe Muang, Province 10000'} /></Field>
             <Field label="ผู้ติดต่อ (เรียน)"><input value={v.contact || ''} onChange={set('contact')} placeholder="เช่น คุณลูกค้า ฝ่ายจัดซื้อ" /></Field>
             <Field label="เบอร์โทร"><input type="tel" value={v.phone || ''} onChange={set('phone')} /></Field>
             <Field label="อีเมล"><input type="email" value={v.email || ''} onChange={set('email')} /></Field>

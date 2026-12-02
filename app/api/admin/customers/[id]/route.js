@@ -21,7 +21,7 @@ export const PATCH = adminRoute(async (req, ctx, user) => {
   const id = await custId(ctx);
   const v = await cleanCustomer(await readBody(req), id);
   const [c] = await query(
-    `UPDATE customers SET name=$2, tax_id=$3, branch=$4, address=$5, phone=$6, email=$7, payment_term=$8, contact=$9, salesperson=$10
+    `UPDATE customers SET name=$2, tax_id=$3, branch=$4, address=$5, phone=$6, email=$7, payment_term=$8, contact=$9, salesperson=$10, name_en=$11, address_en=$12
       WHERE id=$1 RETURNING *`, [id, ...v]);
   if (!c) throw new HttpError(404, 'ไม่พบลูกค้า');
   await logAction(user, 'customer_update', { entity: 'customer', id, summary: `แก้ข้อมูลลูกค้า ${c.name}` });
