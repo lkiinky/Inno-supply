@@ -84,6 +84,7 @@ export default function DocDetail() {
                     <p className="muted">
                       {owe <= 0 ? <span className="tag ok">ชำระครบแล้ว</span> : Number(s.paid) > 0 ? <>ชำระแล้ว ฿{baht(s.paid)} · <b>ค้าง ฿{baht(owe)}</b></> : <b>ค้างชำระ ฿{baht(owe)}</b>}
                       {rcs.length > 0 && <> · ใบเสร็จ {rcs.map((x, i) => <span key={x.id}>{i > 0 && ', '}<Link href={'/admin/receipts/' + x.id}>{x.doc_no}</Link></span>)}</>}
+                      {(s.certs || []).some((x) => x.status === 'active') && <> · ใบ Cer {s.certs.filter((x) => x.status === 'active').map((x, i) => <span key={x.id}>{i > 0 && ', '}<Link href={'/admin/certs/' + x.id}>{x.cert_no}</Link></span>)}</>}
                     </p>
                   );
                 })()}
@@ -108,6 +109,9 @@ export default function DocDetail() {
                 )}
                 {!isQuote && s.status === 'active' && Number(s.total) - Number(s.paid || 0) > 0 && (
                   <Link className="btn" href={'/admin/receipts/new?invoice=' + s.id}><Icon name="receipt" /> ออกใบเสร็จ</Link>
+                )}
+                {!isQuote && s.status === 'active' && (
+                  <Link className="btn outline" href={'/admin/certs/new?sale=' + s.id}><Icon name="cert" /> ออกใบ Cer</Link>
                 )}
                 {s.status === 'active' && !s.converted && !(s.receipts || []).some((x) => x.status === 'active') && <button className="btn outline danger-o" onClick={() => setVoiding(true)}>ยกเลิก</button>}
               </div>

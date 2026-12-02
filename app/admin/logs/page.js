@@ -11,6 +11,7 @@ const ACTIONS = {
   user_create: 'เพิ่มผู้ใช้', user_update: 'แก้ผู้ใช้',
   doc_create: 'ออกเอกสาร', doc_edit: 'แก้ใบเสนอราคา', doc_void: 'ยกเลิกเอกสาร', doc_email: 'ส่งอีเมลเอกสาร',
   receipt_create: 'ออกใบเสร็จ', receipt_void: 'ยกเลิกใบเสร็จ',
+  cert_create: 'ออกใบ Cer', cert_edit: 'แก้ใบ Cer', cert_void: 'ยกเลิกใบ Cer',
   item_create: 'เพิ่มสินค้า', item_update: 'แก้สินค้า', item_price_bulk: 'ปรับราคาทั้งหมวด',
   stock_receive: 'รับเข้าสต็อก', stock_adjust: 'ปรับยอดสต็อก',
   customer_create: 'เพิ่มลูกค้า', customer_update: 'แก้ลูกค้า',
@@ -19,10 +20,10 @@ const ACTIONS = {
 };
 // ตัวกรอง (ส่งไป API เป็น prefix ของ action)
 const GROUPS = [
-  ['', 'ทุกอย่าง'], ['doc', 'เอกสารขาย'], ['receipt', 'ใบเสร็จ'], ['item', 'สินค้า/ราคา'], ['stock', 'สต็อก'], ['customer', 'ลูกค้า'],
+  ['', 'ทุกอย่าง'], ['doc', 'เอกสารขาย'], ['receipt', 'ใบเสร็จ'], ['cert', 'ใบ Cer'], ['item', 'สินค้า/ราคา'], ['stock', 'สต็อก'], ['customer', 'ลูกค้า'],
   ['log', 'เข้า/ออกระบบ'], ['user', 'ผู้ใช้'], ['lead', 'คำขอราคา'],
 ];
-const LINK = { sale: '/admin/sales/', item: '/admin/stock?item=', receipt: '/admin/receipts/' };
+const LINK = { sale: '/admin/sales/', item: '/admin/stock?item=', receipt: '/admin/receipts/', cert: '/admin/certs/' };
 
 export default function LogsPage() {
   const { api, isAdmin } = useAdmin();

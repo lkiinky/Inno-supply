@@ -41,7 +41,7 @@ function ResetTestData() {
     setBusy(true); setMsg(null);
     try {
       const r = await api('/api/admin/reset', { method: 'POST', body: { confirm: text, zeroStock: zero } });
-      setMsg({ kind: 'ok', text: `✓ ล้างแล้ว: เอกสาร ${r.docs} ใบ ลูกค้า ${r.customers} ราย${r.zeroStock ? ' และตั้งยอดสต็อกเป็น 0' : ''} — เอกสารใบถัดไปจะเริ่มที่ 001` });
+      setMsg({ kind: 'ok', text: `✓ ล้างแล้ว: เอกสาร ${r.docs} ใบ (ลูกค้ายังอยู่ครบ)${r.zeroStock ? ' และตั้งยอดสต็อกเป็น 0' : ''} — เอกสารใบถัดไปจะเริ่มที่ 001` });
       setText('');
     } catch (err) {
       setMsg({ kind: 'err', text: err.message });
@@ -53,8 +53,8 @@ function ResetTestData() {
     <section className="card danger-zone">
       <h2 className="card-title">ล้างข้อมูลทดสอบ (ก่อนเริ่มใช้จริง)</h2>
       <p className="muted" style={{ marginTop: 0 }}>
-        ลบใบเสนอราคา ใบกำกับภาษี ใบเสร็จ ลูกค้า และประวัติเข้า-ออกสต็อกทั้งหมด แล้วเริ่มเลขที่เอกสารใหม่ที่ 001 —
-        <b> รายการสินค้าและพนักงานขายยังอยู่</b> · ย้อนกลับไม่ได้
+        ลบใบเสนอราคา ใบกำกับภาษี ใบเสร็จ ใบ Cer คำขอราคา และประวัติเข้า-ออกสต็อกทั้งหมด แล้วเริ่มเลขที่เอกสารใหม่ที่ 001 —
+        <b> ลูกค้า รายการสินค้า และผู้ใช้ยังอยู่</b> · ย้อนกลับไม่ได้
       </p>
       <form className="form-grid" onSubmit={run}>
         <label className="chk wide"><input type="checkbox" checked={zero} onChange={(e) => setZero(e.target.checked)} /> ตั้งยอดคงเหลือทุกสินค้าเป็น 0 (แล้วค่อยกด “รับเข้า” ยอดจริง)</label>

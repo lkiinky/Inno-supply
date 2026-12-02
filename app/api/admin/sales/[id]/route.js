@@ -23,7 +23,9 @@ export const GET = adminRoute(async (req, ctx) => {
   const receipts = sale.doc_type === 'invoice' ? await query(
     `SELECT r.id, r.doc_no, r.doc_date, r.status, ri.amount FROM receipt_items ri JOIN receipts r ON r.id = ri.receipt_id
       WHERE ri.sale_id=$1 ORDER BY r.doc_date, r.id`, [id]) : [];
-  return json({ ...sale, lines, cust_phone: cust?.phone || null, cust_email: cust?.email || null, cust_contact: cust?.contact || null, ref, invoices, converted: invoices[0] || null, receipts });
+  // ใบ Cer (ISPM 15) ที่ออกคู่กับใบกำกับนี้
+  const certs = sale.doc_type === 'invoice' ? await query(`SELECT id, cert_no, status FROM certificates WHERE sale_id=$1 ORDER BY id`, [id]) : [];
+  return json({ ...sale, certs, lines, cust_phone: cust?.phone || null, cust_email: cust?.email || null, cust_contact: cust?.contact || null, ref, invoices, converted: invoices[0] || null, receipts });
 });
 
 // แก้ไขใบเสนอราคา (เลขที่เดิม) — ราคาไม้ไม่คงที่ แก้ราคาได้จนกว่าจะออกใบกำกับ
