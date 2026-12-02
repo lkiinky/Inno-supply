@@ -33,7 +33,6 @@ body{font-family:"IBM Plex Sans Thai",system-ui,-apple-system,"Segoe UI",Tahoma,
     .btn.submit{width:100%;border-radius:12px;padding:15px}
     .form-note a{color:var(--green)}
     .footer-contact{display:flex;flex-wrap:wrap;gap:6px 18px}.footer-contact a{color:#e5eee6}
-    .mbar{display:none}
     @media(max-width:700px){
       .topbar{display:none}
       .section{padding:52px 0}.section-head h2,.about-copy h2{font-size:1.85rem}
@@ -41,11 +40,6 @@ body{font-family:"IBM Plex Sans Thai",system-ui,-apple-system,"Segoe UI",Tahoma,
       .feature-grid{gap:10px}.feature{display:grid;grid-template-columns:44px 1fr;column-gap:14px;padding:16px}.feature-icon{grid-row:span 2;width:44px;height:44px;margin:0}.feature h3{margin:2px 0 2px;font-size:1rem}.feature p{font-size:.88rem}
       .spec-panel{padding:18px}.spec-side{padding:24px}.spec-side h3{font-size:1.4rem}
       .cta{padding:48px 0}.cta h2{font-size:1.75rem}
-      .footer{padding-bottom:90px}
-      .mbar{display:grid;grid-template-columns:1fr 1.3fr;gap:10px;position:fixed;left:0;right:0;bottom:0;z-index:30;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:rgba(251,252,249,.96);backdrop-filter:blur(12px);border-top:1px solid var(--line);transition:transform .25s}
-      .mbar a{display:flex;align-items:center;justify-content:center;padding:13px 10px;border-radius:12px;font-weight:700;border:1px solid var(--green);color:var(--green)}
-      .mbar a.primary{background:var(--green);color:#fff}
-      .mbar.hide{transform:translateY(110%)}
     }
 
 /* ---- product pages ---- */
@@ -167,3 +161,17 @@ section[id]{scroll-margin-top:84px}
   .navlinks a.active{background:var(--mint);margin:0 -12px;padding-left:12px;padding-right:12px;border-radius:10px}
 }
 .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}.form-err{margin-top:12px;padding:12px 14px;border-radius:12px;background:#fde8e8;color:#b42318;font-size:.92rem}.form-err a{text-decoration:underline}.form-done{text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:360px}.form-done h3{margin:8px 0 0;font-size:1.35rem}.form-done p{margin:0;color:var(--muted)}.form-done .btn{margin-top:14px}.done-mark{width:64px;height:64px;border-radius:50%;background:var(--mint);color:var(--green);display:grid;place-items:center;font-size:2rem;font-weight:700}
+
+/* ปุ่มติดต่อลอยมุมขวาล่าง (แบบเดียวกับ TravelPlus): โผล่หลังเลื่อนลง ซ่อนเมื่อฟอร์ม/ปุ่มติดต่ออยู่บนจอ */
+.quick-contact{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:45;display:flex;flex-direction:column;align-items:flex-end;gap:10px;transition:opacity .25s,transform .25s}
+.quick-contact.away{opacity:0;transform:translateY(16px);pointer-events:none}
+.quick-contact a{display:flex;align-items:center;gap:8px;min-height:52px;padding:0 18px 0 14px;border-radius:999px;color:#fff;font-weight:700;font-size:16px;box-shadow:0 8px 24px rgba(20,55,35,.28)}
+.quick-contact .qc-call{background:var(--green);border:2px solid var(--wood)}
+.quick-contact .qc-quote{background:var(--wood);color:#1f1a12}
+.quick-contact a:hover{filter:brightness(1.08)}
+.footer{padding-bottom:76px}
+@media(max-width:560px){
+  .quick-contact a{padding:0;width:52px;justify-content:center}
+  .quick-contact a span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+}
+@media print{.quick-contact{display:none}}

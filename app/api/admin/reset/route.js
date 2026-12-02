@@ -5,7 +5,7 @@ export const dynamic = 'force-dynamic';
 
 const CONFIRM_TEXT = 'ล้างข้อมูลทดสอบ';
 
-// ล้างข้อมูลทดสอบก่อนเริ่มใช้จริง: ลบเอกสารขาย ใบเสร็จ ใบ Cer คำขอราคา ประวัติสต็อก และเริ่มเลขที่เอกสารใหม่ที่ 001
+// ล้างข้อมูลทดสอบก่อนเริ่มใช้จริง: ลบเอกสารขาย ใบเสร็จ ใบ Cer คำขอราคา ประวัติสต็อก ประวัติการใช้งาน และเริ่มเลขที่เอกสารใหม่ที่ 001
 // เก็บไว้: ลูกค้า รายการสินค้า ผู้ใช้ (เลือกได้ว่าจะตั้งยอดคงเหลือเป็น 0 ไหม)
 export const POST = adminRoute(async (req, ctx, user) => {
   const b = await readBody(req);
@@ -20,6 +20,8 @@ export const POST = adminRoute(async (req, ctx, user) => {
     await q('DELETE FROM sale_items');
     await q('DELETE FROM sales');
     await q('DELETE FROM doc_seq');
+    // ประวัติการใช้งานช่วงทดสอบ/พัฒนา (เริ่มนับใหม่ตั้งแต่บรรทัด "ล้างข้อมูลทดสอบ")
+    await q('DELETE FROM audit_log');
     if (b.zeroStock) await q('UPDATE items SET qty = 0');
     return { docs };
   });

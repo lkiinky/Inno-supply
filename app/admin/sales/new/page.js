@@ -89,6 +89,9 @@ export default function NewDoc() {
   const seller = editOf?.salesperson ? { name: editOf.salesperson, phone: editOf.sales_phone } : user;
 
   const isQuote = type === 'quote';
+  // เปิดจากใบเสนอราคาที่ถูกยกเลิก / แก้ใบที่ยกเลิกแล้ว = บันทึกไม่ได้ (บอกตั้งแต่เปิดหน้า ไม่ต้องรอกดบันทึก)
+  const blockedBy = fromQuote?.status === 'void' ? `ใบเสนอราคา ${fromQuote.doc_no} ถูกยกเลิกแล้ว ออกใบกำกับจากใบนี้ไม่ได้ — กด “คัดลอกเป็นใบใหม่” ในใบนั้นเพื่อเริ่มชุดใหม่`
+    : editOf?.status === 'void' ? `ใบเสนอราคา ${editOf.doc_no} ถูกยกเลิกแล้ว แก้ไขไม่ได้` : '';
   const stock = items.data || [];
   const byId = useMemo(() => Object.fromEntries(stock.map((it) => [String(it.id), it])), [stock]);
   const customers = meta.data?.customers || [];
@@ -183,6 +186,7 @@ export default function NewDoc() {
       {fromQuote && priceValidUntil(fromQuote) && priceValidUntil(fromQuote) < todayISO() && (
         <div className="msg warn" role="alert">⚠ ใบเสนอราคา {fromQuote.doc_no} ยืนราคาถึง {slashDate(priceValidUntil(fromQuote))} — หมดอายุแล้ว ตรวจราคาให้เป็นปัจจุบันก่อนออกใบกำกับ</div>
       )}
+      {blockedBy && <div className="msg err" role="alert">{blockedBy}</div>}
       {lead && (
         <div className="lead-box">
           <b>คำขอจากเว็บ #{lead.id}</b> · {lead.name}{lead.company ? ' · ' + lead.company : ''} · {lead.phone}{lead.email ? ' · ' + lead.email : ''}
@@ -339,7 +343,7 @@ export default function NewDoc() {
           <div className="bar">
             <span className="spacer" />
             <button type="button" className="btn outline" onClick={() => router.back()}>ยกเลิก</button>
-            <button className="btn" disabled={busy || sub <= 0}>{busy ? 'กำลังบันทึก…' : editOf ? 'บันทึกการแก้ไข' : 'บันทึกและออก' + DOC_TYPES[type].label}</button>
+            <button className="btn" disabled={busy || sub <= 0 || !!blockedBy}>{busy ? 'กำลังบันทึก…' : editOf ? 'บันทึกการแก้ไข' : 'บันทึกและออก' + DOC_TYPES[type].label}</button>
           </div>
         </section>
       </div>

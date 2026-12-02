@@ -95,7 +95,7 @@ export default async function ProductPage({ params }) {
               <div className="ask" key={b}><i>{i + 1}</i><div><b>{b}</b><span>{s}</span></div></div>
             ))}
           </div>
-          <div className="p-cta" style={{ marginTop: 22 }}>
+          <div className="p-cta" style={{ marginTop: 22 }} data-hide-mbar>
             <div><h3>พร้อมขอใบเสนอราคา?</h3><p>กรอกข้อมูลในฟอร์ม หรือโทรคุยกับทีมงานได้ทันที</p></div>
             <div className="btns">
               <Link className="btn light" href={quote}>กรอกฟอร์มขอราคา</Link>
