@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useAdmin, downloadFile } from '@/components/admin/AdminShell';
 import { PageHead, Msg, Field } from '@/components/admin/ui';
 import Icon from '@/components/admin/Icon';
+import CertSignerCard from '@/components/admin/CertSignerCard';
 
 const CONFIRM_TEXT = 'ล้างข้อมูลทดสอบ';
 
@@ -74,7 +75,8 @@ export default function SettingsPage() {
   if (!isAdmin) return <div className="msg err" role="alert">เฉพาะผู้ดูแลระบบ</div>;
   return (
     <>
-      <PageHead title="ตั้งค่า" sub="สำรองข้อมูล และล้างข้อมูลทดสอบ" />
+      <PageHead title="ตั้งค่า" sub="ลายเซ็นใบ Cer · สำรองข้อมูล · ล้างข้อมูลทดสอบ" />
+      <CertSignerCard />
       <Backup />
       <ResetTestData />
     </>

@@ -76,8 +76,9 @@ export default function CertSheet({ c }) {
 
       <div className="cert-foot">
         <div className="cert-sign">
+          {c.signature ? <img className="cert-sig" src={c.signature} alt="" /> : <div className="cert-sig-space" />}
           <div className="cert-sign-line">.......................................</div>
-          <b>({CERT.signer})</b>
+          <b>({c.signer_name || ' '.repeat(30)})</b>
           <b>Inno Supply Co.,Ltd.</b>
         </div>
         <IppcStamp />

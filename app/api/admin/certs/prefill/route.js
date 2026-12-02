@@ -2,6 +2,7 @@ import { query } from '@/lib/db';
 import { adminRoute, json, int, HttpError } from '@/lib/auth';
 import { todayISO } from '@/lib/format';
 import { nextCertNo, defaultProcessDate, describeLines } from '@/lib/certs';
+import { getCertSigner } from '@/lib/settings';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,6 +17,10 @@ export const GET = adminRoute(async (req) => {
     shipper_name: '', shipper_address: '', description: '',
     sale: null, customer: null,
   };
+  // ผู้ลงนาม (แสดงในตัวอย่าง + เตือนถ้ายังไม่ได้ตั้ง) — ตอนบันทึกเซิร์ฟเวอร์อ่านใหม่เอง
+  const signer = await getCertSigner();
+  out.signer_name = signer.name;
+  out.signature = signer.signature;
   let customerId = sp.get('customer') ? int(sp.get('customer'), { min: 1 }) : null;
   if (sp.get('sale')) {
     const id = int(sp.get('sale'), { min: 1 });
