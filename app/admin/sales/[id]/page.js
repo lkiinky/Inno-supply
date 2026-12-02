@@ -8,7 +8,7 @@ import DocSheet from '@/components/admin/DocSheet';
 import SendDoc from '@/components/admin/SendDoc';
 import Icon from '@/components/admin/Icon';
 import { docTitle, priceValidUntil, slashDate } from '@/lib/docs';
-import { baht, when, todayISO } from '@/lib/format';
+import { baht, num, when, todayISO } from '@/lib/format';
 
 function VoidForm({ sale, onDone, onClose }) {
   const { api } = useAdmin();
@@ -102,16 +102,26 @@ export default function DocDetail() {
                     </p>
                   );
                 })()}
-                {s.invoices?.length > 0 && (
-                  <p className="muted">ออกใบกำกับแล้ว {s.invoices.length} ใบ: {s.invoices.map((v, i) => (
-                    <span key={v.id}>{i > 0 && ', '}<Link href={'/admin/sales/' + v.id}>{v.doc_no}</Link> (฿{baht(v.total)})</span>
-                  ))}</p>
-                )}
+                {s.invoices?.length > 0 && (() => {
+                  // ส่งหลายงวด: แต่ละงวดออกใบกำกับแยก (รวมจำนวนได้เมื่อทุกงวดหน่วยเดียวกัน)
+                  const units = [...new Set(s.invoices.map((v) => v.unit || ''))];
+                  const sumQty = units.length === 1 && units[0] ? s.invoices.reduce((n, v) => n + Number(v.qty || 0), 0) : null;
+                  return (
+                    <div className="muted lots">
+                      <b>ส่งแล้ว {s.invoices.length} งวด{sumQty != null ? ` · รวม ${num(sumQty)} ${units[0]}` : ''}</b>
+                      <ol>
+                        {s.invoices.map((v) => (
+                          <li key={v.id}><Link href={'/admin/sales/' + v.id}>{v.doc_no}</Link> · {slashDate(v.doc_date)}{v.qty != null ? ` · ${num(v.qty)} ${v.unit || ''}` : ''} · ฿{baht(v.total)}</li>
+                        ))}
+                      </ol>
+                    </div>
+                  );
+                })()}
               </div>
               <div className="adm-head-actions doc-actions">
                 {/* ขั้นต่อไปที่ทำบ่อยที่สุดอยู่หน้าสุด (มือถือ = ปุ่มเต็มแถวบนสุด) */}
                 {isQuote && s.status === 'active' && (
-                  <Link className="btn main" href={'/admin/sales/new?type=invoice&from=' + s.id}><Icon name="doc" /> {s.invoices?.length ? 'ลูกค้าสั่งเพิ่ม → ออกใบกำกับ' : 'ลูกค้าสั่ง → ออกใบกำกับ'}</Link>
+                  <Link className="btn main" href={'/admin/sales/new?type=invoice&from=' + s.id}><Icon name="doc" /> {s.invoices?.length ? 'ส่งงวดถัดไป → ออกใบกำกับอีกใบ' : 'ลูกค้าสั่ง → ออกใบกำกับ'}</Link>
                 )}
                 {!isQuote && s.status === 'active' && Number(s.total) - Number(s.paid || 0) > 0 && (
                   <Link className="btn main" href={'/admin/receipts/new?invoice=' + s.id}><Icon name="receipt" /> ออกใบเสร็จ</Link>

@@ -47,7 +47,7 @@ export default function DocsPage() {
                       <td><Link href={'/admin/sales/' + r.id}><b>{r.doc_no}</b></Link>{r.status === 'void' && <span className="tag void">ยกเลิก</span>}</td>
                       <td>{slashDate(r.doc_date)}{r.created_by_name && <small className="sub-note" title="ผู้ออกเอกสาร">โดย {r.created_by_name}</small>}</td>
                       <td>{r.cust_name}{r.salesperson && <small className="sub-note">{r.salesperson}</small>}</td>
-                      <td className="hide-sm">{isQuote ? (r.invoice_count ? <span className="tag ok">สั่งแล้ว {r.invoice_count} ครั้ง</span> : r.status === 'active' ? 'รอลูกค้าสั่ง' : '') : r.status !== 'active' ? '' : Number(r.paid) >= Number(r.total) ? <span className="tag ok">ชำระแล้ว</span> : Number(r.paid) > 0 ? <small>ค้าง ฿{baht(Number(r.total) - Number(r.paid))}</small> : <small className="muted">ค้างชำระ</small>}</td>
+                      <td className="hide-sm">{isQuote ? (r.invoice_count ? <span className="tag ok">{r.invoice_count > 1 ? `ส่งแล้ว ${r.invoice_count} งวด` : 'ออกใบกำกับแล้ว'}</span> : r.status === 'active' ? 'รอลูกค้าสั่ง' : '') : r.status !== 'active' ? '' : Number(r.paid) >= Number(r.total) ? <span className="tag ok">ชำระแล้ว</span> : Number(r.paid) > 0 ? <small>ค้าง ฿{baht(Number(r.total) - Number(r.paid))}</small> : <small className="muted">ค้างชำระ</small>}</td>
                       <td className="r">{r.unit_only ? <small className="muted">ราคาต่อหน่วย</small> : '฿' + baht(r.total)}</td>
                     </tr>
                   ))}

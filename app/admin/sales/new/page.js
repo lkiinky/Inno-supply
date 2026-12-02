@@ -172,7 +172,7 @@ export default function NewDoc() {
       <PageHead
         title={editOf ? 'แก้ไขใบเสนอราคา ' + editOf.doc_no : fromQuote ? 'ออกใบกำกับภาษีจาก ' + fromQuote.doc_no : 'ออก' + DOC_TYPES[type].label}
         sub={editOf ? 'แก้ราคาหรือรายละเอียดได้ เลขที่เอกสารเดิม'
-          : fromQuote ? 'ราคาตามใบเสนอราคา — ใส่จำนวนที่ลูกค้าสั่งจริง ลบรายการที่ไม่ได้สั่งได้ (ออกได้หลายครั้งจากใบเสนอราคาเดียว)'
+          : fromQuote ? (fromQuote.invoices?.length ? `งวดที่ ${fromQuote.invoices.length + 1} (ส่งไปแล้ว ${fromQuote.invoices.length} งวด) — ` : '') + 'ราคาตามใบเสนอราคา — ใส่จำนวนที่ส่งงวดนี้ ลบรายการที่ไม่ได้ส่งได้ · ลูกค้าสั่งครั้งเดียวแต่ส่งหลายงวด ออกใบกำกับแยกแต่ละงวดได้'
           : (copyOf ? `คัดลอกจาก ${copyOf} — ตรวจแล้วกดบันทึก จะได้เลขที่ใหม่ · ` : '') + (isQuote ? 'เสนอราคาต่อหน่วย ลูกค้าสั่งเมื่อไหร่ค่อยออกใบกำกับพร้อมจำนวนจริง' : 'บันทึกแล้วระบบจะออกเลขที่ให้')}>
         {!editOf && !lead && !fromQuote && (
           <div className="seg" role="tablist" aria-label="ประเภทเอกสาร">

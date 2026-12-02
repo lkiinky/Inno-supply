@@ -17,9 +17,12 @@ export const GET = adminRoute(async (req, ctx) => {
   const lines = await query('SELECT si.*, it.sku FROM sale_items si LEFT JOIN items it ON it.id = si.item_id WHERE si.sale_id=$1 ORDER BY si.id', [id]);
   const [cust] = sale.customer_id ? await query('SELECT phone, email, contact, code FROM customers WHERE id=$1', [sale.customer_id]) : [];
   const ref = sale.ref_id ? (await query('SELECT id, doc_no FROM sales WHERE id=$1', [sale.ref_id]))[0] : null;
-  // ใบกำกับทั้งหมดที่ออกจากใบเสนอราคานี้ (สั่งซ้ำได้หลายครั้งในราคาเดิม)
+  // ใบกำกับทุกงวดที่ออกจากใบเสนอราคานี้ (ลูกค้าสั่งครั้งเดียว ส่งหลายงวด ราคาเดิม) + จำนวนที่ส่งแต่ละงวด
   const invoices = await query(
-    `SELECT id, doc_no, doc_date, total FROM sales WHERE ref_id=$1 AND status='active' ORDER BY id`, [id]);
+    `SELECT s.id, s.doc_no, s.doc_date, s.total,
+            (SELECT SUM(qty) FROM sale_items WHERE sale_id = s.id) AS qty,
+            (SELECT CASE WHEN COUNT(DISTINCT COALESCE(unit, '')) = 1 THEN MIN(unit) END FROM sale_items WHERE sale_id = s.id) AS unit
+       FROM sales s WHERE s.ref_id=$1 AND s.status='active' ORDER BY s.doc_date, s.id`, [id]);
   // ใบเสร็จที่รับชำระใบนี้
   const receipts = sale.doc_type === 'invoice' ? await query(
     `SELECT r.id, r.doc_no, r.doc_date, r.status, ri.amount FROM receipt_items ri JOIN receipts r ON r.id = ri.receipt_id
