@@ -14,8 +14,8 @@ export const GET = adminRoute(async (req, ctx) => {
   const id = await saleId(ctx);
   const [sale] = await query(`SELECT s.*, ${PAID_SQL('s')} AS paid FROM sales s WHERE s.id=$1`, [id]);
   if (!sale) throw new HttpError(404, 'ไม่พบเอกสาร');
-  const lines = await query('SELECT * FROM sale_items WHERE sale_id=$1 ORDER BY id', [id]);
-  const [cust] = sale.customer_id ? await query('SELECT phone, email, contact FROM customers WHERE id=$1', [sale.customer_id]) : [];
+  const lines = await query('SELECT si.*, it.sku FROM sale_items si LEFT JOIN items it ON it.id = si.item_id WHERE si.sale_id=$1 ORDER BY si.id', [id]);
+  const [cust] = sale.customer_id ? await query('SELECT phone, email, contact, code FROM customers WHERE id=$1', [sale.customer_id]) : [];
   const ref = sale.ref_id ? (await query('SELECT id, doc_no FROM sales WHERE id=$1', [sale.ref_id]))[0] : null;
   // ใบกำกับทั้งหมดที่ออกจากใบเสนอราคานี้ (สั่งซ้ำได้หลายครั้งในราคาเดิม)
   const invoices = await query(
@@ -26,7 +26,7 @@ export const GET = adminRoute(async (req, ctx) => {
       WHERE ri.sale_id=$1 ORDER BY r.doc_date, r.id`, [id]) : [];
   // ใบ Cer (ISPM 15) ที่ออกคู่กับใบกำกับนี้
   const certs = sale.doc_type === 'invoice' ? await query(`SELECT id, cert_no, status FROM certificates WHERE sale_id=$1 ORDER BY id`, [id]) : [];
-  return json({ ...sale, certs, lines, cust_phone: cust?.phone || null, cust_email: cust?.email || null, cust_contact: cust?.contact || null, ref, invoices, converted: invoices[0] || null, receipts });
+  return json({ ...sale, certs, lines, cust_phone: cust?.phone || null, cust_email: cust?.email || null, cust_contact: cust?.contact || null, cust_code: cust?.code || null, ref, invoices, converted: invoices[0] || null, receipts });
 });
 
 // แก้ไขใบเสนอราคา (เลขที่เดิม) — ราคาไม้ไม่คงที่ แก้ราคาได้จนกว่าจะออกใบกำกับ

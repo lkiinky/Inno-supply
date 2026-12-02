@@ -7,7 +7,7 @@ import Icon from '@/components/admin/Icon';
 import { baht } from '@/lib/format';
 import { fmtTaxId, slashDate, DOC_TYPES } from '@/lib/docs';
 
-const NEW_CUST = { name: '', tax_id: '', branch: 'สำนักงานใหญ่', address: '', phone: '', email: '', contact: '', payment_term: '', salesperson: '', name_en: '', address_en: '' };
+const NEW_CUST = { name: '', tax_id: '', branch: 'สำนักงานใหญ่', address: '', phone: '', email: '', contact: '', payment_term: '', salesperson: '', name_en: '', address_en: '', code: '' };
 
 // เพิ่ม (id = null) หรือแก้ไขลูกค้า
 function CustomerForm({ id, onDone, onClose }) {
@@ -42,6 +42,7 @@ function CustomerForm({ id, onDone, onClose }) {
         {v && (
           <form className="form-grid" onSubmit={save}>
             <Field label="ชื่อลูกค้า / บริษัท *" wide><input required autoFocus={isNew} value={v.name || ''} onChange={set('name')} placeholder="เช่น บริษัท ตัวอย่าง จำกัด" /></Field>
+            <Field label="รหัสลูกค้า" hint="พิมพ์บนใบกำกับ เช่น T004"><input value={v.code || ''} onChange={set('code')} placeholder="เช่น T004" /></Field>
             <Field label="เลขประจำตัวผู้เสียภาษี"><input inputMode="numeric" value={v.tax_id || ''} onChange={set('tax_id')} placeholder="13 หลัก" /></Field>
             <Field label="สาขา"><input value={v.branch || ''} onChange={set('branch')} placeholder="สำนักงานใหญ่ / 00001" /></Field>
             <Field label="ที่อยู่ (ตามที่จดทะเบียน)" wide><textarea rows={2} value={v.address || ''} onChange={set('address')} /></Field>

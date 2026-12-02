@@ -1,20 +1,23 @@
-// เอกสารแบบฟอร์มบริษัท (ใบเสนอราคา / ใบกำกับภาษี) สำหรับดูและพิมพ์ A4
+// เอกสารแบบฟอร์มบริษัท (ใบเสนอราคา / ใบส่งสินค้า-ใบกำกับภาษี) สำหรับดูและพิมพ์ A4
+// ใบกำกับใช้หน้าตาตามแบบฟอร์มเดิมของบริษัท: ช่องข้อมูล 6 ช่อง · ตาราง 8 คอลัมน์ · ช่องเซ็น 4 ช่อง
 import { baht, bahtText, num } from '@/lib/format';
 import { docTitle, dueDate, fmtTaxId, slashDate } from '@/lib/docs';
 import { SITE } from '@/lib/site';
 
 // จำนวนบรรทัดต่อหน้า A4: หน้าสุดท้ายมีสรุปยอด+ช่องเซ็น จึงได้น้อยกว่าหน้าที่ต่อเนื่อง
-const ROWS_LAST = 13;
-const ROWS_CONT = 23;
-
+const ROWS = {
+  quote: { last: 13, cont: 23 },
+  invoice: { last: 12, cont: 22 }, // หัวใบกำกับสูงกว่า (มีแถวข้อมูล 6 ช่อง)
+};
+const rowsOf = (s) => ROWS[s.doc_type === 'quote' ? 'quote' : 'invoice'];
 // ใบเสนอราคาแบบราคาต่อหน่วยไม่มีกล่องสรุปยอด หน้าสุดท้ายจึงใส่ได้มากกว่า
-const rowsLast = (s) => (s.unit_only ? ROWS_LAST + 6 : ROWS_LAST);
+const rowsLast = (s) => rowsOf(s).last + (s.doc_type === 'quote' && s.unit_only ? 6 : 0);
 
-function paginate(lines, last) {
+function paginate(lines, last, cont) {
   const pages = [];
   let rest = lines.map((l, i) => ({ ...l, no: i + 1 }));
   while (rest.length > last) {
-    const take = Math.min(ROWS_CONT, rest.length - 1); // เหลืออย่างน้อย 1 บรรทัดไว้หน้าสุดท้าย
+    const take = Math.min(cont, rest.length - 1); // เหลืออย่างน้อย 1 บรรทัดไว้หน้าสุดท้าย
     pages.push(rest.slice(0, take));
     rest = rest.slice(take);
   }
@@ -23,11 +26,23 @@ function paginate(lines, last) {
 }
 
 export default function DocSheet({ s, copy }) {
-  const pages = paginate(s.lines, rowsLast(s));
+  const pages = paginate(s.lines, rowsLast(s), rowsOf(s).cont);
   return pages.map((rows, i) => (
     <Page key={i} s={s} copy={copy} rows={rows} page={i + 1} total={pages.length} />
   ));
 }
+
+const branchText = (b) => (b ? (/^\d+$/.test(b) ? 'สาขาที่ ' + b : b) : '');
+// ข้อความฉบับบนหัวใบกำกับ ตามแบบเดิม
+const COPY_LABEL = { 'ต้นฉบับ': 'ต้นฉบับ/ORIGINAL (สำหรับลูกค้า)', 'สำเนา': 'สำเนา/COPY' };
+const Sign = ({ label, date, children }) => (
+  <td>
+    <div className="sign-note">{children}</div>
+    <div className="sign-line" />
+    <div className="sign-label">{label}</div>
+    <div className="sign-date">วันที่/Date {date || '........................'}</div>
+  </td>
+);
 
 function Page({ s, copy, rows, page, total }) {
   const t = docTitle(s);
@@ -35,10 +50,10 @@ function Page({ s, copy, rows, page, total }) {
   const unitOnly = isQuote && s.unit_only;
   const last = page === total;
   const sub = Number(s.subtotal) + Number(s.discount || 0);
+  const r = rowsOf(s);
   // เติมบรรทัดว่างให้ตารางยาวเต็มหน้า A4 (เหมือนแบบฟอร์มกระดาษ)
-  const blank = Math.max(0, (last ? rowsLast(s) : ROWS_CONT) - rows.length);
+  const blank = Math.max(0, (last ? rowsLast(s) : r.cont) - rows.length);
   const hasDisc = s.lines.some((l) => Number(l.discount_pct) > 0);
-  const branchText = (b) => (b ? (/^\d+$/.test(b) ? 'สาขาที่ ' + b : b) : '');
   const due = dueDate(s.doc_date, s.payment_term);
   const addr = (
     <>
@@ -49,9 +64,10 @@ function Page({ s, copy, rows, page, total }) {
       </div>
     </>
   );
+  const cols = unitOnly ? (hasDisc ? 6 : 4) : isQuote ? (hasDisc ? 6 : 5) : 8;
 
   return (
-    <article className={'doc' + (s.status === 'void' ? ' is-void' : '')}>
+    <article className={'doc' + (isQuote ? '' : ' inv') + (s.status === 'void' ? ' is-void' : '')}>
       <header className="doc-head">
         <img className="doc-logo" src="/logo.png" alt="" />
         <div className="doc-co">
@@ -60,12 +76,21 @@ function Page({ s, copy, rows, page, total }) {
           <div>โทร {SITE.phone}{s.sales_phone ? <> &nbsp; ฝ่ายขาย {s.sales_phone}</> : null} &nbsp; อีเมล {SITE.email}</div>
           <div>สาขา (Branch) {SITE.branch} &nbsp; เลขผู้เสียภาษีอากร(TAX ID) {SITE.taxId}</div>
         </div>
-        <div className="doc-title">
-          {copy && <span className="doc-copy">{copy}</span>}
-          <div>{t.label}</div>
-          <div>{t.en}</div>
-          {total > 1 && <div className="doc-page">หน้า {page}/{total}</div>}
-        </div>
+        {isQuote ? (
+          <div className="doc-title">
+            {copy && <span className="doc-copy">{copy}</span>}
+            <div>{t.label}</div>
+            <div>{t.en}</div>
+            {total > 1 && <div className="doc-page">หน้า {page}/{total}</div>}
+          </div>
+        ) : (
+          <div className="doc-title inv-title">
+            <small>เอกสารออกเป็นชุด</small>
+            <div>{t.label}</div>
+            <div>{t.en}</div>
+            {copy && <b className="inv-copy">{COPY_LABEL[copy] || copy}</b>}
+          </div>
+        )}
       </header>
 
       {isQuote ? (
@@ -92,24 +117,46 @@ function Page({ s, copy, rows, page, total }) {
           </tbody>
         </table>
       ) : (
-        <table className="doc-info">
-          <tbody>
-            <tr>
-              <th>ลูกค้า/Customer</th><td className="cust">{s.cust_name}</td>
-              <th>{t.noLabel}</th><td className="v">{s.doc_no}</td>
-            </tr>
-            <tr>
-              <th rowSpan={6} className="top">ที่อยู่/Address</th>
-              <td rowSpan={6} className="top addr">{addr}</td>
-              <th>วันที่/Date</th><td className="v">{slashDate(s.doc_date)}</td>
-            </tr>
-            <tr><th>อ้างอิง/Reference</th><td className="v">{s.reference || s.ref?.doc_no || ''}</td></tr>
-            <tr><th>กำหนดยืนราคา/Stand Price Term</th><td className="v">{s.price_valid}</td></tr>
-            <tr><th>ชำระภายใน/Payment Term</th><td className="v">{s.payment_term}</td></tr>
-            <tr><th>ครบกำหนดชำระ/Due Date</th><td className="v">{slashDate(due)}</td></tr>
-            <tr><th>กำหนดส่งสินค้า/Delivery Date</th><td className="v">{s.delivery}</td></tr>
-          </tbody>
-        </table>
+        <>
+          <table className="doc-info">
+            <tbody>
+              <tr>
+                <th>ชื่อลูกค้า/Name</th>
+                <td className="cust">{s.cust_name}{s.cust_branch ? <span className="inv-branch">{branchText(s.cust_branch)}</span> : null}</td>
+                <th>เลขที่เอกสาร/No.</th><td className="v">{s.doc_no}</td>
+              </tr>
+              <tr>
+                <th rowSpan={3} className="top">ที่อยู่/Address</th>
+                <td rowSpan={3} className="top addr">{s.cust_address}</td>
+                <th>วันที่/Date</th><td className="v">{slashDate(s.doc_date)}</td>
+              </tr>
+              <tr><th>หน้าที่/Page</th><td className="v">{page} / {total}</td></tr>
+              <tr><th>เลขผู้เสียภาษี/Tax ID</th><td className="v">{fmtTaxId(s.cust_tax_id)}</td></tr>
+            </tbody>
+          </table>
+          <table className="inv-meta">
+            <thead>
+              <tr>
+                <th>อ้างถึง<br />Ref NO.</th>
+                <th>กำหนดส่งสินค้า<br />Delivery Date</th>
+                <th>เงื่อนไขการชำระเงิน<br />Credit Term</th>
+                <th>วันครบกำหนด<br />Due Date</th>
+                <th>พนักงาน<br />Employee</th>
+                <th>รหัสลูกค้า<br />Customer Code</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>{s.reference || s.ref?.doc_no || ''}</td>
+                <td>{s.delivery}</td>
+                <td>{s.payment_term}</td>
+                <td>{slashDate(due)}</td>
+                <td>{s.salesperson}</td>
+                <td>{s.cust_code}</td>
+              </tr>
+            </tbody>
+          </table>
+        </>
       )}
 
       <table className="doc-items">
@@ -123,7 +170,7 @@ function Page({ s, copy, rows, page, total }) {
               {hasDisc && <th className="r">ส่วนลด</th>}
               {hasDisc && <th className="r">สุทธิ/หน่วย</th>}
             </tr>
-          ) : (
+          ) : isQuote ? (
             <tr>
               <th className="c no">ลำดับ</th>
               <th>รายการ</th>
@@ -131,6 +178,17 @@ function Page({ s, copy, rows, page, total }) {
               <th className="r">ราคา/หน่วย</th>
               {hasDisc && <th className="r">ส่วนลด</th>}
               <th className="r">จำนวนเงิน</th>
+            </tr>
+          ) : (
+            <tr>
+              <th className="c no">ลำดับ<br />No.</th>
+              <th className="c code">รหัสสินค้า<br />Product ID</th>
+              <th className="c">รายการ<br />Description</th>
+              <th className="c unit">หน่วย<br />Unit</th>
+              <th className="r">จำนวน<br />Quantity</th>
+              <th className="r">หน่วยละ<br />Unit Price</th>
+              <th className="r disc">ส่วนลด<br />Discount</th>
+              <th className="r">จำนวนเงิน<br />Amount</th>
             </tr>
           )}
         </thead>
@@ -144,7 +202,7 @@ function Page({ s, copy, rows, page, total }) {
               {hasDisc && <td className="r">{Number(l.discount_pct) ? Number(l.discount_pct) + '%' : '–'}</td>}
               {hasDisc && <td className="r">{baht(l.amount)}</td>}
             </tr>
-          ) : (
+          ) : isQuote ? (
             <tr key={l.id}>
               <td className="c">{l.no}</td>
               <td>{l.name}</td>
@@ -153,10 +211,21 @@ function Page({ s, copy, rows, page, total }) {
               {hasDisc && <td className="r">{Number(l.discount_pct) ? Number(l.discount_pct) + '%' : '–'}</td>}
               <td className="r">{baht(l.amount)}</td>
             </tr>
+          ) : (
+            <tr key={l.id}>
+              <td className="c">{l.no}</td>
+              <td className="c">{l.sku || ''}</td>
+              <td>{l.name}</td>
+              <td className="c">{l.unit}</td>
+              <td className="r">{baht(l.qty)}</td>
+              <td className="r">{baht(l.unit_price)}</td>
+              <td className="r">{Number(l.discount_pct || 0).toFixed(2)}%</td>
+              <td className="r">{baht(l.amount)}</td>
+            </tr>
           ))}
           {Array.from({ length: blank }).map((_, i) => (
             <tr key={'b' + i} className="blank">
-              {Array.from({ length: unitOnly ? (hasDisc ? 6 : 4) : (hasDisc ? 6 : 5) }).map((__, j) => <td key={j}>&nbsp;</td>)}
+              {Array.from({ length: cols }).map((__, j) => <td key={j}>&nbsp;</td>)}
             </tr>
           ))}
         </tbody>
@@ -190,35 +259,49 @@ function Page({ s, copy, rows, page, total }) {
             <td rowSpan={4} className="remarks"><b>หมายเหตุ / Remarks</b><div>{s.note}</div></td>
             <th>ส่วนลด / Discount</th><td className="v">{baht(s.discount)}</td>
           </tr>
-          <tr><th>จำนวนเงินหลังหักส่วนลด / Total</th><td className="v">{baht(s.subtotal)}</td></tr>
-          <tr><th>ภาษี / V.A.T <span className="rate">{Number(s.vat_rate).toFixed(2)}%</span></th><td className="v">{baht(s.vat)}</td></tr>
-          <tr className="grand"><th>จำนวนเงินรวม / Grand Total</th><td className="v">{baht(s.total)}</td></tr>
+          <tr><th>จำนวนเงินหักส่วนลด / Total</th><td className="v">{baht(s.subtotal)}</td></tr>
+          <tr><th>ภาษี / VAT <span className="rate">{Number(s.vat_rate).toFixed(2)}%</span></th><td className="v">{baht(s.vat)}</td></tr>
+          <tr className="grand"><th>จำนวนเงินรวม / Grand {isQuote ? 'Total' : 'Amount'}</th><td className="v">{baht(s.total)}</td></tr>
         </tbody>
       </table>
       )}
 
-      <table className="doc-sign">
-        <tbody>
-          <tr>
-            <td>
-              <div>{isQuote ? 'ยืนยันการสั่งซื้อ' : 'ได้รับสินค้าตามรายการข้างต้นเรียบร้อยแล้ว'}</div>
-              <small>{isQuote
-                ? `เซ็นยืนยันแล้วส่งกลับทางอีเมล ${SITE.email}`
-                : 'Received in good order and condition'}</small>
-              <div className="sign-line" />
-              <div className="sign-name">( ........................................................ )</div>
-              <div className="sign-date">วันที่ / Date ......../......../........</div>
-            </td>
-            <td>
-              <div>{isQuote ? 'ผู้ออกใบเสนอราคา / Issued By' : 'ผู้มีอำนาจลงนาม / Authorized Signature'}</div>
-              <small>{SITE.legalTh}</small>
-              <div className="sign-line" />
-              <div className="sign-name">( ........................................................ )</div>
-              <div className="sign-date">วันที่ / Date {slashDate(s.doc_date)}</div>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+      {isQuote ? (
+        <table className="doc-sign">
+          <tbody>
+            <tr>
+              <td>
+                <div>ยืนยันการสั่งซื้อ</div>
+                <small>{`เซ็นยืนยันแล้วส่งกลับทางอีเมล ${SITE.email}`}</small>
+                <div className="sign-line" />
+                <div className="sign-name">( ........................................................ )</div>
+                <div className="sign-date">วันที่ / Date ......../......../........</div>
+              </td>
+              <td>
+                <div>ผู้ออกใบเสนอราคา / Issued By</div>
+                <small>{SITE.legalTh}</small>
+                <div className="sign-line" />
+                <div className="sign-name">( ........................................................ )</div>
+                <div className="sign-date">วันที่ / Date {slashDate(s.doc_date)}</div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      ) : (
+        // ช่องเซ็น 4 ช่องตามแบบฟอร์มเดิม
+        <table className="inv-sign">
+          <tbody>
+            <tr>
+              <Sign label="ผู้รับเงิน/Cashier" />
+              <Sign label="ผู้รับสินค้า/Received By">
+                ได้รับสินค้าตามรายการข้างต้นนี้ไว้เรียบร้อยแล้ว<br /><small>Receive the above goods in good order and condition</small>
+              </Sign>
+              <Sign label="ผู้ส่งสินค้า/Delivered By" />
+              <Sign label="ผู้อนุมัติ/Authorized Signature" />
+            </tr>
+          </tbody>
+        </table>
+      )}
       </>}
     </article>
   );
