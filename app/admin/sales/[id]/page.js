@@ -94,25 +94,26 @@ export default function DocDetail() {
                   ))}</p>
                 )}
               </div>
-              <div className="adm-head-actions">
-                <div className="seg" role="tablist" aria-label="ฉบับ">
-                  {['ต้นฉบับ', 'สำเนา'].map((c) => <button key={c} type="button" aria-selected={copy === c} onClick={() => setCopy(c)}>{c}</button>)}
-                </div>
-                <button className="btn" onClick={() => window.print()}><Icon name="print" /> พิมพ์</button>
-                {s.status === 'active' && <button className="btn" onClick={() => setSending(true)}><Icon name="send" /> ส่ง / PDF</button>}
-                {isQuote && s.status === 'active' && !s.converted && (
-                  <Link className="btn outline" href={'/admin/sales/new?edit=' + s.id}><Icon name="edit" /> แก้ไข / ปรับราคา</Link>
-                )}
-                <Link className="btn outline" href={'/admin/sales/new?copy=' + s.id}><Icon name="copy" /> คัดลอกเป็นใบใหม่</Link>
+              <div className="adm-head-actions doc-actions">
+                {/* ขั้นต่อไปที่ทำบ่อยที่สุดอยู่หน้าสุด (มือถือ = ปุ่มเต็มแถวบนสุด) */}
                 {isQuote && s.status === 'active' && (
-                  <Link className="btn" href={'/admin/sales/new?type=invoice&from=' + s.id}><Icon name="doc" /> {s.invoices?.length ? 'ลูกค้าสั่งเพิ่ม → ออกใบกำกับ' : 'ลูกค้าสั่ง → ออกใบกำกับ'}</Link>
+                  <Link className="btn main" href={'/admin/sales/new?type=invoice&from=' + s.id}><Icon name="doc" /> {s.invoices?.length ? 'ลูกค้าสั่งเพิ่ม → ออกใบกำกับ' : 'ลูกค้าสั่ง → ออกใบกำกับ'}</Link>
                 )}
                 {!isQuote && s.status === 'active' && Number(s.total) - Number(s.paid || 0) > 0 && (
-                  <Link className="btn" href={'/admin/receipts/new?invoice=' + s.id}><Icon name="receipt" /> ออกใบเสร็จ</Link>
+                  <Link className="btn main" href={'/admin/receipts/new?invoice=' + s.id}><Icon name="receipt" /> ออกใบเสร็จ</Link>
+                )}
+                {s.status === 'active' && <button className="btn" onClick={() => setSending(true)}><Icon name="send" /> ส่ง / PDF</button>}
+                {isQuote && s.status === 'active' && !s.converted && (
+                  <Link className="btn outline" href={'/admin/sales/new?edit=' + s.id}><Icon name="edit" /> แก้ไขราคา</Link>
                 )}
                 {!isQuote && s.status === 'active' && (
                   <Link className="btn outline" href={'/admin/certs/new?sale=' + s.id}><Icon name="cert" /> ออกใบ Cer</Link>
                 )}
+                <Link className="btn outline" href={'/admin/sales/new?copy=' + s.id}><Icon name="copy" /> คัดลอกเป็นใบใหม่</Link>
+                <button className="btn outline" onClick={() => window.print()}><Icon name="print" /> พิมพ์</button>
+                <div className="seg" role="tablist" aria-label="ฉบับที่พิมพ์">
+                  {['ต้นฉบับ', 'สำเนา'].map((c) => <button key={c} type="button" aria-selected={copy === c} onClick={() => setCopy(c)}>{c}</button>)}
+                </div>
                 {s.status === 'active' && !s.converted && !(s.receipts || []).some((x) => x.status === 'active') && <button className="btn outline danger-o" onClick={() => setVoiding(true)}>ยกเลิก</button>}
               </div>
             </div>

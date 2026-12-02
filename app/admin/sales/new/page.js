@@ -1,9 +1,9 @@
 'use client';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAdmin } from '@/components/admin/AdminShell';
-import { useApi, Msg, PageHead, Field, ChoiceInput, TERM_CHOICES } from '@/components/admin/ui';
+import { useApi, Msg, PageHead, Field, ChoiceInput, TERM_CHOICES, isDesktop } from '@/components/admin/ui';
 import { baht, bahtText, num, todayISO } from '@/lib/format';
 import { DOC_TYPES, dueDate, slashDate, fmtTaxId, priceValidUntil } from '@/lib/docs';
 import Icon from '@/components/admin/Icon';
@@ -34,6 +34,13 @@ export default function NewDoc() {
   const [note, setNote] = useState(QUOTE_NOTE);
   const [msg, setMsg] = useState(null);
   const [busy, setBusy] = useState(false);
+
+  // คอม: เปิดหน้ามาพิมพ์ค้นหาลูกค้าได้เลย · มือถือ: ไม่ focus (ไม่ให้คีย์บอร์ดเด้ง/หน้าเลื่อนหนี)
+  const custRef = useRef(null);
+  useEffect(() => {
+    const sp = new URLSearchParams(window.location.search);
+    if (!sp.get('edit') && !sp.get('from') && isDesktop()) custRef.current?.focus();
+  }, []);
 
   useEffect(() => {
     const sp = new URLSearchParams(window.location.search);
@@ -220,7 +227,7 @@ export default function NewDoc() {
           ) : !manual ? (
             // ยังไม่เลือก: ค้นหาจากรายชื่อลูกค้า
             <div className="cust-pick">
-              <input type="search" autoFocus={!editOf && !fromQuote} value={custQ} onChange={(e) => setCustQ(e.target.value)} placeholder="ค้นหาลูกค้า: ชื่อ ผู้ติดต่อ เบอร์โทร เลขภาษี…" aria-label="ค้นหาลูกค้า" />
+              <input type="search" ref={custRef} value={custQ} onChange={(e) => setCustQ(e.target.value)} placeholder="ค้นหาลูกค้า: ชื่อ ผู้ติดต่อ เบอร์โทร เลขภาษี…" aria-label="ค้นหาลูกค้า" />
               <ul className="cust-hits">
                 {custHits.map((c) => (
                   <li key={c.id}><button type="button" onClick={() => pickCustomer(c)}>
@@ -286,7 +293,7 @@ export default function NewDoc() {
                   ) : (
                     <Field label={fromQuote ? 'จำนวนที่สั่ง *' : 'จำนวน *'} hint={over ? `เกินสต็อก (เหลือ ${num(it.qty)})` : ''}>
                       <div className={'qty-unit' + (fromQuote && !l.qty ? ' need' : '')}>
-                        <input required inputMode="decimal" aria-label="จำนวน" className={over ? 'bad' : ''} value={l.qty} onChange={(e) => setLine(i, { qty: cleanQty(e.target.value) })} placeholder={fromQuote ? 'กี่ตัว?' : ''} autoFocus={fromQuote && i === 0} />
+                        <input required inputMode="decimal" aria-label="จำนวน" className={over ? 'bad' : ''} value={l.qty} onChange={(e) => setLine(i, { qty: cleanQty(e.target.value) })} placeholder={fromQuote ? 'กี่ตัว?' : ''} autoFocus={!!fromQuote && i === 0 && isDesktop()} />
                         {l.item_id
                           ? <span className="unit-tag">{l.unit}</span>
                           : <input aria-label="หน่วย" className="unit-in" value={l.unit} onChange={(e) => setLine(i, { unit: e.target.value })} placeholder="ตัว" list="unitList2" />}

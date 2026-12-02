@@ -17,10 +17,10 @@ export default function CertForm({ f, setF, onSubmit, busy, msg, editing, extra 
           </Field>
           <Field label="วันที่ใบ Cer (Dated)"><input type="date" required value={f.cert_date || ''} onChange={set('cert_date')} /></Field>
           <Field label="ชื่อ Shipper (ภาษาอังกฤษ) *" wide hint={thaiName ? '⚠ ต้องเป็นภาษาอังกฤษ' : 'ระบบจำไว้ ครั้งหน้าเติมให้เอง'}>
-            <input required value={f.shipper_name || ''} onChange={set('shipper_name')} placeholder="THAI COCONUT CO.,LTD." className={thaiName ? 'bad' : ''} />
+            <input required value={f.shipper_name || ''} onChange={set('shipper_name')} placeholder="เช่น ABC COMPANY CO.,LTD." className={thaiName ? 'bad' : ''} />
           </Field>
           <Field label="ที่อยู่ Shipper (ภาษาอังกฤษ)" wide hint="บรรทัดละ 1 แถวเหมือนบนกระดาษ">
-            <textarea rows={2} value={f.shipper_address || ''} onChange={set('shipper_address')} placeholder={'67 MOO 1Tumbol Nhonklangna,\nAmphur Muang, Rajchaburi 70000'} />
+            <textarea rows={2} value={f.shipper_address || ''} onChange={set('shipper_address')} placeholder={'เช่น 99 Moo 1, Tambon Sample,\nAmphoe Muang, Province 10000'} />
           </Field>
           <Field label="Number and Description *" wide hint="บรรทัดละรายการ เช่น PALLET SIZE 80x120 cm. = 200 Pcs.">
             <textarea rows={2} required value={f.description || ''} onChange={set('description')} />

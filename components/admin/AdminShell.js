@@ -193,6 +193,24 @@ export default function AdminShell({ children }) {
     return () => window.removeEventListener('leads-changed', load);
   }, [user, pathname]);
 
+  // เอกสาร A4 บนจอแคบ (มือถือ): ย่อให้พอดีความกว้างจอ ไม่ต้องเลื่อนซ้ายขวา (พิมพ์/PDF ยังเป็นขนาดจริง)
+  useEffect(() => {
+    if (!user) return;
+    const fit = () => document.querySelectorAll('.doc-wrap').forEach((w) => {
+      const doc = w.querySelector('.doc');
+      if (!doc || !w.parentElement) return;
+      const z = w.parentElement.clientWidth / (doc.offsetWidth + 2);
+      w.style.zoom = z < 1 ? String(Math.floor(z * 1000) / 1000) : '';
+    });
+    let t;
+    const later = () => { clearTimeout(t); t = setTimeout(fit, 60); };
+    const mo = new MutationObserver(later);
+    mo.observe(document.body, { childList: true, subtree: true });
+    window.addEventListener('resize', later);
+    fit();
+    return () => { mo.disconnect(); window.removeEventListener('resize', later); clearTimeout(t); };
+  }, [user]);
+
   const isAdmin = user?.role === 'admin';
   const nav = NAV.filter((n) => !n.admin || isAdmin);
   const isActive = (href) => (href === '/admin' ? pathname === '/admin' : pathname.startsWith(href));

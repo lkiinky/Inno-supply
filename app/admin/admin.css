@@ -297,3 +297,16 @@ a.kpi:hover{border-color:var(--green2)}
 .cert-stamp-r b:first-child{font-size:28px;letter-spacing:1px}
 .cert-stamp-r b:last-child{font-size:24px}
 .cert-form textarea{font-family:inherit}
+/* แถบปุ่มหัวหน้า: มือถือ = ตาราง 2 คอลัมน์ ปุ่มไม่ตัดคำ ปุ่มหลักเต็มแถวบนสุด */
+.adm-head-actions .btn{margin:0;white-space:nowrap}
+@media (max-width:640px){
+  .adm-head{align-items:stretch}
+  .adm-head-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}
+  .adm-head-actions>*{min-width:0}
+  .adm-head-actions .btn{flex:none;width:100%;padding:11px 8px;gap:6px;font-size:.92rem;border-radius:12px;overflow:hidden;text-overflow:ellipsis}
+  .adm-head-actions .btn.main{grid-column:1/-1;padding:14px;font-size:1rem}
+  .adm-head-actions .seg{display:flex}
+  .adm-head-actions .seg button{flex:1}
+  .adm-head-actions .seg,.adm-head-actions .danger-o,.adm-head-actions>:only-child{grid-column:1/-1}
+}
+@media print{.doc-wrap{zoom:1!important}}

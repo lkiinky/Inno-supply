@@ -2,6 +2,9 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useAdmin } from './AdminShell';
 
+// จอคอม (เมาส์ + จอกว้าง) — มือถือไม่ควร focus ช่องเองตอนเปิดหน้า (คีย์บอร์ดเด้ง + หน้าเลื่อนหนี)
+export const isDesktop = () => typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: fine) and (min-width: 900px)').matches;
+
 // โหลดข้อมูลจาก API พร้อม loading / error / reload
 export function useApi(path) {
   const { api } = useAdmin();
