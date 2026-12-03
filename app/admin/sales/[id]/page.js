@@ -131,9 +131,20 @@ export default function DocDetail() {
                 {isQuote && s.status === 'active' && !s.converted && (
                   <Link className="btn outline" href={'/admin/sales/new?edit=' + s.id}><Icon name="edit" /> แก้ไขราคา</Link>
                 )}
-                {!isQuote && s.status === 'active' && (
-                  <Link className="btn outline" href={'/admin/certs/new?sale=' + s.id}><Icon name="cert" /> ออกใบ Cer</Link>
-                )}
+                {!isQuote && s.status === 'active' && (() => {
+                  // มีใบ Cer แล้ว: เปิดใบเดิม (กดซ้ำจะได้เลขใหม่) — ออกเพิ่มต้องยืนยันก่อน
+                  const active = (s.certs || []).filter((x) => x.status === 'active');
+                  if (!active.length) return <Link className="btn outline" href={'/admin/certs/new?sale=' + s.id}><Icon name="cert" /> ออกใบ Cer</Link>;
+                  return <>
+                    {active.map((x) => <Link key={x.id} className="btn outline" href={'/admin/certs/' + x.id}><Icon name="cert" /> ดูใบ Cer {x.cert_no}</Link>)}
+                    <Link className="btn outline small" href={'/admin/certs/new?sale=' + s.id}
+                      onClick={(e) => { if (!confirm(`ใบกำกับนี้มีใบ Cer ${active.map((x) => x.cert_no).join(', ')} แล้ว
+ออกใบ Cer ใบใหม่ (เลขใหม่) เพิ่มอีกใบ?
+
+ถ้าจะแก้ใบเดิม ให้กด "ดูใบ Cer" แล้วกดแก้ไข`)) e.preventDefault(); }}>
+                      + ออกใบ Cer เพิ่ม</Link>
+                  </>;
+                })()}
                 <Link className="btn outline" href={'/admin/sales/new?copy=' + s.id}><Icon name="copy" /> คัดลอกเป็นใบใหม่</Link>
                 <button className="btn outline" onClick={() => printDoc('doc-pages')}><Icon name="print" /> พิมพ์</button>
                 <div className="seg" role="tablist" aria-label="ฉบับที่พิมพ์">

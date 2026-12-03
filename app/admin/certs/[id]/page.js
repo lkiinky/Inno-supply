@@ -67,6 +67,19 @@ export default function CertDetail() {
       setMsg({ kind: 'ok', text: 'เครื่องนี้แชร์ไฟล์ตรงไม่ได้ — ดาวน์โหลด PDF ให้แล้ว ลากไปวางในแชท LINE ได้เลย' });
     }
   });
+  // เปิดแก้ไข: ใบที่ยังไม่มีลายเซ็น ดึงลายเซ็นปัจจุบันมาแสดงในตัวอย่าง (บันทึกแล้วจะใส่ให้จริง)
+  async function startEdit() {
+    setMsg(null);
+    const f = { cert_no: c.cert_no, cert_date: day(c.cert_date), process_date: day(c.process_date), shipper_name: c.shipper_name, shipper_address: c.shipper_address || '', description: c.description, signer_name: c.signer_name, signature: c.signature };
+    if (!c.signature || !c.signer_name) {
+      try {
+        const p = await api('/api/admin/certs/prefill');
+        f.signer_name = c.signer_name || p.signer_name;
+        f.signature = c.signature || p.signature;
+      } catch { /* แสดงแบบเดิม */ }
+    }
+    setEdit(f);
+  }
   async function save(e) {
     e.preventDefault();
     setBusy('save'); setMsg(null);
@@ -89,6 +102,7 @@ export default function CertDetail() {
           <div className="no-print">
             {isNew && <div className="msg ok">✓ ออกใบ Cer {c.cert_no} เรียบร้อย</div>}
             {!edit && <Msg msg={msg} />}
+            {!edit && c.status === 'active' && !c.signature && <div className="msg">ใบนี้ออกก่อนตั้งลายเซ็น — กด <b>แก้ไข</b> แล้ว <b>บันทึก</b> ระบบจะใส่ลายเซ็นและชื่อผู้ลงนามให้ (เลขที่เดิม ไม่ต้องออกใบใหม่)</div>}
             <div className="adm-head">
               <div>
                 <Link className="text-link" href="/admin/certs">← ใบ Cer ทั้งหมด</Link>
@@ -105,7 +119,7 @@ export default function CertDetail() {
                   <button className="btn outline" onClick={download} disabled={!!busy}><Icon name="download" /> {busy === 'dl' ? 'กำลังทำ PDF…' : 'PDF'}</button>
                   <button className="btn line" onClick={share} disabled={!!busy}><Icon name="share" /> {busy === 'share' ? 'กำลังทำ PDF…' : 'แชร์ LINE'}</button>
                   {c.status === 'active' && (
-                    <button className="btn outline" onClick={() => { setMsg(null); setEdit({ cert_no: c.cert_no, cert_date: day(c.cert_date), process_date: day(c.process_date), shipper_name: c.shipper_name, shipper_address: c.shipper_address || '', description: c.description }); }}>
+                    <button className="btn outline" onClick={startEdit}>
                       <Icon name="edit" /> แก้ไข
                     </button>
                   )}
