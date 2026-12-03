@@ -325,6 +325,12 @@ a.kpi:hover{border-color:var(--green2)}
 .doc-tabs .on .doc-tabs-step{background:var(--green);color:#fff}
 @media (max-width:640px){.doc-tabs{gap:3px;padding:4px}.doc-tabs a,.doc-tabs button{flex-direction:column;gap:3px;padding:8px 2px;font-size:.78rem}.doc-tabs .ico{display:none}}
 .void-list ul{margin:6px 0 0;padding-left:20px}.void-list li{margin:2px 0}
+/* หน้า PO: ปุ่มกดขยายดูงวด + รายการงวด */
+.po-toggle{display:inline-block;margin-top:2px;font:inherit;font-size:.8rem;font-weight:600;color:var(--green);background:var(--mint);border:0;border-radius:6px;padding:1px 8px;cursor:pointer}
+.po-toggle:hover{background:#d9ebd2}
+.po-detail-row>td{background:#f8faf6;padding-top:6px;padding-bottom:10px}
+.po-installments{margin:0;padding-left:20px;font-size:.9rem;display:flex;flex-direction:column;gap:3px}
+.po-ins-no{display:inline-block;min-width:48px;font-weight:700;color:var(--green)}
 .pick-list li button{all:unset;box-sizing:border-box;width:100%;display:flex;justify-content:space-between;gap:12px;padding:12px 16px;cursor:pointer;border-bottom:1px solid var(--line)}
 .pick-list li:last-child button{border-bottom:0}
 .pick-list li button:hover{background:var(--mint)}

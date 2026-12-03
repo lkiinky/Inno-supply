@@ -1,9 +1,9 @@
 'use client';
 import Link from 'next/link';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { useApi, Loading, PageHead } from '@/components/admin/ui';
 import DocTabs from '@/components/admin/DocTabs';
-import { num } from '@/lib/format';
+import { baht, num } from '@/lib/format';
 import { slashDate } from '@/lib/docs';
 
 // แปลงแถว PO เป็นยอดสั่ง/ส่งแล้ว/คงเหลือ
@@ -18,6 +18,7 @@ function calc(r) {
 export default function PoPage() {
   const [filter, setFilter] = useState('open'); // open = ค้างส่ง, all = ทั้งหมด
   const [q, setQ] = useState('');
+  const [openId, setOpenId] = useState(null); // แถวที่กดขยายดูงวด
   const { data, error, loading } = useApi('/api/admin/po');
 
   const s = q.trim().toLowerCase();
@@ -59,23 +60,46 @@ export default function PoPage() {
                   {rows.map((r) => {
                     const { ordered, shipped, remaining, unit } = r.c;
                     const u = unit ? ' ' + unit : '';
+                    const invs = r.installments || [];
+                    const isOpen = openId === r.id;
                     return (
-                      <tr key={r.id}>
-                        <td>{r.po_no ? <b>{r.po_no}</b> : <span className="muted">— ไม่ระบุ —</span>}</td>
-                        <td>
-                          <Link href={'/admin/sales/' + r.id}><b>{r.doc_no}</b></Link>
-                          <small className="sub-note">{slashDate(r.doc_date)}{r.invoice_count ? ` · ส่งแล้ว ${r.invoice_count} งวด` : ''}</small>
-                        </td>
-                        <td className="hide-sm">{r.cust_name}</td>
-                        <td className="r">{ordered != null ? num(ordered) + u : <span className="muted">ยังไม่ตั้งยอด</span>}</td>
-                        <td className="r">{num(shipped)}{u}</td>
-                        <td className="r">
-                          {ordered == null ? <span className="muted">—</span>
-                            : remaining > 0 ? <span className="qty low">{num(remaining)}{u}</span>
-                              : remaining === 0 ? <span className="tag ok">ส่งครบ</span>
-                                : <span className="qty bad">เกิน {num(-remaining)}{u}</span>}
-                        </td>
-                      </tr>
+                      <Fragment key={r.id}>
+                        <tr>
+                          <td>{r.po_no ? <b>{r.po_no}</b> : <span className="muted">— ไม่ระบุ —</span>}</td>
+                          <td>
+                            <Link href={'/admin/sales/' + r.id}><b>{r.doc_no}</b></Link>
+                            {invs.length
+                              ? <button type="button" className="po-toggle" aria-expanded={isOpen} onClick={() => setOpenId(isOpen ? null : r.id)}>{invs.length} งวด {isOpen ? '▾' : '▸'}</button>
+                              : <small className="sub-note">{slashDate(r.doc_date)}</small>}
+                          </td>
+                          <td className="hide-sm">{r.cust_name}</td>
+                          <td className="r">{ordered != null ? num(ordered) + u : <span className="muted">ยังไม่ตั้งยอด</span>}</td>
+                          <td className="r">{num(shipped)}{u}</td>
+                          <td className="r">
+                            {ordered == null ? <span className="muted">—</span>
+                              : remaining > 0 ? <span className="qty low">{num(remaining)}{u}</span>
+                                : remaining === 0 ? <span className="tag ok">ส่งครบ</span>
+                                  : <span className="qty bad">เกิน {num(-remaining)}{u}</span>}
+                          </td>
+                        </tr>
+                        {isOpen && invs.length > 0 && (
+                          <tr className="po-detail-row">
+                            <td colSpan={6}>
+                              <ol className="po-installments">
+                                {invs.map((v, i) => (
+                                  <li key={v.id}>
+                                    <span className="po-ins-no">งวด {i + 1}</span>
+                                    <Link href={'/admin/sales/' + v.id}>{v.doc_no}</Link>
+                                    <span className="muted"> · {slashDate(v.doc_date)}</span>
+                                    {v.qty != null && <span> · {num(v.qty)}{v.unit ? ' ' + v.unit : u}</span>}
+                                    <span className="muted"> · ฿{baht(v.total)}</span>
+                                  </li>
+                                ))}
+                              </ol>
+                            </td>
+                          </tr>
+                        )}
+                      </Fragment>
                     );
                   })}
                 </tbody>
