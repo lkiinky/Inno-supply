@@ -10,7 +10,7 @@ import { fmtTaxId, slashDate, DOC_TYPES } from '@/lib/docs';
 const NEW_CUST = { name: '', tax_id: '', branch: 'สำนักงานใหญ่', address: '', phone: '', email: '', contact: '', payment_term: '', salesperson: '', name_en: '', address_en: '', code: '' };
 
 // เพิ่ม (id = null) หรือแก้ไขลูกค้า
-function CustomerForm({ id, onDone, onClose }) {
+function CustomerForm({ id, onDone, onDeleted, onClose }) {
   const { api } = useAdmin();
   const isNew = !id;
   const { data, error, loading } = useApi(isNew ? null : '/api/admin/customers/' + id);
@@ -21,6 +21,19 @@ function CustomerForm({ id, onDone, onClose }) {
   const v = f || data;
   const set = (k) => (e) => setF({ ...v, [k]: e.target.value });
   const sellers = team.data || [];
+  const canDelete = !isNew && data && (data.docs?.length || 0) === 0; // ไม่มีเอกสารผูก = ลบได้ (ลูกค้าเทส)
+
+  async function remove() {
+    if (!confirm(`ลบลูกค้า “${data.name}” ?\nลบได้เพราะยังไม่มีเอกสารผูก — การลบนี้ย้อนกลับไม่ได้`)) return;
+    setBusy(true); setMsg(null);
+    try {
+      await api('/api/admin/customers/' + id, { method: 'DELETE' });
+      onDeleted(data.name);
+    } catch (err) {
+      setMsg({ kind: 'err', text: err.message });
+      setBusy(false);
+    }
+  }
 
   async function save(e) {
     e.preventDefault();
@@ -77,6 +90,7 @@ function CustomerForm({ id, onDone, onClose }) {
             {!isNew && <p className="muted wide" style={{ margin: 0, fontSize: '.85rem' }}>แก้แล้วมีผลกับเอกสารที่ออกหลังจากนี้ เอกสารที่ออกไปแล้วจะไม่เปลี่ยน (ตามหลักบัญชี)</p>}
             <Msg msg={msg} />
             <div className="modal-actions wide">
+              {canDelete && <button type="button" className="btn outline danger" style={{ marginRight: 'auto' }} onClick={remove} disabled={busy}><Icon name="trash" /> ลบลูกค้า</button>}
               <button type="button" className="btn outline" onClick={onClose}>ปิด</button>
               {!isNew && <Link className="btn outline" href={'/admin/sales/new?type=quote&customer=' + id}><Icon name="doc" /> ออกใบเสนอราคา</Link>}
               <button className="btn" disabled={busy}><Icon name="check" /> {busy ? 'กำลังบันทึก…' : 'บันทึก'}</button>
@@ -137,7 +151,8 @@ export default function CustomersPage() {
       </Loading>
       {editing && (
         <CustomerForm id={editing === 'new' ? null : editing} onClose={() => setEditing(null)}
-          onDone={(c, isNew) => { setEditing(null); setFlash({ kind: 'ok', text: isNew ? '✓ เพิ่ม “' + c.name + '” แล้ว — เลือกได้ตอนออกเอกสาร' : '✓ บันทึกข้อมูลลูกค้าแล้ว' }); reload(); }} />
+          onDone={(c, isNew) => { setEditing(null); setFlash({ kind: 'ok', text: isNew ? '✓ เพิ่ม “' + c.name + '” แล้ว — เลือกได้ตอนออกเอกสาร' : '✓ บันทึกข้อมูลลูกค้าแล้ว' }); reload(); }}
+          onDeleted={(name) => { setEditing(null); setFlash({ kind: 'ok', text: '✓ ลบลูกค้า “' + name + '” แล้ว' }); reload(); }} />
       )}
     </>
   );

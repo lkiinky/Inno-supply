@@ -26,7 +26,9 @@ export const GET = adminRoute(async (req) => {
     const id = int(sp.get('sale'), { min: 1 });
     const [s] = await query('SELECT id, doc_no, doc_type, status, customer_id, cust_name FROM sales WHERE id=$1', [id]);
     if (!s || s.doc_type !== 'invoice') throw new HttpError(404, 'ไม่พบใบกำกับ');
-    const lines = await query('SELECT name, qty FROM sale_items WHERE sale_id=$1 ORDER BY id', [id]);
+    const lines = await query(
+      `SELECT si.name, si.qty, i.name_en FROM sale_items si LEFT JOIN items i ON i.id = si.item_id
+        WHERE si.sale_id=$1 ORDER BY si.id`, [id]);
     out.sale = { id: s.id, doc_no: s.doc_no, cust_name: s.cust_name, status: s.status };
     out.description = describeLines(lines);
     customerId = s.customer_id || customerId;

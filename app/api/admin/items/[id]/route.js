@@ -26,11 +26,11 @@ export const PATCH = adminRoute(async (req, ctx, user) => {
   const [it] = await query(
     `UPDATE items SET sku=$2, name=$3, category=$4, spec=$5, unit=$6,
             price_updated_at = CASE WHEN price <> $7 THEN now() ELSE price_updated_at END,
-            price=$7, min_qty=$8, active=$9, track_stock=$10
+            price=$7, min_qty=$8, active=$9, track_stock=$10, name_en=$11
       WHERE id=$1 RETURNING *`,
     [id, str(b.sku, 50) || null, name, str(b.category, 50) || null, str(b.spec, 200) || null,
       str(b.unit, 20) || 'ชิ้น', money(b.price ?? 0) / 100, int(b.min_qty ?? 0, { min: 0, max: 1e7, name: 'จุดสั่งเพิ่ม' }),
-      b.active !== false, b.track_stock === true]
+      b.active !== false, b.track_stock === true, str(b.name_en, 120) || null]
   );
   if (!it) throw new HttpError(404, 'ไม่พบสินค้า');
   await logAction(user, 'item_update', { entity: 'item', id, summary: `แก้สินค้า ${it.name} · ฿${Number(it.price)}${it.active ? '' : ' (ปิดขาย)'}` });

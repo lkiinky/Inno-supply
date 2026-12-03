@@ -75,7 +75,7 @@ function Reprice({ categories, onDone, onClose }) {
 }
 
 const REASON = { receive: 'รับเข้า', sale: 'ขาย', void: 'ยกเลิกการขาย (คืนสต็อก)', adjust: 'ปรับยอด' };
-const EMPTY = { sku: '', name: '', category: '', spec: '', unit: 'ชิ้น', price: '', qty: '', min_qty: '' };
+const EMPTY = { sku: '', name: '', name_en: '', category: '', spec: '', unit: 'ชิ้น', price: '', qty: '', min_qty: '' };
 
 const sizeLabel = (s) => [s.w, s.l, s.h].filter(Boolean).join(' × ') + (s.unit ? ' ' + s.unit : '');
 
@@ -139,6 +139,7 @@ function ItemForm({ initial, onDone, onClose }) {
         )}
         <Field label="ชื่อสินค้า *" wide><input required value={f.name} onChange={set('name')} placeholder="เช่น พาเลทไม้ 4 ทาง 100 × 120 ซม." /></Field>
         <Field label="รหัสสินค้า (SKU)"><input value={f.sku || ''} onChange={set('sku')} placeholder="เช่น PL-4W-1012" /></Field>
+        <Field label="ชื่ออังกฤษบนใบ Cer" wide hint="ใช้บนใบรับรอง ISPM-15 (ส่งออก) · เว้นว่างได้ ระบบแปลงชนิดให้อัตโนมัติ เช่น WOODEN PALLET"><input value={f.name_en || ''} onChange={set('name_en')} placeholder="เช่น WOODEN PALLET / WOODEN CRATE" /></Field>
         <Field label="หมวด"><input value={f.category || ''} onChange={set('category')} list="catList" placeholder="เช่น พาเลทไม้" /></Field>
         <Field label="สเปก / รายละเอียด" wide><input value={f.spec || ''} onChange={set('spec')} placeholder="เช่น ไม้ยางพารา อบ ISPM-15" /></Field>
         <Field label="ราคาขาย / หน่วย (ก่อน VAT)" hint="ราคาตั้งต้น แก้ได้ทุกครั้งตอนออกใบเสนอราคา"><input inputMode="decimal" value={f.price} onChange={set('price')} placeholder="0.00" /></Field>

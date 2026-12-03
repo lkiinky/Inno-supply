@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic';
 export const GET = adminRoute(async (req) => {
   const all = new URL(req.url).searchParams.get('all') === '1';
   const rows = await query(
-    `SELECT id, sku, name, category, spec, unit, price, qty, min_qty, active, track_stock, price_updated_at
+    `SELECT id, sku, name, name_en, category, spec, unit, price, qty, min_qty, active, track_stock, price_updated_at
        FROM items ${all ? '' : 'WHERE active'} ORDER BY active DESC, category NULLS LAST, name`
   );
   return json(rows);
@@ -22,9 +22,9 @@ export const POST = adminRoute(async (req, ctx, user) => {
   const qty = track ? int(b.qty ?? 0, { min: 0, max: 1e7, name: 'จำนวนตั้งต้น' }) : 0;
   const item = await tx(async (q) => {
     const [it] = await q(
-      `INSERT INTO items (sku, name, category, spec, unit, price, qty, min_qty, track_stock)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *`,
-      [str(b.sku, 50) || null, name, str(b.category, 50) || null, str(b.spec, 200) || null,
+      `INSERT INTO items (sku, name, name_en, category, spec, unit, price, qty, min_qty, track_stock)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *`,
+      [str(b.sku, 50) || null, name, str(b.name_en, 120) || null, str(b.category, 50) || null, str(b.spec, 200) || null,
         str(b.unit, 20) || 'ชิ้น', money(b.price ?? 0) / 100, qty,
         track ? int(b.min_qty ?? 0, { min: 0, max: 1e7, name: 'จุดสั่งเพิ่ม' }) : 0, track]
     );

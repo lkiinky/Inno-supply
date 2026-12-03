@@ -27,3 +27,18 @@ export const PATCH = adminRoute(async (req, ctx, user) => {
   await logAction(user, 'customer_update', { entity: 'customer', id, summary: `แก้ข้อมูลลูกค้า ${c.name}` });
   return json(c);
 });
+
+// ลบลูกค้า — ได้เฉพาะลูกค้าที่ยังไม่มีเอกสาร/ใบ Cer ผูก (กันลบลูกค้าจริงที่มีประวัติ ตามหลักบัญชี)
+export const DELETE = adminRoute(async (req, ctx, user) => {
+  const id = await custId(ctx);
+  const [c] = await query('SELECT id, name FROM customers WHERE id=$1', [id]);
+  if (!c) throw new HttpError(404, 'ไม่พบลูกค้า');
+  const [{ n: docs }] = await query('SELECT COUNT(*)::int AS n FROM sales WHERE customer_id=$1', [id]);
+  const [{ n: certs }] = await query('SELECT COUNT(*)::int AS n FROM certificates WHERE customer_id=$1', [id]);
+  if (docs > 0 || certs > 0) {
+    throw new HttpError(409, `ลบไม่ได้ — ลูกค้านี้มีเอกสารผูกอยู่ ${docs + certs} ใบ (ตามหลักบัญชีห้ามลบ) · ถ้าต้องการซ่อน ให้ยกเลิกเอกสารแทน`);
+  }
+  await query('DELETE FROM customers WHERE id=$1', [id]);
+  await logAction(user, 'customer_delete', { entity: 'customer', id, summary: `ลบลูกค้า ${c.name}` });
+  return json({ ok: true, name: c.name });
+});
