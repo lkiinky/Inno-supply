@@ -59,7 +59,7 @@ export default function Home() {
       <section className="proof">
         <div className="wrap proof-grid">
           <div className="proof-item"><strong>ผลิตตามแบบ</strong><span>ปรับขนาดให้เหมาะกับสินค้า</span></div>
-          <div className="proof-item"><strong>ส่งทั่วประเทศไทย</strong><span>บริการส่งขั้นต่ำ 50 ตัวขึ้นไป</span></div>
+          <div className="proof-item"><strong>ส่งทั่วประเทศไทย</strong><span>บริการส่งขั้นต่ำ 200 ตัวขึ้นไป</span></div>
           <div className="proof-item"><strong>ISPM-15</strong><span>อบความร้อนสำหรับงานส่งออก เมื่อระบุในคำสั่งผลิต</span></div>
           <div className="proof-item"><strong>สมุทรสาคร</strong><span>สำนักงานใหญ่ อ.บ้านแพ้ว</span></div>
         </div>
