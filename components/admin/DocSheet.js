@@ -256,7 +256,16 @@ function Page({ s, copy, rows, page, total }) {
             <th>รวมราคาสินค้า / Sub Total</th><td className="v">{baht(sub)}</td>
           </tr>
           <tr>
-            <td rowSpan={4} className="remarks"><b>หมายเหตุ / Remarks</b><div>{s.note}</div></td>
+            <td rowSpan={4} className="remarks"><b>หมายเหตุ / Remarks</b><div>{s.note}</div>
+              {s.po && (
+                <div className="po-remain">
+                  {s.po.remaining > 0 ? <>คงค้างส่งอีก <b>{num(s.po.remaining)} {s.po.unit}</b></>
+                    : s.po.remaining === 0 ? <b>ส่งครบตาม PO แล้ว</b>
+                      : <>ส่งเกินยอดสั่ง {num(-s.po.remaining)} {s.po.unit}</>}
+                  <small> (สั่งตาม PO {num(s.po.ordered)} · ส่งแล้วรวม {num(s.po.shipped)} {s.po.unit})</small>
+                </div>
+              )}
+            </td>
             <th>ส่วนลด / Discount</th><td className="v">{baht(s.discount)}</td>
           </tr>
           <tr><th>จำนวนเงินหักส่วนลด / Total</th><td className="v">{baht(s.subtotal)}</td></tr>

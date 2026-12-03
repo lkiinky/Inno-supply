@@ -43,7 +43,21 @@ export const GET = adminRoute(async (req, ctx) => {
       shipped: shipMap[l.item_id ? 'i:' + l.item_id : 'n:' + l.name] || 0,
     }));
   }
-  return json({ ...sale, certs, lines, orders, cust_phone: cust?.phone || null, cust_email: cust?.email || null, cust_contact: cust?.contact || null, cust_code: cust?.code || null, ref, invoices, converted: invoices[0] || null, receipts });
+  // ใบกำกับที่เป็นงวดของใบเสนอราคาที่ตั้งยอดสั่งตาม PO ไว้: คำนวณยอดคงค้างส่งถึงงวดนี้ (โชว์บนใบส่งสินค้า)
+  let po = null;
+  if (sale.doc_type === 'invoice' && sale.ref_id) {
+    const [o] = await query('SELECT SUM(order_qty) AS ordered FROM sale_items WHERE sale_id=$1', [sale.ref_id]);
+    if (o && o.ordered != null) {
+      const [sh] = await query(
+        `SELECT SUM(si.qty) AS shipped FROM sale_items si JOIN sales i ON i.id = si.sale_id
+          WHERE i.ref_id=$1 AND i.status='active' AND i.id <= $2`, [sale.ref_id, id]);
+      const [u] = await query(
+        `SELECT CASE WHEN COUNT(DISTINCT COALESCE(unit, '')) = 1 THEN MIN(unit) END AS unit FROM sale_items WHERE sale_id=$1`, [sale.ref_id]);
+      const ordered = Number(o.ordered), shipped = Number(sh?.shipped || 0);
+      po = { ordered, shipped, remaining: ordered - shipped, unit: u?.unit || '' };
+    }
+  }
+  return json({ ...sale, certs, lines, orders, po, cust_phone: cust?.phone || null, cust_email: cust?.email || null, cust_contact: cust?.contact || null, cust_code: cust?.code || null, ref, invoices, converted: invoices[0] || null, receipts });
 });
 
 // แก้ไขใบเสนอราคา (เลขที่เดิม) — ราคาไม้ไม่คงที่ แก้ราคาได้จนกว่าจะออกใบกำกับ
