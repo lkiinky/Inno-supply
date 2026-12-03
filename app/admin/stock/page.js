@@ -101,6 +101,8 @@ function ItemForm({ initial, onDone, onClose }) {
 
   async function submit(e) {
     e.preventDefault();
+    if (!String(f.category || '').trim()) return setMsg({ kind: 'err', text: 'กรุณาเลือก/ใส่หมวดสินค้า' });
+    if (!(Number(f.price) > 0)) return setMsg({ kind: 'err', text: 'กรุณาใส่ราคาขาย/หน่วย (มากกว่า 0)' });
     setBusy(true); setMsg(null);
     try {
       const body = { ...f, price: f.price || 0, min_qty: f.min_qty || 0, qty: f.qty || 0 };
@@ -140,9 +142,9 @@ function ItemForm({ initial, onDone, onClose }) {
         <Field label="ชื่อสินค้า *" wide><input required value={f.name} onChange={set('name')} placeholder="เช่น พาเลทไม้ 4 ทาง 100 × 120 ซม." /></Field>
         <Field label="รหัสสินค้า (SKU)"><input value={f.sku || ''} onChange={set('sku')} placeholder="เช่น PL-4W-1012" /></Field>
         <Field label="ชื่ออังกฤษบนใบ Cer" wide hint="ใช้บนใบรับรอง ISPM-15 (ส่งออก) · เว้นว่างได้ ระบบแปลงชนิดให้อัตโนมัติ เช่น WOODEN PALLET"><input value={f.name_en || ''} onChange={set('name_en')} placeholder="เช่น WOODEN PALLET / WOODEN CRATE" /></Field>
-        <Field label="หมวด"><input value={f.category || ''} onChange={set('category')} list="catList" placeholder="เช่น พาเลทไม้" /></Field>
+        <Field label="หมวด *"><input required value={f.category || ''} onChange={set('category')} list="catList" placeholder="เช่น พาเลทไม้" /></Field>
         <Field label="สเปก / รายละเอียด" wide><input value={f.spec || ''} onChange={set('spec')} placeholder="เช่น ไม้ยางพารา อบ ISPM-15" /></Field>
-        <Field label="ราคาขาย / หน่วย (ก่อน VAT)" hint="ราคาตั้งต้น แก้ได้ทุกครั้งตอนออกใบเสนอราคา"><input inputMode="decimal" value={f.price} onChange={set('price')} placeholder="0.00" /></Field>
+        <Field label="ราคาขาย / หน่วย (ก่อน VAT) *" hint="ราคาตั้งต้น แก้ได้ทุกครั้งตอนออกใบเสนอราคา"><input required inputMode="decimal" value={f.price} onChange={set('price')} placeholder="0.00" /></Field>
         <Field label="หน่วยนับ"><input value={f.unit} onChange={set('unit')} list="unitList" /></Field>
         <label className="chk wide track-toggle">
           <input type="checkbox" checked={!!f.track_stock} onChange={set('track_stock')} />

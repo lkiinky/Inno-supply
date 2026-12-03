@@ -18,6 +18,10 @@ export const POST = adminRoute(async (req, ctx, user) => {
   const b = await readBody(req);
   const name = str(b.name, 200);
   if (!name) throw new HttpError(400, 'กรุณาใส่ชื่อสินค้า');
+  const category = str(b.category, 50);
+  if (!category) throw new HttpError(400, 'กรุณาเลือกหมวดสินค้า');
+  const priceSt = money(b.price ?? 0, 'ราคาขาย');
+  if (priceSt <= 0) throw new HttpError(400, 'กรุณาใส่ราคาขาย/หน่วย (มากกว่า 0)');
   const track = b.track_stock === true;
   const qty = track ? int(b.qty ?? 0, { min: 0, max: 1e7, name: 'จำนวนตั้งต้น' }) : 0;
   const item = await tx(async (q) => {
