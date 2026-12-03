@@ -324,9 +324,9 @@ a.kpi:hover{border-color:var(--green2)}
 .pick-list li button:hover{background:var(--mint)}
 .pick-list .r{text-align:right}
 .with-cert{margin:12px 0 0;padding:10px 12px;background:#f6f9f4;border:1px solid var(--line);border-radius:10px}
-.cert-sign{padding-top:4mm}
-.cert-sig{display:block;height:20mm;max-width:58mm;object-fit:contain;margin:0 auto -4mm}
-.cert-sig-space{height:16mm}
+.cert-sign{padding-top:6mm}
+.cert-sig{display:block;height:14mm;max-width:46mm;width:auto;object-fit:contain;justify-self:center;margin:0 auto -2mm}
+.cert-sig-space{height:14mm}
 .sig-upload{cursor:pointer;margin:0;justify-content:center}
 .sig-preview{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:110px;border:1px dashed var(--line);border-radius:12px;padding:12px;background:repeating-conic-gradient(#f4f6f2 0 25%,#fff 0 50%) 0 0/16px 16px}
 .sig-preview img{max-height:90px;max-width:100%}
