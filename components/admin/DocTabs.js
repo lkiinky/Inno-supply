@@ -1,12 +1,12 @@
 'use client';
 // แท็บเอกสารขาย เรียงตามลำดับงานจริง:
-// ใบเสนอราคา → ใบสั่งซื้อ (PO) → ใบกำกับภาษี → ใบ Cer → ใบเสร็จ (ท้ายสุด เพราะส่งมอบ→รับเงิน อาจนานเพราะเครดิต)
+// ใบเสนอราคา → ใบกำกับภาษี → ใบ Cer → ใบเสร็จ (ท้ายสุด เพราะส่งมอบ→รับเงิน อาจนานเพราะเครดิต)
+// PO ยุบเข้าหน้าใบเสนอราคาแล้ว (ปุ่ม "เปิด PO / ค้างส่ง") เพราะเป็นข้อมูลชุดเดียวกัน
 import Link from 'next/link';
 import Icon from './Icon';
 
 export const DOC_TABS = [
   { key: 'quote', label: 'ใบเสนอราคา', icon: 'doc', href: '/admin/sales' },
-  { key: 'po', label: 'ใบสั่งซื้อ (PO)', icon: 'clipboard', href: '/admin/po' },
   { key: 'invoice', label: 'ใบกำกับภาษี', icon: 'doc', href: '/admin/sales?type=invoice' },
   { key: 'cert', label: 'ใบ Cer', icon: 'cert', href: '/admin/certs' },
   { key: 'receipt', label: 'ใบเสร็จ', icon: 'receipt', href: '/admin/receipts' },

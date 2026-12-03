@@ -56,6 +56,7 @@ a.kpi:hover{border-color:var(--green2)}
 .seg{display:inline-flex;background:#eef2ec;border-radius:11px;padding:3px;gap:2px}
 .seg button{font:inherit;font-size:.9rem;border:0;background:none;padding:7px 12px;border-radius:9px;cursor:pointer;color:var(--muted);font-weight:600}
 .seg button[aria-selected="true"]{background:#fff;color:var(--green);box-shadow:0 1px 3px #0001}
+.view-seg{display:flex;width:max-content;max-width:100%;margin:0 0 12px}
 
 /* tables */
 .tbl-wrap{overflow-x:auto}
@@ -316,8 +317,8 @@ a.kpi:hover{border-color:var(--green2)}
   .adm-head-actions .seg,.adm-head-actions .danger-o,.adm-head-actions>:only-child{grid-column:1/-1}
 }
 @media print{.doc-wrap{transform:none!important;width:auto!important;margin:0!important;padding:0!important}}
-/* แท็บเอกสารขาย 5 ขั้น */
-.doc-tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;background:#eef2ec;border-radius:14px;padding:5px;margin:0 0 18px}
+/* แท็บเอกสารขาย 4 ขั้น (PO ยุบเข้าหน้าใบเสนอราคาแล้ว) */
+.doc-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;background:#eef2ec;border-radius:14px;padding:5px;margin:0 0 18px}
 .doc-tabs a,.doc-tabs button{font:inherit;display:flex;align-items:center;justify-content:center;gap:7px;padding:10px 8px;border:0;border-radius:10px;background:none;color:var(--muted);font-weight:700;cursor:pointer;text-align:center;line-height:1.25}
 .doc-tabs a:hover,.doc-tabs button:hover{color:var(--green)}
 .doc-tabs .on{background:#fff;color:var(--green);box-shadow:0 1px 3px #0001}
