@@ -130,7 +130,7 @@ export default function CustomersPage() {
           <div className="card flush">
             <div className="tbl-wrap">
               <table className="tbl">
-                <thead><tr><th>ลูกค้า</th><th className="hide-sm">ติดต่อ</th><th className="r hide-sm">ยอดซื้อรวม</th><th className="r">ล่าสุด</th></tr></thead>
+                <thead><tr><th>ลูกค้า</th><th className="hide-sm">ติดต่อ</th><th className="hide-sm">เซลล์ที่ดูแล</th><th className="r">ล่าสุด</th></tr></thead>
                 <tbody>
                   {rows.map((c) => (
                     <tr key={c.id} className="click" onClick={() => setEditing(c.id)}>
@@ -138,8 +138,8 @@ export default function CustomersPage() {
                         <button type="button" className="linklike" onClick={(e) => { e.stopPropagation(); setEditing(c.id); }}><b>{c.name}</b></button>
                         <small className="sub-note">{c.tax_id ? 'Tax ID ' + fmtTaxId(c.tax_id) + (c.branch ? ' · ' + c.branch : '') : 'ไม่มีเลขภาษี'}</small>
                       </td>
-                      <td className="hide-sm">{c.contact || c.phone}{(c.contact ? c.phone : c.email) && <small className="sub-note">{c.contact ? c.phone : c.email}</small>}</td>
-                      <td className="r hide-sm">฿{baht(c.bought)}<small className="sub-note">{c.docs} เอกสาร{c.payment_term ? ' · เครดิต ' + c.payment_term : ''}{c.salesperson ? ' · ' + c.salesperson : ''}</small></td>
+                      <td className="hide-sm">{c.phone || c.contact ? <>{c.phone || ''}{c.phone && c.contact && <small className="sub-note">{c.contact}</small>}{!c.phone && c.contact && c.contact}</> : <span className="muted">–</span>}</td>
+                      <td className="hide-sm">{c.salesperson || <span className="muted">–</span>}</td>
                       <td className="r">{c.last_date ? slashDate(c.last_date) : '–'}</td>
                     </tr>
                   ))}
