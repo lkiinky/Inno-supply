@@ -12,16 +12,10 @@ export const POST = adminRoute(async (req, ctx, user) => {
   if (b.confirm !== CONFIRM_TEXT) throw new HttpError(400, `พิมพ์ “${CONFIRM_TEXT}” เพื่อยืนยัน`);
   const counts = await tx(async (q) => {
     const [{ n: docs }] = await q('SELECT COUNT(*)::int AS n FROM sales');
-    await q('DELETE FROM leads');
-    await q('DELETE FROM stock_moves');
-    await q('DELETE FROM certificates');
-    await q('DELETE FROM receipt_items');
-    await q('DELETE FROM receipts');
-    await q('DELETE FROM sale_items');
-    await q('DELETE FROM sales');
-    await q('DELETE FROM doc_seq');
-    // ประวัติการใช้งานช่วงทดสอบ/พัฒนา (เริ่มนับใหม่ตั้งแต่บรรทัด "ล้างข้อมูลทดสอบ")
-    await q('DELETE FROM audit_log');
+    // ล้างตารางเอกสารทั้งหมด + รีเซ็ตเลข id ภายในกลับไปเริ่มที่ 1 (RESTART IDENTITY)
+    // ทุกตารางที่อ้างอิง sales/receipts อยู่ในรายการนี้ครบ จึงไม่ต้องใช้ CASCADE
+    // เก็บไว้: ลูกค้า สินค้า ผู้ใช้ · ประวัติ (audit_log) เริ่มนับใหม่ตั้งแต่บรรทัด "ล้างข้อมูลทดสอบ"
+    await q('TRUNCATE leads, stock_moves, certificates, receipt_items, receipts, sale_items, sales, doc_seq, audit_log RESTART IDENTITY');
     if (b.zeroStock) await q('UPDATE items SET qty = 0');
     return { docs };
   });
