@@ -18,7 +18,7 @@ const NAV = [
   { href: '/admin/logs', label: 'ประวัติ', icon: 'history', sys: true, admin: true },
   { href: '/admin/settings', label: 'ตั้งค่า', icon: 'settings', sys: true, admin: true },
 ];
-export const ROLE_LABEL = { admin: 'ผู้ดูแล', staff: 'พนักงาน' };
+export const ROLE_LABEL = { super: 'Super Admin', admin: 'ผู้ดูแล', staff: 'พนักงาน' };
 
 const AdminCtx = createContext(null);
 export const useAdmin = () => useContext(AdminCtx);
@@ -216,7 +216,8 @@ export default function AdminShell({ children }) {
     return () => { mo.disconnect(); window.removeEventListener('resize', later); clearTimeout(t); };
   }, [user]);
 
-  const isAdmin = user?.role === 'admin';
+  const isSuper = user?.role === 'super';
+  const isAdmin = user?.role === 'admin' || isSuper; // super ทำได้ทุกอย่างที่ admin ทำได้
   const nav = NAV.filter((n) => !n.admin || isAdmin);
   const isActive = (href) => {
     if (href === '/admin') return pathname === '/admin';
@@ -233,7 +234,7 @@ export default function AdminShell({ children }) {
             <a href="/" target="_blank">ดูเว็บ ↗</a>
             {user && (
               <Link href="/admin/account" className={'adm-me' + (pathname === '/admin/account' ? ' on' : '')} title={user.email + ' · บัญชีของฉัน'} aria-current={pathname === '/admin/account' ? 'page' : undefined}>
-                <Icon name="user" /> {user.name}{isAdmin && <small> ({ROLE_LABEL.admin})</small>}
+                <Icon name="user" /> {user.name}{ROLE_LABEL[user.role] && <small> ({ROLE_LABEL[user.role]})</small>}
               </Link>
             )}
             {user && <button type="button" onClick={logout}>ออกจากระบบ</button>}
@@ -261,7 +262,7 @@ export default function AdminShell({ children }) {
       ) : !user ? (
         setup ? <Setup onOk={(u) => { setSetup(false); setUser(u); }} /> : <Login onOk={setUser} />
       ) : (
-        <AdminCtx.Provider value={{ api, user, setUser, isAdmin, logout }}>
+        <AdminCtx.Provider value={{ api, user, setUser, isAdmin, isSuper, logout }}>
           <main className="wrap adm">{children}</main>
         </AdminCtx.Provider>
       )}

@@ -21,4 +21,4 @@ export const POST = adminRoute(async (req, ctx, user) => {
   });
   await logAction(user, 'reset', { summary: `ล้างข้อมูลทดสอบ: เอกสาร ${counts.docs} ใบ (เก็บลูกค้าไว้)${b.zeroStock ? ' + ตั้งสต็อกเป็น 0' : ''}` });
   return json({ ok: true, ...counts, zeroStock: !!b.zeroStock });
-}, { role: 'admin' });
+}, { role: 'super' }); // ล้างข้อมูล = ทำลายถาวร → เฉพาะ Super Admin

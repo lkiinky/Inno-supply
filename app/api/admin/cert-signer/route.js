@@ -7,9 +7,10 @@ export const dynamic = 'force-dynamic';
 // ลายเซ็น + ชื่อผู้ลงนามใบ Cer (คนเดียวทั้งบริษัท)
 // ไม่ส่งรูปลายเซ็นกลับไปที่หน้าตั้งค่า — บอกแค่ว่ามีแล้วหรือยัง (รูปใช้เฉพาะตอนออกใบ Cer)
 const view = async () => { const s = await getCertSigner(); return { name: s.name, hasSignature: !!s.signature }; };
-export const GET = adminRoute(async () => json(await view()), { role: 'admin' });
+// จัดการลายเซ็น = เฉพาะ Super Admin (การออกใบ Cer ของ admin ยังดึงลายเซ็นมาใช้ได้ผ่าน certs/prefill)
+export const GET = adminRoute(async () => json(await view()), { role: 'super' });
 
-// ตั้งค่า { name, signature: data:image/png;base64,... | null = ลบ }  — เฉพาะผู้ดูแล
+// ตั้งค่า { name, signature: data:image/png;base64,... | null = ลบ }  — เฉพาะ Super Admin
 export const PUT = adminRoute(async (req, ctx, user) => {
   const b = await readBody(req);
   const name = str(b.name, 80);
@@ -23,4 +24,4 @@ export const PUT = adminRoute(async (req, ctx, user) => {
     summary: `ตั้งผู้ลงนามใบ Cer: ${name || '(ไม่มีชื่อ)'}${signature === undefined ? '' : signature ? ' · อัปโหลดลายเซ็นใหม่' : ' · ลบลายเซ็น'}`,
   });
   return json(await view());
-}, { role: 'admin' });
+}, { role: 'super' });

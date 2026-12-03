@@ -44,10 +44,14 @@ function UserForm({ u, me, onClose, onDone }) {
           <input type="email" required disabled={editing} value={f.email} onChange={(e) => set('email', e.target.value)} autoComplete="off" />
         </Field>
         <Field label="เบอร์ฝ่ายขาย" hint="ขึ้นบนหัวเอกสารที่คนนี้ออก (เจ้าตัวแก้เองได้ที่บัญชีของฉัน)"><input type="tel" value={f.phone} onChange={(e) => set('phone', e.target.value)} placeholder="08x-xxx-xxxx" /></Field>
-        <Field label="สิทธิ์" hint={self ? 'ลดสิทธิ์ตัวเองไม่ได้' : 'ผู้ดูแล: จัดการผู้ใช้ ดูประวัติ สำรอง/ล้างข้อมูลได้'}>
-          <select value={f.role} disabled={self} onChange={(e) => set('role', e.target.value)}>
-            {Object.entries(ROLE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-          </select>
+        <Field label="สิทธิ์" hint={self ? 'ลดสิทธิ์ตัวเองไม่ได้' : 'ผู้ดูแล: จัดการผู้ใช้/เอกสาร ดูประวัติ สำรองข้อมูล · (ล้างข้อมูล/ตั้งลายเซ็น = Super Admin เท่านั้น)'}>
+          {f.role === 'super' ? (
+            <select value="super" disabled><option value="super">Super Admin</option></select>
+          ) : (
+            <select value={f.role} disabled={self} onChange={(e) => set('role', e.target.value)}>
+              {Object.entries(ROLE_LABEL).filter(([k]) => k !== 'super').map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            </select>
+          )}
         </Field>
         {editing && (
           <Field label="สถานะ" hint={self ? 'ปิดบัญชีตัวเองไม่ได้' : 'ปิดบัญชี = ออกจากระบบทุกเครื่องทันที เอกสารที่เคยออกยังอยู่'}>

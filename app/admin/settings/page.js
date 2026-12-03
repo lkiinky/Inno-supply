@@ -69,16 +69,17 @@ function ResetTestData() {
   );
 }
 
-// ตั้งค่าระบบ (เฉพาะผู้ดูแล) — พนักงานขายบนเอกสาร = ผู้ออก ใช้ชื่อ/เบอร์จาก “บัญชีของฉัน”
+// ตั้งค่าระบบ — ลายเซ็น/ล้างข้อมูล = Super Admin เท่านั้น · สำรองข้อมูล = ผู้ดูแลทั่วไปทำได้
 export default function SettingsPage() {
-  const { isAdmin } = useAdmin();
+  const { isAdmin, isSuper } = useAdmin();
   if (!isAdmin) return <div className="msg err" role="alert">เฉพาะผู้ดูแลระบบ</div>;
   return (
     <>
-      <PageHead title="ตั้งค่า" sub="ลายเซ็นใบ Cer · สำรองข้อมูล · ล้างข้อมูลทดสอบ" />
-      <CertSignerCard />
+      <PageHead title="ตั้งค่า" sub={isSuper ? 'ลายเซ็นใบ Cer · สำรองข้อมูล · ล้างข้อมูลทดสอบ' : 'สำรองข้อมูล'} />
+      {isSuper && <CertSignerCard />}
       <Backup />
-      <ResetTestData />
+      {isSuper && <ResetTestData />}
+      {!isSuper && <p className="muted" style={{ marginTop: 14 }}>ลายเซ็นใบ Cer และล้างข้อมูลทดสอบ จัดการได้เฉพาะ Super Admin เท่านั้น</p>}
     </>
   );
 }
