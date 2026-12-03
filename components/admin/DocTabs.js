@@ -1,13 +1,15 @@
 'use client';
-// แท็บเอกสารขาย เรียงตามลำดับงาน: ใบเสนอราคา → ใบกำกับภาษี → ใบเสร็จ → ใบ Cer
+// แท็บเอกสารขาย เรียงตามลำดับงานจริง:
+// ใบเสนอราคา → ใบสั่งซื้อ (PO) → ใบกำกับภาษี → ใบ Cer → ใบเสร็จ (ท้ายสุด เพราะส่งมอบ→รับเงิน อาจนานเพราะเครดิต)
 import Link from 'next/link';
 import Icon from './Icon';
 
 export const DOC_TABS = [
   { key: 'quote', label: 'ใบเสนอราคา', icon: 'doc', href: '/admin/sales' },
+  { key: 'po', label: 'ใบสั่งซื้อ (PO)', icon: 'clipboard', href: '/admin/po' },
   { key: 'invoice', label: 'ใบกำกับภาษี', icon: 'doc', href: '/admin/sales?type=invoice' },
-  { key: 'receipt', label: 'ใบเสร็จ', icon: 'receipt', href: '/admin/receipts' },
   { key: 'cert', label: 'ใบ Cer', icon: 'cert', href: '/admin/certs' },
+  { key: 'receipt', label: 'ใบเสร็จ', icon: 'receipt', href: '/admin/receipts' },
 ];
 
 // onPick (ไม่บังคับ) = สลับใบเสนอราคา/ใบกำกับในหน้าเดียวกันโดยไม่โหลดหน้าใหม่

@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { useApi, Loading, PageHead } from '@/components/admin/ui';
+import DocTabs from '@/components/admin/DocTabs';
 import { num } from '@/lib/format';
 import { slashDate } from '@/lib/docs';
 
@@ -28,6 +29,7 @@ export default function PoPage() {
 
   return (
     <>
+      <DocTabs current="po" />
       <PageHead title="ใบสั่งซื้อ (PO)"
         sub="ยอดที่ลูกค้ายืนยันสั่งตาม PO — ตั้งยอด/ไล่นับการส่งแต่ละงวดได้ในใบเสนอราคาต้นทาง">
       </PageHead>

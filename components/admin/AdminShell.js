@@ -8,8 +8,7 @@ const NAV = [
   { href: '/admin', label: 'ภาพรวม', icon: 'dashboard' },
   { href: '/admin/leads', label: 'คำขอราคา', icon: 'inbox' },
   // ใบเสนอราคา / ใบกำกับ / ใบเสร็จ / ใบ Cer อยู่เป็นแท็บในเมนูเดียว
-  { href: '/admin/po', label: 'ใบสั่งซื้อ (PO)', icon: 'clipboard' },
-  { href: '/admin/sales', label: 'เอกสารขาย', icon: 'doc', also: ['/admin/receipts', '/admin/certs'] },
+  { href: '/admin/sales', label: 'เอกสารขาย', icon: 'doc', also: ['/admin/po', '/admin/receipts', '/admin/certs'] },
   { href: '/admin/customers', label: 'ลูกค้า', icon: 'users' },
   { href: '/admin/stock', label: 'สินค้า', icon: 'box' },
   { href: '/admin/report', label: 'รายงาน', icon: 'chart' },
