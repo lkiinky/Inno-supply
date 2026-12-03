@@ -110,9 +110,9 @@ export default function CertDetail() {
                 <h1>{c.cert_no} {c.status === 'void' && <span className="tag void">ยกเลิกแล้ว</span>}</h1>
                 {c.status === 'void' && <p className="muted">เหตุผล: {c.void_reason}</p>}
                 <p className="muted">
-                  {c.sale_id ? <>คู่กับใบกำกับ <Link href={'/admin/sales/' + c.sale_id}>{c.sale_doc_no}</Link> · </> : ''}
+                  {c.sale_id ? <>คู่กับใบกำกับ <Link className="docref" href={'/admin/sales/' + c.sale_id}>{c.sale_doc_no}</Link> · </> : ''}
                   {c.po_no ? <>PO {c.po_no} · </> : ''}
-                  {c.quote_id ? <>ใบเสนอราคา <Link href={'/admin/sales/' + c.quote_id}>{c.quote_doc_no}</Link> · </> : ''}
+                  {c.quote_id ? <>ใบเสนอราคา <Link className="docref" href={'/admin/sales/' + c.quote_id}>{c.quote_doc_no}</Link> · </> : ''}
                   {c.created_by_name ? `ออกโดย ${c.created_by_name} · ${when(c.created_at)}` : ''}
                 </p>
               </div>

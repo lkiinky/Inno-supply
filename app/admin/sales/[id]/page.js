@@ -169,15 +169,15 @@ export default function DocDetail() {
                 {s.status === 'active' && priceValidUntil(s) && (
                   <p className="muted">ยืนราคาถึง {slashDate(priceValidUntil(s))}{priceValidUntil(s) < todayISO() && <span className="tag void">หมดอายุยืนราคาแล้ว</span>}</p>
                 )}
-                {s.ref && <p className="muted">ออกจากใบเสนอราคา <Link href={'/admin/sales/' + s.ref.id}>{s.ref.doc_no}</Link>{s.po?.no ? <> · PO {s.po.no}</> : ''}</p>}
+                {s.ref && <p className="muted">ออกจากใบเสนอราคา <Link className="docref" href={'/admin/sales/' + s.ref.id}>{s.ref.doc_no}</Link>{s.po?.no ? <> · PO {s.po.no}</> : ''}</p>}
                 {!isQuote && s.status === 'active' && (() => {
                   const owe = Number(s.total) - Number(s.paid || 0);
                   const rcs = (s.receipts || []).filter((x) => x.status === 'active');
                   return (
                     <p className="muted">
                       {owe <= 0 ? <span className="tag ok">ชำระครบแล้ว</span> : Number(s.paid) > 0 ? <>ชำระแล้ว ฿{baht(s.paid)} · <b>ค้าง ฿{baht(owe)}</b></> : <b>ค้างชำระ ฿{baht(owe)}</b>}
-                      {rcs.length > 0 && <> · ใบเสร็จ {rcs.map((x, i) => <span key={x.id}>{i > 0 && ', '}<Link href={'/admin/receipts/' + x.id}>{x.doc_no}</Link></span>)}</>}
-                      {(s.certs || []).some((x) => x.status === 'active') && <> · ใบ Cer {s.certs.filter((x) => x.status === 'active').map((x, i) => <span key={x.id}>{i > 0 && ', '}<Link href={'/admin/certs/' + x.id}>{x.cert_no}</Link></span>)}</>}
+                      {rcs.length > 0 && <> · ใบเสร็จ {rcs.map((x, i) => <span key={x.id}>{i > 0 && ', '}<Link className="docref" href={'/admin/receipts/' + x.id}>{x.doc_no}</Link></span>)}</>}
+                      {(s.certs || []).some((x) => x.status === 'active') && <> · ใบ Cer {s.certs.filter((x) => x.status === 'active').map((x, i) => <span key={x.id}>{i > 0 && ', '}<Link className="docref" href={'/admin/certs/' + x.id}>{x.cert_no}</Link></span>)}</>}
                     </p>
                   );
                 })()}
@@ -190,7 +190,7 @@ export default function DocDetail() {
                       <b>ส่งแล้ว {s.invoices.length} งวด{sumQty != null ? ` · รวม ${num(sumQty)} ${units[0]}` : ''}</b>
                       <ol>
                         {s.invoices.map((v) => (
-                          <li key={v.id}><Link href={'/admin/sales/' + v.id}>{v.doc_no}</Link> · {slashDate(v.doc_date)}{v.qty != null ? ` · ${num(v.qty)} ${v.unit || ''}` : ''} · ฿{baht(v.total)}</li>
+                          <li key={v.id}><Link className="docref" href={'/admin/sales/' + v.id}>{v.doc_no}</Link> · {slashDate(v.doc_date)}{v.qty != null ? ` · ${num(v.qty)} ${v.unit || ''}` : ''} · ฿{baht(v.total)}</li>
                         ))}
                       </ol>
                     </div>
