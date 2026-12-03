@@ -23,7 +23,7 @@ export default function CertForm({ f, setF, onSubmit, busy, msg, editing, extra 
           <Field label="ที่อยู่ Shipper (ภาษาอังกฤษ)" wide hint="บรรทัดละ 1 แถวเหมือนบนกระดาษ">
             <textarea rows={2} value={f.shipper_address || ''} onChange={set('shipper_address')} placeholder={'เช่น 99 Moo 1, Tambon Sample,\nAmphoe Muang, Province 10000'} />
           </Field>
-          <Field label="Number and Description *" wide hint="บรรทัดละรายการ เช่น PALLET SIZE 80x120 cm. = 200 Pcs.">
+          <Field label="Number and Description *" wide hint={editing ? 'บรรทัดละรายการ เช่น PALLET SIZE 80x120 cm. = 200 Pcs.' : '1 ชนิด = 1 ใบ Cer · แต่ละบรรทัดจะแยกออกเป็นคนละใบ (เลขรันต่อกัน) เอาบรรทัดออกได้ถ้าไม่ต้องการ'}>
             <textarea rows={2} required value={f.description || ''} onChange={set('description')} />
           </Field>
           <Field label="IPPC Standard Process (วันอบ)" hint="ตั้งต้นก่อนวันที่ใบ Cer 2 วัน"><input type="date" value={f.process_date || ''} onChange={set('process_date')} /></Field>

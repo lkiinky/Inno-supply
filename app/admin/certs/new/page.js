@@ -68,7 +68,9 @@ export default function NewCert() {
     setBusy(true); setMsg(null);
     try {
       const c = await api('/api/admin/certs', { method: 'POST', body: { ...f, sale_id: saleId } });
-      router.push('/admin/certs/' + c.id + '?new=1');
+      // แยกหลายใบ (1 ชนิด = 1 ใบ): กลับไปหน้าใบกำกับที่โชว์ใบ Cer ทุกใบ · ใบเดียว: เปิดใบนั้นเลย
+      if (c.count > 1) router.push('/admin/sales/' + saleId + '?certs=' + c.count);
+      else router.push('/admin/certs/' + c.id + '?new=1');
     } catch (err) {
       setMsg({ kind: 'err', text: err.message });
       setBusy(false);

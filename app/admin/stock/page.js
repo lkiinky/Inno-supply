@@ -300,7 +300,7 @@ export default function StockPage() {
                     const state = it.qty <= 0 ? 'bad' : it.qty <= it.min_qty ? 'low' : 'ok';
                     return (
                       <tr key={it.id} className={it.active ? '' : 'muted-row'}>
-                        <td><b>{it.name}</b>{(it.sku || it.spec) && <small className="sub-note">{[it.sku, it.spec].filter(Boolean).join(' · ')}</small>}</td>
+                        <td><b>{it.name}</b><small className="sub-note">{it.sku ? <span className="sku">{it.sku}</span> : <button type="button" className="code-add" onClick={() => setModal({ type: 'edit', item: it })}>+ ใส่รหัส</button>}{it.spec && <> · {it.spec}</>}</small></td>
                         <td className="hide-sm">{it.category}</td>
                         <td className="r">฿{baht(it.price)}<small className="sub-note">ปรับ {slashDate(isoTh(it.price_updated_at))}</small></td>
                         <td className="r hide-sm">

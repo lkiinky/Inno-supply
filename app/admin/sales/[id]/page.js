@@ -69,9 +69,10 @@ export default function DocDetail() {
   const [sending, setSending] = useState(false);
   const [isNew, setIsNew] = useState(false);
   const [edited, setEdited] = useState(false);
+  const [newCerts, setNewCerts] = useState(0);
   const [msg, setMsg] = useState(null);
   const [busy, setBusy] = useState(false);
-  useEffect(() => { const sp = new URLSearchParams(window.location.search); setIsNew(sp.get('new') === '1'); setEdited(sp.get('edited') === '1'); }, [id]);
+  useEffect(() => { const sp = new URLSearchParams(window.location.search); setIsNew(sp.get('new') === '1'); setEdited(sp.get('edited') === '1'); setNewCerts(Number(sp.get('certs')) || 0); }, [id]);
 
   const isQuote = s?.doc_type === 'quote';
   return (
@@ -81,6 +82,7 @@ export default function DocDetail() {
           <div className="no-print">
             {isNew && <div className="msg ok">✓ ออก{docTitle(s).label} {s.doc_no} เรียบร้อย{isQuote ? '' : ' และตัดสต็อกแล้ว'}</div>}
             {edited && <div className="msg ok">✓ บันทึกการแก้ไข {s.doc_no} แล้ว</div>}
+            {newCerts > 0 && <div className="msg ok">✓ ออกใบ Cer {newCerts} ใบ (ชนิดละ 1 ใบ) — ดู/แก้ไขแต่ละใบได้จากปุ่มด้านล่าง</div>}
             <Msg msg={msg} />
             <div className="adm-head">
               <div>

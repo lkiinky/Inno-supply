@@ -68,6 +68,9 @@ a.kpi:hover{border-color:var(--green2)}
 .tbl .pos{color:var(--green2);font-weight:700}.tbl .neg{color:#b42318;font-weight:700}
 .tbl a{color:var(--green)}
 .sub-note{display:block;color:var(--muted);font-size:.8rem}
+.sub-note .sku{font-weight:600;color:#555}
+.code-add{font:inherit;font-size:.8rem;color:#c67a12;background:#fff4e2;border:1px solid #f0d3a0;border-radius:6px;padding:0 6px;cursor:pointer;line-height:1.5}
+.code-add:hover,.code-add:focus-visible{background:#fde8c8}
 .muted-row{opacity:.55}
 .qty{display:inline-block;min-width:44px;text-align:center;font-weight:700;padding:3px 10px;border-radius:999px;font-variant-numeric:tabular-nums}
 .qty.ok{background:var(--mint);color:var(--green)}
