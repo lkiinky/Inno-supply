@@ -141,7 +141,7 @@ function Page({ s, copy, rows, page, total }) {
                 <th>กำหนดส่งสินค้า<br />Delivery Date</th>
                 <th>เงื่อนไขการชำระเงิน<br />Credit Term</th>
                 <th>วันครบกำหนด<br />Due Date</th>
-                <th>PO ลูกค้า<br />Customer PO</th>
+                <th>เลขที่<br />Document No</th>
                 <th>รหัสลูกค้า<br />Customer Code</th>
               </tr>
             </thead>
