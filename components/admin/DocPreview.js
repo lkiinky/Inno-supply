@@ -8,7 +8,8 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 const A4_PX = 800; // 210mm + ขอบ
-const NARROW = '(max-width: 820px)';
+// A4 (210mm ≈ 794px) + ระยะขอบ .wrap (ซ้าย-ขวารวม 40px) = 834px — จอแคบกว่านี้เอกสารล้นคอลัมน์ จึงสลับไปโหมดภาพ (จัดกลางเสมอ)
+const NARROW = '(max-width: 833px)';
 let fontCSS = null; // Promise ของ CSS ฟอนต์ที่ฝังในภาพ (ทำครั้งเดียวต่อการเปิดหน้าเว็บ)
 
 function Framed({ id, children }) {
