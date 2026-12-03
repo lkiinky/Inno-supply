@@ -7,6 +7,7 @@ import { useApi, Loading, Modal, Field, Msg } from '@/components/admin/ui';
 import CertSheet from '@/components/admin/CertSheet';
 import CertForm from '@/components/admin/CertForm';
 import DocPreview, { printDoc } from '@/components/admin/DocPreview';
+import DocNav from '@/components/admin/DocNav';
 import Icon from '@/components/admin/Icon';
 import { docToPdf, downloadBlob, shareFile } from '@/components/admin/pdf';
 import { when } from '@/lib/format';
@@ -105,7 +106,7 @@ export default function CertDetail() {
             {!edit && c.status === 'active' && !c.signature && <div className="msg">ใบนี้ออกก่อนตั้งลายเซ็น — กด <b>แก้ไข</b> แล้ว <b>บันทึก</b> ระบบจะใส่ลายเซ็นและชื่อผู้ลงนามให้ (เลขที่เดิม ไม่ต้องออกใบใหม่)</div>}
             <div className="adm-head">
               <div>
-                <Link className="text-link" href="/admin/certs">← ใบ Cer ทั้งหมด</Link>
+                <div className="back-nav"><Link className="text-link" href="/admin/certs">← ใบ Cer ทั้งหมด</Link><DocNav nav={c.nav} base="/admin/certs/" /></div>
                 <h1>{c.cert_no} {c.status === 'void' && <span className="tag void">ยกเลิกแล้ว</span>}</h1>
                 {c.status === 'void' && <p className="muted">เหตุผล: {c.void_reason}</p>}
                 <p className="muted">

@@ -12,7 +12,12 @@ export const GET = adminRoute(async (req, ctx) => {
   const items = await query(
     `SELECT ri.id, ri.sale_id, ri.amount, s.doc_no, s.doc_date, s.total, s.vat_rate
        FROM receipt_items ri JOIN sales s ON s.id = ri.sale_id WHERE ri.receipt_id=$1 ORDER BY s.doc_date, s.id`, [id]);
-  return json({ ...r, items });
+  const [nav] = await query(
+    `SELECT
+       (SELECT id FROM receipts WHERE (doc_date, id) < ($2, $1) ORDER BY doc_date DESC, id DESC LIMIT 1) AS older,
+       (SELECT id FROM receipts WHERE (doc_date, id) > ($2, $1) ORDER BY doc_date ASC, id ASC LIMIT 1) AS newer`,
+    [id, r.doc_date]);
+  return json({ ...r, items, nav });
 });
 
 // ยกเลิกใบเสร็จ { action:'void', reason } — เลขที่ยังอยู่ ยอดค้างของใบกำกับกลับมา

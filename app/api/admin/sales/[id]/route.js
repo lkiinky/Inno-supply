@@ -57,7 +57,13 @@ export const GET = adminRoute(async (req, ctx) => {
       po = { ordered, shipped, remaining: ordered - shipped, unit: u?.unit || '' };
     }
   }
-  return json({ ...sale, certs, lines, orders, po, cust_phone: cust?.phone || null, cust_email: cust?.email || null, cust_contact: cust?.contact || null, cust_code: cust?.code || null, ref, invoices, converted: invoices[0] || null, receipts });
+  // เลื่อนดูใบก่อนหน้า/ถัดไป (ชนิดเดียวกัน เรียงตามวันที่-เลข) · older=เก่ากว่า, newer=ใหม่กว่า
+  const [nav] = await query(
+    `SELECT
+       (SELECT id FROM sales WHERE doc_type=$2 AND (doc_date, id) < ($3, $1) ORDER BY doc_date DESC, id DESC LIMIT 1) AS older,
+       (SELECT id FROM sales WHERE doc_type=$2 AND (doc_date, id) > ($3, $1) ORDER BY doc_date ASC, id ASC LIMIT 1) AS newer`,
+    [id, sale.doc_type, sale.doc_date]);
+  return json({ ...sale, certs, lines, orders, po, nav, cust_phone: cust?.phone || null, cust_email: cust?.email || null, cust_contact: cust?.contact || null, cust_code: cust?.code || null, ref, invoices, converted: invoices[0] || null, receipts });
 });
 
 // แก้ไขใบเสนอราคา (เลขที่เดิม) — ราคาไม้ไม่คงที่ แก้ราคาได้จนกว่าจะออกใบกำกับ

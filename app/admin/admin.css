@@ -363,6 +363,11 @@ a.kpi:hover{border-color:var(--green2)}
 .lots{margin-top:4px}.lots ol{margin:4px 0 0;padding-left:22px}.lots li{margin:1px 0}
 .po-track{font-size:.9rem}.po-track>b{display:block;margin-bottom:2px}.po-rows{list-style:none;margin:2px 0 6px;padding:0}.po-rows li{margin:2px 0}
 .doc .po-remain{margin-top:3px;font-weight:400}.doc .po-remain small{color:#444}
+.back-nav{display:flex;align-items:center;gap:0;flex-wrap:wrap}
+.doc-nav{display:inline-flex;gap:4px;margin-left:10px;vertical-align:middle}
+.doc-nav-btn{border:1px solid #d7ddd7;background:#fff;border-radius:6px;min-width:30px;height:26px;cursor:pointer;color:#2b3b2b;font-size:.8rem;line-height:1;display:inline-flex;align-items:center;justify-content:center}
+.doc-nav-btn:hover:not(:disabled){background:#eef4ee;border-color:#b9c7b9}
+.doc-nav-btn:disabled{opacity:.3;cursor:default}
 /* iPhone Safari: ห้ามขยายตัวหนังสือในเอกสารเอง (text autosizing) ให้หน้าตาเหมือน PDF/พิมพ์ทุกเครื่อง
    max-height ใหญ่ ๆ = ปิด font boosting ของ Chrome บน Android ด้วย */
 .doc,.doc *{-webkit-text-size-adjust:none!important;text-size-adjust:none!important;max-height:1000000px}

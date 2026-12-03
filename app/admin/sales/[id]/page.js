@@ -7,6 +7,7 @@ import { useApi, Loading, Modal, Field, Msg } from '@/components/admin/ui';
 import DocSheet from '@/components/admin/DocSheet';
 import SendDoc from '@/components/admin/SendDoc';
 import DocPreview, { printDoc } from '@/components/admin/DocPreview';
+import DocNav from '@/components/admin/DocNav';
 import Icon from '@/components/admin/Icon';
 import { docTitle, priceValidUntil, slashDate } from '@/lib/docs';
 import { baht, num, when, todayISO } from '@/lib/format';
@@ -155,7 +156,7 @@ export default function DocDetail() {
             <Msg msg={msg} />
             <div className="adm-head">
               <div>
-                <Link className="text-link" href={'/admin/sales' + (isQuote ? '?type=quote' : '')}>← {isQuote ? 'ใบเสนอราคา' : 'ใบกำกับภาษี'}ทั้งหมด</Link>
+                <div className="back-nav"><Link className="text-link" href={'/admin/sales' + (isQuote ? '?type=quote' : '')}>← {isQuote ? 'ใบเสนอราคา' : 'ใบกำกับภาษี'}ทั้งหมด</Link><DocNav nav={s.nav} base="/admin/sales/" /></div>
                 <h1>{s.doc_no} {s.status === 'void' && <span className="tag void">ยกเลิกแล้ว</span>}</h1>
                 {s.created_by_name && <p className="muted">ออกโดย {s.created_by_name}{s.created_at ? ' · ' + when(s.created_at) : ''}</p>}
                 {s.status === 'void' && <p className="muted">เหตุผล: {s.void_reason}</p>}

@@ -6,6 +6,7 @@ import { useAdmin } from '@/components/admin/AdminShell';
 import { useApi, Loading, Modal, Field, Msg } from '@/components/admin/ui';
 import ReceiptSheet from '@/components/admin/ReceiptSheet';
 import DocPreview, { printDoc } from '@/components/admin/DocPreview';
+import DocNav from '@/components/admin/DocNav';
 import Icon from '@/components/admin/Icon';
 import { when } from '@/lib/format';
 
@@ -56,7 +57,7 @@ export default function ReceiptDetail() {
             {isNew && <div className="msg ok">✓ ออกใบเสร็จ {r.doc_no} เรียบร้อย</div>}
             <div className="adm-head">
               <div>
-                <Link className="text-link" href="/admin/receipts">← ใบเสร็จทั้งหมด</Link>
+                <div className="back-nav"><Link className="text-link" href="/admin/receipts">← ใบเสร็จทั้งหมด</Link><DocNav nav={r.nav} base="/admin/receipts/" /></div>
                 <h1>{r.doc_no} {r.status === 'void' && <span className="tag void">ยกเลิกแล้ว</span>}</h1>
                 {r.status === 'void' && <p className="muted">เหตุผล: {r.void_reason}</p>}
                 {r.created_by_name && <p className="muted">ออกโดย {r.created_by_name} · {when(r.created_at)}</p>}

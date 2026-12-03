@@ -13,7 +13,12 @@ export const GET = adminRoute(async (req, ctx) => {
        FROM certificates c LEFT JOIN sales s ON s.id = c.sale_id LEFT JOIN customers cu ON cu.id = c.customer_id
       WHERE c.id=$1`, [id]);
   if (!c) throw new HttpError(404, 'ไม่พบใบ Cer');
-  return json(c);
+  const [nav] = await query(
+    `SELECT
+       (SELECT id FROM certificates WHERE (cert_date, id) < ($2, $1) ORDER BY cert_date DESC, id DESC LIMIT 1) AS older,
+       (SELECT id FROM certificates WHERE (cert_date, id) > ($2, $1) ORDER BY cert_date ASC, id ASC LIMIT 1) AS newer`,
+    [id, c.cert_date]);
+  return json({ ...c, nav });
 });
 
 // แก้ไขใบ Cer (ชื่อ ที่อยู่ รายการ วันที่) — เลขที่เดิม
