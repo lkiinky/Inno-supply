@@ -59,6 +59,75 @@ function VoidForm({ sale, onDone, onClose }) {
   );
 }
 
+// ยอดสั่งตาม PO: ตั้งยอดที่ลูกค้าสั่งต่อสินค้า แล้วระบบไล่นับว่าส่งไปแล้วเท่าไร เหลืออีกเท่าไร (ข้ามงวด)
+function PoTracker({ s, reload }) {
+  const { api } = useAdmin();
+  const orders = s.orders || [];
+  const anySet = orders.some((o) => o.order_qty != null);
+  const [open, setOpen] = useState(false);
+  const [vals, setVals] = useState(() => Object.fromEntries(orders.map((o) => [o.id, o.order_qty == null ? '' : String(o.order_qty)])));
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState(null);
+  if (!orders.length) return null;
+
+  async function save() {
+    setBusy(true); setMsg(null);
+    try {
+      await api('/api/admin/sales/' + s.id, { method: 'POST', body: { action: 'set_order', orders: vals } });
+      setOpen(false); reload();
+    } catch (e) { setMsg({ kind: 'err', text: e.message }); setBusy(false); }
+  }
+
+  if (open) {
+    return (
+      <div className="po-track card" style={{ marginTop: 12, padding: 12 }}>
+        <b>ยอดที่ลูกค้าสั่งตาม PO</b>
+        <p className="muted" style={{ margin: '2px 0 8px', fontSize: '.85rem' }}>ใส่จำนวนที่ลูกค้าสั่งทั้งหมดต่อสินค้า — ระบบจะไล่นับยอดคงเหลือให้ทุกงวด (เว้นว่าง = ไม่นับ)</p>
+        <div className="form-grid">
+          {orders.map((o) => (
+            <Field key={o.id} label={o.name} hint={o.shipped ? `ส่งไปแล้ว ${num(o.shipped)} ${o.unit}` : ''}>
+              <div className="qty-unit">
+                <input inputMode="decimal" value={vals[o.id] ?? ''} placeholder="กี่ตัว?"
+                  onChange={(e) => setVals({ ...vals, [o.id]: e.target.value.replace(/[^0-9.]/g, '') })} />
+                <span className="unit-tag">{o.unit || 'ตัว'}</span>
+              </div>
+            </Field>
+          ))}
+        </div>
+        <Msg msg={msg} />
+        <div className="modal-actions" style={{ marginTop: 10 }}>
+          <button type="button" className="btn outline" onClick={() => setOpen(false)} disabled={busy}>ยกเลิก</button>
+          <button type="button" className="btn" onClick={save} disabled={busy}>{busy ? 'กำลังบันทึก…' : 'บันทึกยอดสั่ง'}</button>
+        </div>
+      </div>
+    );
+  }
+
+  if (!anySet) {
+    return <button type="button" className="btn outline small" style={{ marginTop: 10 }} onClick={() => setOpen(true)}><Icon name="plus" /> ตั้งยอดสั่งตาม PO (ไล่นับยอดคงเหลือ)</button>;
+  }
+
+  return (
+    <div className="po-track" style={{ marginTop: 12 }}>
+      <b>ยอดสั่งตาม PO</b>
+      <ul className="po-rows">
+        {orders.filter((o) => o.order_qty != null).map((o) => {
+          const left = o.order_qty - o.shipped;
+          return (
+            <li key={o.id}>
+              {o.name} — สั่ง <b>{num(o.order_qty)}</b> · ส่งแล้ว {num(o.shipped)} · {' '}
+              {left > 0 ? <span className="tag ok">เหลือ {num(left)} {o.unit}</span>
+                : left === 0 ? <span className="tag ok">ส่งครบแล้ว</span>
+                  : <span className="tag void">เกินยอดสั่ง {num(-left)} {o.unit}</span>}
+            </li>
+          );
+        })}
+      </ul>
+      <button type="button" className="btn outline small" onClick={() => setOpen(true)}><Icon name="edit" /> แก้ยอดสั่ง</button>
+    </div>
+  );
+}
+
 export default function DocDetail() {
   const { id } = useParams();
   const router = useRouter();
@@ -120,6 +189,7 @@ export default function DocDetail() {
                     </div>
                   );
                 })()}
+                {isQuote && s.status === 'active' && <PoTracker s={s} reload={reload} />}
               </div>
               <div className="adm-head-actions doc-actions">
                 {/* ขั้นต่อไปที่ทำบ่อยที่สุดอยู่หน้าสุด (มือถือ = ปุ่มเต็มแถวบนสุด) */}

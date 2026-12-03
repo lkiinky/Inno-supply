@@ -361,6 +361,7 @@ a.kpi:hover{border-color:var(--green2)}
 .inv-sign .sign-label{margin-top:4px}
 .inv-sign .sign-date{text-align:left;font-size:11.5px;margin-top:6px}
 .lots{margin-top:4px}.lots ol{margin:4px 0 0;padding-left:22px}.lots li{margin:1px 0}
+.po-track{font-size:.9rem}.po-track>b{display:block;margin-bottom:2px}.po-rows{list-style:none;margin:2px 0 6px;padding:0}.po-rows li{margin:2px 0}
 /* iPhone Safari: ห้ามขยายตัวหนังสือในเอกสารเอง (text autosizing) ให้หน้าตาเหมือน PDF/พิมพ์ทุกเครื่อง
    max-height ใหญ่ ๆ = ปิด font boosting ของ Chrome บน Android ด้วย */
 .doc,.doc *{-webkit-text-size-adjust:none!important;text-size-adjust:none!important;max-height:1000000px}

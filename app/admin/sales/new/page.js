@@ -75,12 +75,18 @@ export default function NewDoc() {
         setCust({ id: s.customer_id || undefined, name: s.cust_name, tax_id: s.cust_tax_id || '', branch: s.cust_branch || '', address: s.cust_address || '', phone: s.cust_phone || '' });
         setVat(Number(s.vat_rate) > 0);
         setNote(fromId && s.note === QUOTE_NOTE ? '' : s.note || '');
-        setLines(s.lines.map((l) => ({
-          key: Math.random(), item_id: l.item_id ? String(l.item_id) : '', name: l.name, unit: l.unit || '',
-          // ใบเสนอราคาแบบราคาต่อหน่วย: เว้นจำนวนว่างไว้ให้ใส่ยอดที่ลูกค้าสั่ง
-          qty: fromId && s.unit_only ? '' : String(Number(l.qty)),
-          unit_price: String(Number(l.unit_price)), discount_pct: Number(l.discount_pct) ? String(Number(l.discount_pct)) : '',
-        })));
+        // ยอดสั่งตาม PO (ถ้าตั้งไว้) ไว้โชว์ยอดคงเหลือตอนออกใบกำกับงวดถัดไป
+        const ordMap = Object.fromEntries((s.orders || []).map((o) => [o.id, o]));
+        setLines(s.lines.map((l) => {
+          const o = fromId ? ordMap[l.id] : null;
+          return {
+            key: Math.random(), item_id: l.item_id ? String(l.item_id) : '', name: l.name, unit: l.unit || '',
+            // ใบเสนอราคาแบบราคาต่อหน่วย: เว้นจำนวนว่างไว้ให้ใส่ยอดที่ลูกค้าสั่ง
+            qty: fromId && s.unit_only ? '' : String(Number(l.qty)),
+            unit_price: String(Number(l.unit_price)), discount_pct: Number(l.discount_pct) ? String(Number(l.discount_pct)) : '',
+            po: o && o.order_qty != null ? { order: o.order_qty, shipped: o.shipped } : null,
+          };
+        }));
       }).catch((e) => setMsg({ kind: 'err', text: 'โหลดเอกสารไม่สำเร็จ: ' + e.message }));
     }
   }, [api]);
@@ -298,7 +304,7 @@ export default function NewDoc() {
                         : <input value={l.unit} onChange={(e) => setLine(i, { unit: e.target.value })} placeholder="ตัว" list="unitList2" />}
                     </Field>
                   ) : (
-                    <Field label={fromQuote ? 'จำนวนที่สั่ง *' : 'จำนวน *'} hint={over ? `เกินสต็อก (เหลือ ${num(it.qty)})` : ''}>
+                    <Field label={fromQuote ? 'จำนวนที่สั่ง *' : 'จำนวน *'} hint={over ? `เกินสต็อก (เหลือ ${num(it.qty)})` : l.po ? `ตาม PO สั่ง ${num(l.po.order)} · ส่งแล้ว ${num(l.po.shipped)} · เหลือ ${num(l.po.order - l.po.shipped)}` : ''}>
                       <div className={'qty-unit' + (fromQuote && !l.qty ? ' need' : '')}>
                         <input required inputMode="decimal" aria-label="จำนวน" className={over ? 'bad' : ''} value={l.qty} onChange={(e) => setLine(i, { qty: cleanQty(e.target.value) })} placeholder={fromQuote ? 'กี่ตัว?' : ''} autoFocus={!!fromQuote && i === 0 && isDesktop()} />
                         {l.item_id

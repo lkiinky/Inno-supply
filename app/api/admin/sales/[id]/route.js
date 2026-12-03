@@ -29,7 +29,21 @@ export const GET = adminRoute(async (req, ctx) => {
       WHERE ri.sale_id=$1 ORDER BY r.doc_date, r.id`, [id]) : [];
   // ใบ Cer (ISPM 15) ที่ออกคู่กับใบกำกับนี้
   const certs = sale.doc_type === 'invoice' ? await query(`SELECT id, cert_no, status FROM certificates WHERE sale_id=$1 ORDER BY id`, [id]) : [];
-  return json({ ...sale, certs, lines, cust_phone: cust?.phone || null, cust_email: cust?.email || null, cust_contact: cust?.contact || null, cust_code: cust?.code || null, ref, invoices, converted: invoices[0] || null, receipts });
+  // ใบเสนอราคา: นับยอดที่ส่งไปแล้วแต่ละสินค้า (รวมทุกงวด) เทียบกับยอดที่ลูกค้าสั่งตาม PO
+  let orders = null;
+  if (sale.doc_type === 'quote') {
+    const shipped = await query(
+      `SELECT COALESCE('i:' || si.item_id::text, 'n:' || si.name) AS k, SUM(si.qty) AS qty
+         FROM sale_items si JOIN sales s ON s.id = si.sale_id
+        WHERE s.ref_id=$1 AND s.status='active' GROUP BY k`, [id]);
+    const shipMap = Object.fromEntries(shipped.map((r) => [r.k, Number(r.qty)]));
+    orders = lines.map((l) => ({
+      id: l.id, name: l.name, unit: l.unit || '', item_id: l.item_id,
+      order_qty: l.order_qty == null ? null : Number(l.order_qty),
+      shipped: shipMap[l.item_id ? 'i:' + l.item_id : 'n:' + l.name] || 0,
+    }));
+  }
+  return json({ ...sale, certs, lines, orders, cust_phone: cust?.phone || null, cust_email: cust?.email || null, cust_contact: cust?.contact || null, cust_code: cust?.code || null, ref, invoices, converted: invoices[0] || null, receipts });
 });
 
 // แก้ไขใบเสนอราคา (เลขที่เดิม) — ราคาไม้ไม่คงที่ แก้ราคาได้จนกว่าจะออกใบกำกับ
@@ -40,6 +54,26 @@ export const PUT = adminRoute(async (req, ctx, user) => json(await createSale(aw
 export const POST = adminRoute(async (req, ctx, user) => {
   const id = await saleId(ctx);
   const b = await readBody(req);
+
+  // ตั้ง/แก้ยอดที่ลูกค้าสั่งตาม PO ของใบเสนอราคา (ไม่กระทบราคา/บัญชี — แก้ได้แม้ออกใบกำกับไปแล้ว)
+  if (b.action === 'set_order') {
+    const [s] = await query('SELECT doc_no, doc_type FROM sales WHERE id=$1', [id]);
+    if (!s) throw new HttpError(404, 'ไม่พบเอกสาร');
+    if (s.doc_type !== 'quote') throw new HttpError(400, 'ตั้งยอดสั่งตาม PO ได้เฉพาะใบเสนอราคา');
+    const orders = b.orders && typeof b.orders === 'object' ? b.orders : {};
+    const parse = (v) => {
+      if (v === '' || v == null) return null;
+      const n = Number(String(v).replace(/,/g, ''));
+      if (!Number.isFinite(n) || n < 0 || n > 1e7) throw new HttpError(400, 'จำนวนที่สั่งไม่ถูกต้อง');
+      return Math.round(n * 100) / 100;
+    };
+    const updates = Object.entries(orders).map(([lineId, v]) => [int(lineId, { min: 1, name: 'รายการ' }), parse(v)]);
+    await tx(async (q) => {
+      for (const [lineId, oq] of updates) await q('UPDATE sale_items SET order_qty=$2 WHERE id=$1 AND sale_id=$3', [lineId, oq, id]);
+    });
+    await logAction(user, 'quote_order_qty', { entity: 'sale', id, summary: `ตั้งยอดสั่งตาม PO · ${s.doc_no}` });
+    return json({ ok: true });
+  }
 
   if (b.action === 'convert') {
     const [s] = await query('SELECT * FROM sales WHERE id=$1', [id]);
