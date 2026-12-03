@@ -169,7 +169,7 @@ export default function DocDetail() {
                 {s.status === 'active' && priceValidUntil(s) && (
                   <p className="muted">ยืนราคาถึง {slashDate(priceValidUntil(s))}{priceValidUntil(s) < todayISO() && <span className="tag void">หมดอายุยืนราคาแล้ว</span>}</p>
                 )}
-                {s.ref && <p className="muted">ออกจากใบเสนอราคา <Link href={'/admin/sales/' + s.ref.id}>{s.ref.doc_no}</Link></p>}
+                {s.ref && <p className="muted">ออกจากใบเสนอราคา <Link href={'/admin/sales/' + s.ref.id}>{s.ref.doc_no}</Link>{s.po?.no ? <> · PO {s.po.no}</> : ''}</p>}
                 {!isQuote && s.status === 'active' && (() => {
                   const owe = Number(s.total) - Number(s.paid || 0);
                   const rcs = (s.receipts || []).filter((x) => x.status === 'active');

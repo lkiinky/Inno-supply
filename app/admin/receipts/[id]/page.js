@@ -62,7 +62,7 @@ export default function ReceiptDetail() {
                 {r.status === 'void' && <p className="muted">เหตุผล: {r.void_reason}</p>}
                 {r.created_by_name && <p className="muted">ออกโดย {r.created_by_name} · {when(r.created_at)}</p>}
                 <p className="muted">รับชำระ: {r.items.map((it, i) => (
-                  <span key={it.id}>{i > 0 && ', '}<Link href={'/admin/sales/' + it.sale_id}>{it.doc_no}</Link></span>
+                  <span key={it.id}>{i > 0 && ', '}<Link href={'/admin/sales/' + it.sale_id}>{it.doc_no}</Link>{it.po_no ? ` · PO ${it.po_no}` : ''}{it.quote_id ? <> · ใบเสนอราคา <Link href={'/admin/sales/' + it.quote_id}>{it.quote_doc_no}</Link></> : ''}</span>
                 ))}</p>
               </div>
               <div className="adm-head-actions">

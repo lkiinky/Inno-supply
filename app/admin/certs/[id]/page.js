@@ -111,6 +111,8 @@ export default function CertDetail() {
                 {c.status === 'void' && <p className="muted">เหตุผล: {c.void_reason}</p>}
                 <p className="muted">
                   {c.sale_id ? <>คู่กับใบกำกับ <Link href={'/admin/sales/' + c.sale_id}>{c.sale_doc_no}</Link> · </> : ''}
+                  {c.po_no ? <>PO {c.po_no} · </> : ''}
+                  {c.quote_id ? <>ใบเสนอราคา <Link href={'/admin/sales/' + c.quote_id}>{c.quote_doc_no}</Link> · </> : ''}
                   {c.created_by_name ? `ออกโดย ${c.created_by_name} · ${when(c.created_at)}` : ''}
                 </p>
               </div>

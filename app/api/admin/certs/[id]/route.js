@@ -9,8 +9,13 @@ const certId = async (ctx) => int((await ctx.params).id, { min: 1, name: 'เล
 export const GET = adminRoute(async (req, ctx) => {
   const id = await certId(ctx);
   const [c] = await query(
-    `SELECT c.*, s.doc_no AS sale_doc_no, cu.name AS customer_name
-       FROM certificates c LEFT JOIN sales s ON s.id = c.sale_id LEFT JOIN customers cu ON cu.id = c.customer_id
+    `SELECT c.*, s.doc_no AS sale_doc_no,
+            q.id AS quote_id, q.doc_no AS quote_doc_no, q.po_no AS po_no,
+            cu.name AS customer_name
+       FROM certificates c
+       LEFT JOIN sales s ON s.id = c.sale_id
+       LEFT JOIN sales q ON q.id = s.ref_id
+       LEFT JOIN customers cu ON cu.id = c.customer_id
       WHERE c.id=$1`, [id]);
   if (!c) throw new HttpError(404, 'ไม่พบใบ Cer');
   const [nav] = await query(
