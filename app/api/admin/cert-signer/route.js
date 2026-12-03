@@ -5,7 +5,9 @@ import { getCertSigner, setSetting, cleanSignature } from '@/lib/settings';
 export const dynamic = 'force-dynamic';
 
 // ลายเซ็น + ชื่อผู้ลงนามใบ Cer (คนเดียวทั้งบริษัท)
-export const GET = adminRoute(async () => json(await getCertSigner()), { role: 'admin' });
+// ไม่ส่งรูปลายเซ็นกลับไปที่หน้าตั้งค่า — บอกแค่ว่ามีแล้วหรือยัง (รูปใช้เฉพาะตอนออกใบ Cer)
+const view = async () => { const s = await getCertSigner(); return { name: s.name, hasSignature: !!s.signature }; };
+export const GET = adminRoute(async () => json(await view()), { role: 'admin' });
 
 // ตั้งค่า { name, signature: data:image/png;base64,... | null = ลบ }  — เฉพาะผู้ดูแล
 export const PUT = adminRoute(async (req, ctx, user) => {
@@ -20,5 +22,5 @@ export const PUT = adminRoute(async (req, ctx, user) => {
   await logAction(user, 'cert_signer', {
     summary: `ตั้งผู้ลงนามใบ Cer: ${name || '(ไม่มีชื่อ)'}${signature === undefined ? '' : signature ? ' · อัปโหลดลายเซ็นใหม่' : ' · ลบลายเซ็น'}`,
   });
-  return json(await getCertSigner());
+  return json(await view());
 }, { role: 'admin' });

@@ -119,7 +119,7 @@ export default function CertSignerCard() {
     try {
       const s = await api('/api/admin/cert-signer', { method: 'PUT', body: { name, ...(sig !== undefined ? { signature: sig } : {}) } });
       setCur(s); setSig(undefined);
-      setMsg({ kind: 'ok', text: '✓ บันทึกแล้ว — ใบ Cer ที่ออกหลังจากนี้ใช้ลายเซ็นนี้ (ใบเก่าไม่เปลี่ยน)' });
+      setMsg({ kind: 'ok', text: '✓ บันทึกแล้ว — ใบ Cer ที่ออกหลังจากนี้ใช้ลายเซ็นนี้ (ใบเก่าไม่เปลี่ยน) · ลายเซ็นถูกซ่อนจากหน้านี้แล้ว' });
     } catch (err) {
       setMsg({ kind: 'err', text: err.message });
     } finally {
@@ -127,7 +127,8 @@ export default function CertSignerCard() {
     }
   }
 
-  const shown = sig !== undefined ? sig : cur?.signature;
+  // แสดงรูปเฉพาะลายเซ็นที่เพิ่งเลือก (ก่อนบันทึก) — ลายเซ็นที่บันทึกแล้วไม่แสดง
+  const has = sig !== undefined ? !!sig : !!cur?.hasSignature;
   const thai = /[฀-๿]/.test(name);
   return (
     <section className="card">
@@ -148,12 +149,14 @@ export default function CertSignerCard() {
           </label>
         </div>
         <div className="sig-preview wide">
-          {shown ? <img src={shown} alt="ตัวอย่างลายเซ็น" /> : <span className="muted">ยังไม่มีลายเซ็น — ใบ Cer จะเว้นที่ให้เซ็นมือ</span>}
+          {sig ? <img src={sig} alt="ตัวอย่างลายเซ็น" />
+            : has ? <span className="muted">✓ มีลายเซ็นในระบบแล้ว (ซ่อนไว้) — เลือกไฟล์ใหม่ถ้าต้องการเปลี่ยน</span>
+            : <span className="muted">{sig === null ? 'จะลบลายเซ็นเมื่อกดบันทึก' : 'ยังไม่มีลายเซ็น'} — ใบ Cer จะเว้นที่ให้เซ็นมือ</span>}
           <div className="sig-preview-name">({name || '…'})</div>
         </div>
         <Msg msg={msg} />
         <div className="modal-actions wide">
-          {shown && <button type="button" className="btn outline danger-o" onClick={() => { setSig(null); setMsg(null); }} disabled={!!busy}>ลบลายเซ็น</button>}
+          {has && <button type="button" className="btn outline danger-o" onClick={() => { setSig(null); setMsg(null); }} disabled={!!busy}>ลบลายเซ็น</button>}
           <button className="btn" disabled={!!busy || thai}><Icon name="check" /> {busy === 'save' ? 'กำลังบันทึก…' : 'บันทึก'}</button>
         </div>
       </form>
