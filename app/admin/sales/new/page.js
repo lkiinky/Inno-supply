@@ -8,7 +8,7 @@ import { baht, bahtText, num, todayISO } from '@/lib/format';
 import { DOC_TYPES, dueDate, slashDate, fmtTaxId, priceValidUntil } from '@/lib/docs';
 import Icon from '@/components/admin/Icon';
 
-const QUOTE_NOTE = '*บริการส่งขั้นต่ำ 50 ตัวขึ้นไป*';
+const QUOTE_NOTE = '*บริการส่งขั้นต่ำ 200 ตัวขึ้นไป*';
 const newLine = () => ({ key: Math.random(), item_id: '', name: '', qty: '1', unit: '', unit_price: '', discount_pct: '' });
 const toNum = (v) => { const n = Number(String(v).replace(/,/g, '')); return Number.isFinite(n) ? n : 0; };
 // จำนวน: ตัวเลข + ทศนิยมไม่เกิน 2 ตำแหน่ง
