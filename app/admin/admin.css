@@ -123,6 +123,8 @@ a.kpi:hover{border-color:var(--green2)}
 .baht-text{margin:6px 0 0;text-align:right;color:var(--muted);font-size:.9rem}
 
 /* ===== Document (company form, A4) ===== */
+/* หน้ารายละเอียดเอกสาร: บีบหัวเรื่อง+ปุ่ม+เอกสาร ให้กว้างเท่ากระดาษ A4 แล้วจัดกึ่งกลาง — ขอบตรงกันหมด ไม่ดูเบี้ยว */
+.doc-detail{max-width:calc(210mm + 24px);margin-inline:auto}
 .doc-wrap{overflow-x:auto;padding-bottom:8px}
 .doc{--ln:#555;--ln2:#c9cfc6;--hd:#eef3ec;--lb:#f6f8f4;position:relative;box-sizing:border-box;width:210mm;min-height:297mm;background:#fff;color:#1a1a1a;margin:0 auto;padding:12mm 12mm 10mm;border:1px solid var(--line);box-shadow:var(--shadow);font-size:12.5px;line-height:1.45}
 .doc.is-void:after{content:"ยกเลิก";position:absolute;inset:0;display:grid;place-items:center;font-size:120px;font-weight:800;color:#b4231822;transform:rotate(-24deg);pointer-events:none}

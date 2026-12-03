@@ -154,7 +154,7 @@ export default function DocDetail() {
   return (
     <Loading error={error} loading={loading}>
       {s && (
-        <>
+        <div className="doc-detail">
           <div className="no-print">
             {isNew && <div className="msg ok">✓ ออก{docTitle(s).label} {s.doc_no} เรียบร้อย{isQuote ? '' : ' และตัดสต็อกแล้ว'}</div>}
             {edited && <div className="msg ok">✓ บันทึกการแก้ไข {s.doc_no} แล้ว</div>}
@@ -236,7 +236,7 @@ export default function DocDetail() {
           <DocPreview id="doc-pages"><DocSheet s={s} copy={copy} /></DocPreview>
           {sending && <SendDoc s={s} copy={copy} containerId="doc-pages" onClose={() => setSending(false)} />}
           {voiding && <VoidForm sale={s} onClose={() => setVoiding(false)} onDone={() => { setVoiding(false); reload(); }} />}
-        </>
+        </div>
       )}
     </Loading>
   );

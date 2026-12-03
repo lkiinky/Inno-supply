@@ -99,7 +99,7 @@ export default function CertDetail() {
   return (
     <Loading error={error} loading={loading}>
       {c && (
-        <>
+        <div className="doc-detail">
           <div className="no-print">
             {isNew && <div className="msg ok">✓ ออกใบ Cer {c.cert_no} เรียบร้อย</div>}
             {!edit && <Msg msg={msg} />}
@@ -138,7 +138,7 @@ export default function CertDetail() {
             <DocPreview id="cert-page"><CertSheet c={c} /></DocPreview>
           )}
           {voiding && <VoidForm c={c} onClose={() => setVoiding(false)} onDone={() => { setVoiding(false); reload(); }} />}
-        </>
+        </div>
       )}
     </Loading>
   );

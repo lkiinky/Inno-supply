@@ -52,7 +52,7 @@ export default function ReceiptDetail() {
   return (
     <Loading error={error} loading={loading}>
       {r && (
-        <>
+        <div className="doc-detail">
           <div className="no-print">
             {isNew && <div className="msg ok">✓ ออกใบเสร็จ {r.doc_no} เรียบร้อย</div>}
             <div className="adm-head">
@@ -76,7 +76,7 @@ export default function ReceiptDetail() {
           </div>
           <DocPreview id="receipt-page"><ReceiptSheet r={r} copy={copy} /></DocPreview>
           {voiding && <VoidForm r={r} onClose={() => setVoiding(false)} onDone={() => { setVoiding(false); reload(); }} />}
-        </>
+        </div>
       )}
     </Loading>
   );
