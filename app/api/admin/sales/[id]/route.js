@@ -46,15 +46,20 @@ export const GET = adminRoute(async (req, ctx) => {
   // ใบกำกับที่เป็นงวดของใบเสนอราคาที่ตั้งยอดสั่งตาม PO ไว้: คำนวณยอดคงค้างส่งถึงงวดนี้ (โชว์บนใบส่งสินค้า)
   let po = null;
   if (sale.doc_type === 'invoice' && sale.ref_id) {
-    const [o] = await query('SELECT SUM(order_qty) AS ordered FROM sale_items WHERE sale_id=$1', [sale.ref_id]);
-    if (o && o.ordered != null) {
-      const [sh] = await query(
-        `SELECT SUM(si.qty) AS shipped FROM sale_items si JOIN sales i ON i.id = si.sale_id
-          WHERE i.ref_id=$1 AND i.status='active' AND i.id <= $2`, [sale.ref_id, id]);
-      const [u] = await query(
-        `SELECT CASE WHEN COUNT(DISTINCT COALESCE(unit, '')) = 1 THEN MIN(unit) END AS unit FROM sale_items WHERE sale_id=$1`, [sale.ref_id]);
-      const ordered = Number(o.ordered), shipped = Number(sh?.shipped || 0);
-      po = { ordered, shipped, remaining: ordered - shipped, unit: u?.unit || '' };
+    const [o] = await query('SELECT po_no, (SELECT SUM(order_qty) FROM sale_items WHERE sale_id=sales.id) AS ordered FROM sales WHERE id=$1', [sale.ref_id]);
+    if (o && (o.ordered != null || o.po_no)) {
+      let shipped = 0, unit = '';
+      if (o.ordered != null) {
+        const [sh] = await query(
+          `SELECT SUM(si.qty) AS shipped FROM sale_items si JOIN sales i ON i.id = si.sale_id
+            WHERE i.ref_id=$1 AND i.status='active' AND i.id <= $2`, [sale.ref_id, id]);
+        const [u] = await query(
+          `SELECT CASE WHEN COUNT(DISTINCT COALESCE(unit, '')) = 1 THEN MIN(unit) END AS unit FROM sale_items WHERE sale_id=$1`, [sale.ref_id]);
+        shipped = Number(sh?.shipped || 0);
+        unit = u?.unit || '';
+      }
+      const ordered = o.ordered == null ? null : Number(o.ordered);
+      po = { no: o.po_no || '', ordered, shipped, remaining: ordered == null ? null : ordered - shipped, unit };
     }
   }
   // เลื่อนดูใบก่อนหน้า/ถัดไป (ชนิดเดียวกัน เรียงตามวันที่-เลข) · older=เก่ากว่า, newer=ใหม่กว่า
@@ -88,10 +93,12 @@ export const POST = adminRoute(async (req, ctx, user) => {
       return Math.round(n * 100) / 100;
     };
     const updates = Object.entries(orders).map(([lineId, v]) => [int(lineId, { min: 1, name: 'รายการ' }), parse(v)]);
+    const poNo = b.po_no === undefined ? undefined : (str(b.po_no, 50) || null);
     await tx(async (q) => {
+      if (poNo !== undefined) await q('UPDATE sales SET po_no=$2 WHERE id=$1', [id, poNo]);
       for (const [lineId, oq] of updates) await q('UPDATE sale_items SET order_qty=$2 WHERE id=$1 AND sale_id=$3', [lineId, oq, id]);
     });
-    await logAction(user, 'quote_order_qty', { entity: 'sale', id, summary: `ตั้งยอดสั่งตาม PO · ${s.doc_no}` });
+    await logAction(user, 'quote_order_qty', { entity: 'sale', id, summary: `ตั้งยอดสั่งตาม PO · ${s.doc_no}${poNo ? ' · PO ' + poNo : ''}` });
     return json({ ok: true });
   }
 

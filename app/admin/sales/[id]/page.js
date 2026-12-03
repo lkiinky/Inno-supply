@@ -65,8 +65,10 @@ function PoTracker({ s, reload }) {
   const { api } = useAdmin();
   const orders = s.orders || [];
   const anySet = orders.some((o) => o.order_qty != null);
+  const hasData = anySet || !!s.po_no;
   const [open, setOpen] = useState(false);
   const [vals, setVals] = useState(() => Object.fromEntries(orders.map((o) => [o.id, o.order_qty == null ? '' : String(o.order_qty)])));
+  const [poNo, setPoNo] = useState(s.po_no || '');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState(null);
   if (!orders.length) return null;
@@ -74,7 +76,7 @@ function PoTracker({ s, reload }) {
   async function save() {
     setBusy(true); setMsg(null);
     try {
-      await api('/api/admin/sales/' + s.id, { method: 'POST', body: { action: 'set_order', orders: vals } });
+      await api('/api/admin/sales/' + s.id, { method: 'POST', body: { action: 'set_order', orders: vals, po_no: poNo } });
       setOpen(false); reload();
     } catch (e) { setMsg({ kind: 'err', text: e.message }); setBusy(false); }
   }
@@ -85,6 +87,9 @@ function PoTracker({ s, reload }) {
         <b>ยอดที่ลูกค้าสั่งตาม PO</b>
         <p className="muted" style={{ margin: '2px 0 8px', fontSize: '.85rem' }}>ใส่จำนวนที่ลูกค้าสั่งทั้งหมดต่อสินค้า — ระบบจะไล่นับยอดคงเหลือให้ทุกงวด (เว้นว่าง = ไม่นับ)</p>
         <div className="form-grid">
+          <Field label="เลขที่ PO ของลูกค้า" wide hint="พิมพ์บนใบส่งสินค้าในช่องหมายเหตุ">
+            <input value={poNo} onChange={(e) => setPoNo(e.target.value)} placeholder="เช่น PO-2026-00123" />
+          </Field>
           {orders.map((o) => (
             <Field key={o.id} label={o.name} hint={o.shipped ? `ส่งไปแล้ว ${num(o.shipped)} ${o.unit}` : ''}>
               <div className="qty-unit">
@@ -104,13 +109,14 @@ function PoTracker({ s, reload }) {
     );
   }
 
-  if (!anySet) {
+  if (!hasData) {
     return <button type="button" className="btn outline small" style={{ marginTop: 10 }} onClick={() => setOpen(true)}><Icon name="plus" /> ตั้งยอดสั่งตาม PO (ไล่นับยอดคงเหลือ)</button>;
   }
 
   return (
     <div className="po-track" style={{ marginTop: 12 }}>
       <b>ยอดสั่งตาม PO</b>
+      {s.po_no && <div>เลขที่ PO ลูกค้า: <b>{s.po_no}</b></div>}
       <ul className="po-rows">
         {orders.filter((o) => o.order_qty != null).map((o) => {
           const left = o.order_qty - o.shipped;

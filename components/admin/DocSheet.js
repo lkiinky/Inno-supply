@@ -259,10 +259,15 @@ function Page({ s, copy, rows, page, total }) {
             <td rowSpan={4} className="remarks"><b>หมายเหตุ / Remarks</b><div>{s.note}</div>
               {s.po && (
                 <div className="po-remain">
-                  {s.po.remaining > 0 ? <>คงค้างส่งอีก <b>{num(s.po.remaining)} {s.po.unit}</b></>
-                    : s.po.remaining === 0 ? <b>ส่งครบตาม PO แล้ว</b>
-                      : <>ส่งเกินยอดสั่ง {num(-s.po.remaining)} {s.po.unit}</>}
-                  <small> (สั่งตาม PO {num(s.po.ordered)} · ส่งแล้วรวม {num(s.po.shipped)} {s.po.unit})</small>
+                  {s.po.no && <div>PO ลูกค้า: <b>{s.po.no}</b></div>}
+                  {s.po.ordered != null && (
+                    <div>
+                      {s.po.remaining > 0 ? <>คงค้างส่งอีก <b>{num(s.po.remaining)} {s.po.unit}</b></>
+                        : s.po.remaining === 0 ? <b>ส่งครบตาม PO แล้ว</b>
+                          : <>ส่งเกินยอดสั่ง {num(-s.po.remaining)} {s.po.unit}</>}
+                      <small> (สั่งตาม PO {num(s.po.ordered)} · ส่งแล้วรวม {num(s.po.shipped)} {s.po.unit})</small>
+                    </div>
+                  )}
                 </div>
               )}
             </td>
