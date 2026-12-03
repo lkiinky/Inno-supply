@@ -141,7 +141,7 @@ function Page({ s, copy, rows, page, total }) {
                 <th>กำหนดส่งสินค้า<br />Delivery Date</th>
                 <th>เงื่อนไขการชำระเงิน<br />Credit Term</th>
                 <th>วันครบกำหนด<br />Due Date</th>
-                <th>พนักงาน<br />Employee</th>
+                <th>PO ลูกค้า<br />Customer PO</th>
                 <th>รหัสลูกค้า<br />Customer Code</th>
               </tr>
             </thead>
@@ -151,7 +151,7 @@ function Page({ s, copy, rows, page, total }) {
                 <td>{s.delivery}</td>
                 <td>{s.payment_term}</td>
                 <td>{slashDate(due)}</td>
-                <td>{s.salesperson}</td>
+                <td>{s.po?.no || ''}</td>
                 <td>{s.cust_code}</td>
               </tr>
             </tbody>
@@ -257,17 +257,12 @@ function Page({ s, copy, rows, page, total }) {
           </tr>
           <tr>
             <td rowSpan={4} className="remarks"><b>หมายเหตุ / Remarks</b><div>{s.note}</div>
-              {s.po && (
+              {s.po && s.po.ordered != null && (
                 <div className="po-remain">
-                  {s.po.no && <div>PO ลูกค้า: <b>{s.po.no}</b></div>}
-                  {s.po.ordered != null && (
-                    <div>
-                      {s.po.remaining > 0 ? <>คงค้างส่งอีก <b>{num(s.po.remaining)} {s.po.unit}</b></>
-                        : s.po.remaining === 0 ? <b>ส่งครบตาม PO แล้ว</b>
-                          : <>ส่งเกินยอดสั่ง {num(-s.po.remaining)} {s.po.unit}</>}
-                      <small> (สั่งตาม PO {num(s.po.ordered)} · ส่งแล้วรวม {num(s.po.shipped)} {s.po.unit})</small>
-                    </div>
-                  )}
+                  {s.po.remaining > 0 ? <>คงค้างส่งอีก <b>{num(s.po.remaining)} {s.po.unit}</b></>
+                    : s.po.remaining === 0 ? <b>ส่งครบตาม PO แล้ว</b>
+                      : <>ส่งเกินยอดสั่ง {num(-s.po.remaining)} {s.po.unit}</>}
+                  <small> (สั่งตาม PO {num(s.po.ordered)} · ส่งแล้วรวม {num(s.po.shipped)} {s.po.unit})</small>
                 </div>
               )}
             </td>
