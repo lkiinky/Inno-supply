@@ -1,6 +1,5 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
-import sizesData from '@/data/sizes.json';
 import { SIZE_PRODUCTS } from '@/lib/sizes';
 import { useAdmin } from '@/components/admin/AdminShell';
 import { useApi, Loading, PageHead, Modal, Field, Msg } from '@/components/admin/ui';
@@ -77,27 +76,14 @@ function Reprice({ categories, onDone, onClose }) {
 const REASON = { receive: 'รับเข้า', sale: 'ขาย', void: 'ยกเลิกการขาย (คืนสต็อก)', adjust: 'ปรับยอด' };
 const EMPTY = { sku: '', name: '', name_en: '', category: '', spec: '', unit: 'ชิ้น', price: '', qty: '', min_qty: '' };
 
-const sizeLabel = (s) => [s.w, s.l, s.h].filter(Boolean).join(' × ') + (s.unit ? ' ' + s.unit : '');
-
 // ฟอร์มเพิ่ม/แก้ไขสินค้า
 function ItemForm({ initial, onDone, onClose }) {
   const { api } = useAdmin();
   const editing = !!initial?.id;
   const [f, setF] = useState(initial ? { ...EMPTY, ...initial, price: initial.price ?? '' } : EMPTY);
-  const [source, setSource] = useState(editing ? 'free' : 'size');
-  const [cat, setCat] = useState('pallet');
   const [msg, setMsg] = useState(null);
   const [busy, setBusy] = useState(false);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value });
-  const catLabel = SIZE_PRODUCTS.find((p) => p.id === cat)?.label;
-  const sizes = sizesData[cat] || [];
-
-  function pickSize(i) {
-    const s = sizes[i];
-    if (!s) return;
-    const spec = sizeLabel(s);
-    setF({ ...f, name: [s.name || catLabel, spec].filter(Boolean).join(' '), category: catLabel, spec: [spec, s.type].filter(Boolean).join(' · ') });
-  }
 
   async function submit(e) {
     e.preventDefault();
@@ -120,25 +106,6 @@ function ItemForm({ initial, onDone, onClose }) {
   return (
     <Modal title={editing ? 'แก้ไขสินค้า' : 'เพิ่มสินค้า'} onClose={onClose}>
       <form onSubmit={submit} className="form-grid">
-        {!editing && (
-          <div className="seg wide" role="tablist">
-            <button type="button" role="tab" aria-selected={source === 'size'} onClick={() => setSource('size')}>เลือกจากขนาดบนเว็บ</button>
-            <button type="button" role="tab" aria-selected={source === 'free'} onClick={() => setSource('free')}>เพิ่มเอง</button>
-          </div>
-        )}
-        {!editing && source === 'size' && (
-          <>
-            <Field label="ประเภท">
-              <select value={cat} onChange={(e) => setCat(e.target.value)}>{SIZE_PRODUCTS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}</select>
-            </Field>
-            <Field label="ขนาด" hint={sizes.length ? '' : 'ยังไม่มีขนาดของประเภทนี้ — เพิ่มที่เมนู “ขนาดบนเว็บ” หรือเลือก “เพิ่มเอง”'}>
-              <select defaultValue="" onChange={(e) => pickSize(e.target.value)} disabled={!sizes.length}>
-                <option value="" disabled>เลือกขนาด…</option>
-                {sizes.map((s, i) => <option key={i} value={i}>{[s.name, sizeLabel(s), s.type].filter(Boolean).join(' · ')}</option>)}
-              </select>
-            </Field>
-          </>
-        )}
         <Field label="ชื่อสินค้า *" wide><input required value={f.name} onChange={set('name')} placeholder="เช่น พาเลทไม้ 4 ทาง 100 × 120 ซม." /></Field>
         <Field label="รหัสสินค้า (SKU)"><input value={f.sku || ''} onChange={set('sku')} placeholder="เช่น PL-4W-1012" /></Field>
         <Field label="ชื่ออังกฤษบนใบ Cer" wide hint="ใช้บนใบรับรอง ISPM-15 (ส่งออก) · เว้นว่างได้ ระบบแปลงชนิดให้อัตโนมัติ เช่น WOODEN PALLET"><input value={f.name_en || ''} onChange={set('name_en')} placeholder="เช่น WOODEN PALLET / WOODEN CRATE" /></Field>
