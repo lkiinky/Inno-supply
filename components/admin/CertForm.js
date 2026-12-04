@@ -16,7 +16,7 @@ export default function CertForm({ f, setF, onSubmit, busy, msg, editing, extra 
           <Field label="เลขที่" hint={editing ? 'เลขที่เดิม แก้ไม่ได้' : 'ระบบรันต่อให้ · ใบแรกในระบบแก้ให้ตรงเลขล่าสุดของกระดาษได้'}>
             <input value={f.cert_no || ''} onChange={set('cert_no')} disabled={editing} placeholder="2026/10031" />
           </Field>
-          <Field label="วันที่ใบ Cer (Dated)"><input type="date" required value={f.cert_date || ''} onChange={set('cert_date')} /></Field>
+          <Field label="วันที่ใบ Cer (Dated)" hint="ลงย้อนหลังหรือล่วงหน้าได้"><input type="date" required value={f.cert_date || ''} onChange={set('cert_date')} /></Field>
           <Field label="ชื่อ Shipper (ภาษาอังกฤษ) *" wide hint={thaiName ? '⚠ ต้องเป็นภาษาอังกฤษ' : 'ระบบจำไว้ ครั้งหน้าเติมให้เอง'}>
             <input required value={f.shipper_name || ''} onChange={set('shipper_name')} placeholder="เช่น ABC COMPANY CO.,LTD." className={thaiName ? 'bad' : ''} />
           </Field>
