@@ -14,6 +14,8 @@ const csvCell = (v) => {
   const s = v == null ? '' : String(v);
   return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
 };
+// บังคับให้ Excel อ่านเป็นข้อความ (เลขภาษี 13 หลักจะได้ไม่กลายเป็น 1.07E+11 และไม่ตัดเลข 0 หน้า)
+const csvText = (v) => (v == null || v === '' ? '' : '="' + String(v).replace(/"/g, '""') + '"');
 
 // สรุปรายเดือน ?month=YYYY-MM  (&format=csv = รายงานภาษีขาย สำหรับเปิดใน Excel — เฉพาะใบกำกับภาษีที่มี VAT ไม่รวมใบส่งของ DN)
 export const GET = adminRoute(async (req) => {
@@ -29,7 +31,7 @@ export const GET = adminRoute(async (req) => {
       'มูลค่าสินค้า', 'ภาษีมูลค่าเพิ่ม', 'รวม', 'พนักงานขาย', 'สถานะ'];
     const lines = rows.map((r, i) => {
       const v = r.status === 'void';
-      return [i + 1, r.doc_date, r.doc_no, r.cust_name, r.cust_tax_id, r.cust_branch,
+      return [i + 1, r.doc_date, r.doc_no, r.cust_name, csvText(r.cust_tax_id), r.cust_branch,
         v ? 0 : r.subtotal, v ? 0 : r.vat, v ? 0 : r.total, r.salesperson,
         v ? 'ยกเลิก: ' + (r.void_reason || '') : 'ปกติ'].map(csvCell).join(',');
     });
