@@ -151,6 +151,8 @@ export default function DocDetail() {
   useEffect(() => { const sp = new URLSearchParams(window.location.search); setIsNew(sp.get('new') === '1'); setEdited(sp.get('edited') === '1'); setNewCerts(Number(sp.get('certs')) || 0); }, [id]);
 
   const isQuote = s?.doc_type === 'quote';
+  // ลูกค้าสั่งแล้ว = เปิด PO หรือออกใบกำกับ (งวด) แล้ว → ราคาล็อก ไม่ต้องเตือนหมดอายุยืนราคา
+  const ordered = !!s?.po_no || (s?.invoices?.length > 0);
   return (
     <Loading error={error} loading={loading}>
       {s && (
@@ -167,7 +169,9 @@ export default function DocDetail() {
                 {s.created_by_name && <p className="muted">ออกโดย {s.created_by_name}{s.created_at ? ' · ' + when(s.created_at) : ''}</p>}
                 {s.status === 'void' && <p className="muted">เหตุผล: {s.void_reason}</p>}
                 {s.status === 'active' && priceValidUntil(s) && (
-                  <p className="muted">ยืนราคาถึง {slashDate(priceValidUntil(s))}{priceValidUntil(s) < todayISO() && <span className="tag void">หมดอายุยืนราคาแล้ว</span>}</p>
+                  ordered
+                    ? <p className="muted"><span className="tag ok">ยืนยันราคาแล้ว</span> ลูกค้าสั่งแล้ว — ราคาล็อกตามใบนี้</p>
+                    : <p className="muted">ยืนราคาถึง {slashDate(priceValidUntil(s))}{priceValidUntil(s) < todayISO() && <span className="tag void">หมดอายุยืนราคาแล้ว</span>}</p>
                 )}
                 {s.ref && <p className="muted">ออกจากใบเสนอราคา <Link className="docref" href={'/admin/sales/' + s.ref.id}>{s.ref.doc_no}</Link>{s.po?.no ? <> · PO {s.po.no}</> : ''}</p>}
                 {!isQuote && s.status === 'active' && (() => {
