@@ -204,7 +204,7 @@ export default function NewDoc() {
         <section className="card">
           <h2 className="card-title">ข้อมูลเอกสาร</h2>
           <div className="form-grid">
-            <Field label="วันที่ *"><input type="date" required value={docDate} max={todayISO()} onChange={(e) => setDocDate(e.target.value)} /></Field>
+            <Field label="วันที่ *" hint={isQuote ? '' : 'ออกล่วงหน้าได้ (ตามวันส่งมอบจริง)'}><input type="date" required value={docDate} max={isQuote ? todayISO() : undefined} onChange={(e) => setDocDate(e.target.value)} /></Field>
             <div className="fld">
               <span>พนักงานขาย</span>
               <div className="seller-box">{seller.name}{seller.phone ? ' · ' + seller.phone : ''}</div>
