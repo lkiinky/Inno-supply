@@ -28,14 +28,14 @@ export default function CertsPage() {
           <div className="card flush">
             <div className="tbl-wrap">
               <table className="tbl">
-                <thead><tr><th>เลขที่</th><th>วันที่</th><th>Shipper</th><th className="hide-sm">ใบกำกับ</th></tr></thead>
+                <thead><tr><th>เลขที่</th><th>วันที่</th><th>Shipper</th><th>ใบกำกับ</th></tr></thead>
                 <tbody>
                   {rows.map((r) => (
                     <tr key={r.id} className={r.status === 'void' ? 'muted-row' : ''}>
                       <td><Link href={'/admin/certs/' + r.id}><b>{r.cert_no}</b></Link>{r.status === 'void' && <span className="tag void">ยกเลิก</span>}</td>
                       <td>{slashDate(r.cert_date)}{r.created_by_name && <small className="sub-note">โดย {r.created_by_name}</small>}</td>
                       <td>{r.shipper_name}<small className="sub-note">{(r.description || '').split('\n').join(' · ')}</small></td>
-                      <td className="hide-sm">{r.sale_id ? <Link href={'/admin/sales/' + r.sale_id}>{r.doc_no}</Link> : '—'}</td>
+                      <td>{r.sale_id ? <Link href={'/admin/sales/' + r.sale_id}>{r.doc_no}</Link> : '—'}</td>
                     </tr>
                   ))}
                 </tbody>

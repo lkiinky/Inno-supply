@@ -39,19 +39,19 @@ export default function ReceiptsPage() {
           <div className="card flush">
             <div className="tbl-wrap">
               <table className="tbl">
-                <thead><tr><th>เลขที่</th><th>วันที่</th><th>ลูกค้า</th><th className="hide-sm">ชำระโดย</th><th className="r">รับสุทธิ</th></tr></thead>
+                <thead><tr><th>เลขที่</th><th>วันที่</th><th>ลูกค้า</th><th>ชำระโดย</th><th className="r">รับสุทธิ</th></tr></thead>
                 <tbody>
                   {rows.map((r) => (
                     <tr key={r.id} className={r.status === 'void' ? 'muted-row' : ''}>
                       <td><Link href={'/admin/receipts/' + r.id}><b>{r.doc_no}</b></Link>{r.status === 'void' && <span className="tag void">ยกเลิก</span>}</td>
                       <td>{slashDate(r.doc_date)}{r.created_by_name && <small className="sub-note">โดย {r.created_by_name}</small>}</td>
                       <td>{r.cust_name}<small className="sub-note">{r.invoices}</small></td>
-                      <td className="hide-sm">{METHOD[r.method] || r.method}</td>
+                      <td>{METHOD[r.method] || r.method}</td>
                       <td className="r">฿{baht(r.received)}{Number(r.wht) > 0 && <small className="sub-note">หัก ณ ที่จ่าย ฿{baht(r.wht)}</small>}</td>
                     </tr>
                   ))}
                 </tbody>
-                <tfoot><tr><td colSpan={3}>รวม {thaiMonth(month)} (ไม่นับที่ยกเลิก)</td><td className="hide-sm" /><td className="r"><b>฿{baht(sum)}</b></td></tr></tfoot>
+                <tfoot><tr><td colSpan={3}>รวม {thaiMonth(month)} (ไม่นับที่ยกเลิก)</td><td /><td className="r"><b>฿{baht(sum)}</b></td></tr></tfoot>
               </table>
             </div>
           </div>

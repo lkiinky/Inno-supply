@@ -77,7 +77,7 @@ export default function DocsPage() {
                     <tr>
                       <th>เลข PO</th>
                       <th>ใบเสนอราคา</th>
-                      <th className="hide-sm">ลูกค้า</th>
+                      <th>ลูกค้า</th>
                       <th className="r">สั่ง</th>
                       <th className="r">ส่งแล้ว</th>
                       <th className="r">คงเหลือ</th>
@@ -99,7 +99,7 @@ export default function DocsPage() {
                                 ? <button type="button" className="po-toggle" aria-expanded={isOpen} onClick={() => setOpenId(isOpen ? null : r.id)}>{invs.length} งวด {isOpen ? '▾' : '▸'}</button>
                                 : <small className="sub-note">{slashDate(r.doc_date)}</small>}
                             </td>
-                            <td className="hide-sm">{r.cust_name}</td>
+                            <td>{r.cust_name}</td>
                             <td className="r">{ordered != null ? num(ordered) + u : <span className="muted">ยังไม่ตั้งยอด</span>}</td>
                             <td className="r">{num(shipped)}{u}</td>
                             <td className="r">
@@ -165,14 +165,14 @@ export default function DocsPage() {
           <div className="card flush">
             <div className="tbl-wrap">
               <table className="tbl">
-                <thead><tr><th>เลขที่</th><th>วันที่</th><th>ลูกค้า</th><th className={isQuote ? '' : 'hide-sm'}>{isQuote ? 'สถานะ' : 'การชำระ'}</th>{!isQuote && <th className="r">ยอดรวม</th>}</tr></thead>
+                <thead><tr><th>เลขที่</th><th>วันที่</th><th>ลูกค้า</th><th>{isQuote ? 'สถานะ' : 'การชำระ'}</th>{!isQuote && <th className="r">ยอดรวม</th>}</tr></thead>
                 <tbody>
                   {rows.map((r) => (
                     <tr key={r.id} className={r.status === 'void' ? 'muted-row' : ''}>
-                      <td><Link href={'/admin/sales/' + r.id}><b>{r.doc_no}</b></Link>{r.status === 'void' && <span className="tag void">ยกเลิก</span>}</td>
+                      <td><Link href={'/admin/sales/' + r.id}><b>{r.doc_no}</b></Link>{r.carried && <span className="tag warn" title="ยกมาจากเดือนก่อน — ยังส่งไม่ครบ">ค้างส่ง</span>}{r.status === 'void' && <span className="tag void">ยกเลิก</span>}</td>
                       <td>{slashDate(r.doc_date)}{r.created_by_name && <small className="sub-note" title="ผู้ออกเอกสาร">โดย {r.created_by_name}</small>}</td>
                       <td>{r.cust_name}{r.salesperson && <small className="sub-note">{r.salesperson}</small>}</td>
-                      <td className={isQuote ? '' : 'hide-sm'}>{isQuote ? (r.invoice_count ? (() => {
+                      <td>{isQuote ? (r.invoice_count ? (() => {
                         const shipped = Number(r.shipped || 0);
                         const ordered = r.ordered == null ? null : Number(r.ordered);
                         const left = ordered == null ? null : ordered - shipped;
@@ -181,12 +181,12 @@ export default function DocsPage() {
                           <span className="tag ok">ส่งแล้ว {num(shipped)}{u ? ' ' + u : ''}</span>
                           <small className="sub-note">{r.invoice_count} งวด{ordered != null ? ` · สั่ง ${num(ordered)} · ${left > 0 ? 'เหลือ ' + num(left) + (u ? ' ' + u : '') : left === 0 ? 'ครบแล้ว' : 'เกิน ' + num(-left)}` : ''}</small>
                         </>;
-                      })() : r.status === 'active' ? <span className="muted">รอลูกค้าสั่ง</span> : '') : r.status !== 'active' ? '' : Number(r.paid) >= Number(r.total) ? <span className="tag ok">ชำระแล้ว</span> : Number(r.paid) > 0 ? <small>ค้าง ฿{baht(Number(r.total) - Number(r.paid))}</small> : <small className="muted">ค้างชำระ</small>}</td>
+                      })() : r.status === 'active' ? (r.carried ? <span className="tag warn">เปิด PO · ยังไม่ส่ง</span> : <span className="muted">รอลูกค้าสั่ง</span>) : '') : r.status !== 'active' ? '' : Number(r.paid) >= Number(r.total) ? <span className="tag ok">ชำระแล้ว</span> : Number(r.paid) > 0 ? <small>ค้าง ฿{baht(Number(r.total) - Number(r.paid))}</small> : <small className="muted">ค้างชำระ</small>}</td>
                       {!isQuote && <td className="r">{r.unit_only ? <small className="muted">ราคาต่อหน่วย</small> : '฿' + baht(r.total)}</td>}
                     </tr>
                   ))}
                 </tbody>
-                {!isQuote && <tfoot><tr><td colSpan={3}>รวม {thaiMonth(month)} (ไม่นับที่ยกเลิก)</td><td className="hide-sm" /><td className="r"><b>฿{baht(sum)}</b></td></tr></tfoot>}
+                {!isQuote && <tfoot><tr><td colSpan={3}>รวม {thaiMonth(month)} (ไม่นับที่ยกเลิก)</td><td /><td className="r"><b>฿{baht(sum)}</b></td></tr></tfoot>}
               </table>
             </div>
           </div>
