@@ -182,7 +182,7 @@ export default function DocsPage() {
                           <span className="tag ok">ส่งแล้ว {num(shipped)}{u ? ' ' + u : ''}</span>
                           <small className="sub-note">{r.invoice_count} งวด{ordered != null ? ` · สั่ง ${num(ordered)} · ${left > 0 ? 'เหลือ ' + num(left) + (u ? ' ' + u : '') : left === 0 ? 'ครบแล้ว' : 'เกิน ' + num(-left)}` : ''}</small>
                         </>;
-                      })() : r.status === 'active' ? (r.carried ? <span className="tag warn">เปิด PO · ยังไม่ส่ง</span> : <span className="muted">รอลูกค้าสั่ง</span>) : '') : r.status !== 'active' ? '' : Number(r.paid) >= Number(r.total) ? <span className="tag ok">ชำระแล้ว</span> : Number(r.paid) > 0 ? <small>ค้าง ฿{baht(Number(r.total) - Number(r.paid))}</small> : <small className="muted">ค้างชำระ</small>}</td>
+                      })() : r.status === 'active' ? (r.carried ? <span className="tag warn">รอส่ง</span> : <span className="muted">รอลูกค้าสั่ง</span>) : '') : r.status !== 'active' ? '' : Number(r.paid) >= Number(r.total) ? <span className="tag ok">ชำระแล้ว</span> : Number(r.paid) > 0 ? <small>ค้าง ฿{baht(Number(r.total) - Number(r.paid))}</small> : <small className="muted">ค้างชำระ</small>}</td>
                       {!isQuote && <td className="r">{r.unit_only ? <small className="muted">ราคาต่อหน่วย</small> : '฿' + baht(r.total)}</td>}
                     </tr>
                   );
