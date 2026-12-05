@@ -190,7 +190,7 @@ export default function DocsPage() {
                   const carried = rows.filter((r) => r.carried);
                   const current = rows.filter((r) => !r.carried);
                   if (isQuote && carried.length) return (<>
-                    <tr className="group-head warn"><td colSpan={4}>ค้างส่งจากเดือนก่อน — เปิด PO แล้วยังส่งไม่ครบ</td></tr>
+                    <tr className="group-head warn"><td colSpan={4}>ค้างส่งจากเดือนก่อน</td></tr>
                     {carried.map(renderRow)}
                     {current.length > 0 && <tr className="group-head"><td colSpan={4}>ใบเสนอราคาเดือน{thaiMonth(month)}</td></tr>}
                     {current.map(renderRow)}
