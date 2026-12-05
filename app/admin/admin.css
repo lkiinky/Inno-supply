@@ -68,6 +68,8 @@ a.kpi:hover{border-color:var(--green2)}
 .tbl .r{text-align:right;font-variant-numeric:tabular-nums}
 .tbl .pos{color:var(--green2);font-weight:700}.tbl .neg{color:#b42318;font-weight:700}
 .tbl a{color:var(--green)}
+.tbl .group-head td{background:#eef3ec;font-weight:700;color:var(--green);font-size:.82rem;padding:7px 14px}
+.tbl .group-head.warn td{background:#fff8ec;color:#a15c00}
 .docref{color:var(--green2);font-weight:600}.docref:hover{text-decoration:underline}
 .sub-note{display:block;color:var(--muted);font-size:.8rem}
 .sub-note .sku{font-weight:600;color:#555}

@@ -16,10 +16,11 @@ const monthRange = (ym) => {
 // รายการเอกสารของเดือน ?month=YYYY-MM&type=quote|invoice
 export const GET = adminRoute(async (req) => {
   const sp = new URL(req.url).searchParams;
-  const [from, to] = monthRange(sp.get('month') || todayISO().slice(0, 7));
+  const ym = sp.get('month') || todayISO().slice(0, 7);
+  const [from, to] = monthRange(ym);
   const type = sp.get('type') === 'quote' ? 'quote' : 'invoice';
-  // ใบเสนอราคาที่ยังค้างส่ง (เปิด PO แล้วส่งไม่ครบ) จากเดือนก่อน ให้ยกมาโชว์รวมด้วย — งานที่ยังไม่จบจะได้ไม่หายไปตามเดือน
-  const carriedCond = type === 'quote'
+  // ใบเสนอราคาที่ยังค้างส่ง (เปิด PO แล้วส่งไม่ครบ) จากเดือนก่อน ยกมาโชว์รวมเฉพาะตอนดู "เดือนปัจจุบัน" — งานค้างจะได้ไม่หาย แต่ย้อนดูเดือนเก่าจะเห็นเฉพาะใบของเดือนนั้นจริง ๆ
+  const carriedCond = (type === 'quote' && ym === todayISO().slice(0, 7))
     ? `OR (s.status='active' AND s.doc_date < $1
            AND (s.po_no IS NOT NULL OR (SELECT SUM(order_qty) FROM sale_items WHERE sale_id=s.id) IS NOT NULL)
            AND COALESCE((SELECT SUM(si.qty) FROM sale_items si JOIN sales i ON i.id=si.sale_id WHERE i.ref_id=s.id AND i.status='active'),0)

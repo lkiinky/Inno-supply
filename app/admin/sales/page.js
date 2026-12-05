@@ -167,9 +167,10 @@ export default function DocsPage() {
               <table className="tbl">
                 <thead><tr><th>เลขที่</th><th>วันที่</th><th>ลูกค้า</th><th>{isQuote ? 'สถานะ' : 'การชำระ'}</th>{!isQuote && <th className="r">ยอดรวม</th>}</tr></thead>
                 <tbody>
-                  {rows.map((r) => (
+                  {(() => {
+                  const renderRow = (r) => (
                     <tr key={r.id} className={r.status === 'void' ? 'muted-row' : ''}>
-                      <td><Link href={'/admin/sales/' + r.id}><b>{r.doc_no}</b></Link>{r.carried && <span className="tag warn" title="ยกมาจากเดือนก่อน — ยังส่งไม่ครบ">ค้างส่ง</span>}{r.status === 'void' && <span className="tag void">ยกเลิก</span>}</td>
+                      <td><Link href={'/admin/sales/' + r.id}><b>{r.doc_no}</b></Link>{r.status === 'void' && <span className="tag void">ยกเลิก</span>}</td>
                       <td>{slashDate(r.doc_date)}{r.created_by_name && <small className="sub-note" title="ผู้ออกเอกสาร">โดย {r.created_by_name}</small>}</td>
                       <td>{r.cust_name}{r.salesperson && <small className="sub-note">{r.salesperson}</small>}</td>
                       <td>{isQuote ? (r.invoice_count ? (() => {
@@ -184,7 +185,18 @@ export default function DocsPage() {
                       })() : r.status === 'active' ? (r.carried ? <span className="tag warn">เปิด PO · ยังไม่ส่ง</span> : <span className="muted">รอลูกค้าสั่ง</span>) : '') : r.status !== 'active' ? '' : Number(r.paid) >= Number(r.total) ? <span className="tag ok">ชำระแล้ว</span> : Number(r.paid) > 0 ? <small>ค้าง ฿{baht(Number(r.total) - Number(r.paid))}</small> : <small className="muted">ค้างชำระ</small>}</td>
                       {!isQuote && <td className="r">{r.unit_only ? <small className="muted">ราคาต่อหน่วย</small> : '฿' + baht(r.total)}</td>}
                     </tr>
-                  ))}
+                  );
+                  // แยกกลุ่ม: ใบค้างส่งยกมาจากเดือนก่อน (บนสุด) / ใบของเดือนนี้ — ชัดว่าทำไมมีใบข้ามเดือน
+                  const carried = rows.filter((r) => r.carried);
+                  const current = rows.filter((r) => !r.carried);
+                  if (isQuote && carried.length) return (<>
+                    <tr className="group-head warn"><td colSpan={4}>ค้างส่งจากเดือนก่อน — เปิด PO แล้วยังส่งไม่ครบ</td></tr>
+                    {carried.map(renderRow)}
+                    {current.length > 0 && <tr className="group-head"><td colSpan={4}>ใบเสนอราคาเดือน{thaiMonth(month)}</td></tr>}
+                    {current.map(renderRow)}
+                  </>);
+                  return rows.map(renderRow);
+                  })()}
                 </tbody>
                 {!isQuote && <tfoot><tr><td colSpan={3}>รวม {thaiMonth(month)} (ไม่นับที่ยกเลิก)</td><td /><td className="r"><b>฿{baht(sum)}</b></td></tr></tfoot>}
               </table>
