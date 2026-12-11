@@ -117,9 +117,9 @@ export default function DocsPage() {
                                     <li key={v.id}>
                                       <span className="po-ins-no">งวด {i + 1}</span>
                                       <Link href={'/admin/sales/' + v.id}>{v.doc_no}</Link>
-                                      <span className="muted"> · {slashDate(v.doc_date)}</span>
-                                      {v.qty != null && <span> · {num(v.qty)}{v.unit ? ' ' + v.unit : u}</span>}
-                                      <span className="muted"> · ฿{baht(v.total)}</span>
+                                      <span className="po-ins-date">{slashDate(v.doc_date)}</span>
+                                      <span className="po-ins-qty">{v.qty != null ? num(v.qty) + (v.unit ? ' ' + v.unit : u) : ''}</span>
+                                      <span className="po-ins-amt">฿{baht(v.total)}</span>
                                     </li>
                                   ))}
                                 </ol>
