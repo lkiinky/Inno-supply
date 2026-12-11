@@ -10,7 +10,8 @@ export const GET = adminRoute(async () => {
     `SELECT s.id, s.doc_no, s.doc_date, s.cust_name, s.po_no,
             (SELECT COUNT(*)::int FROM sales i WHERE i.ref_id = s.id AND i.status='active') AS invoice_count,
             (SELECT SUM(order_qty) FROM sale_items WHERE sale_id = s.id) AS ordered,
-            (SELECT SUM(si.qty) FROM sale_items si JOIN sales i ON i.id = si.sale_id WHERE i.ref_id = s.id AND i.status='active') AS shipped,
+            (SELECT SUM(si.qty) FROM sale_items si JOIN sales i ON i.id = si.sale_id WHERE i.ref_id = s.id AND i.status='active' AND i.doc_date <= (now() AT TIME ZONE 'Asia/Bangkok')::date) AS shipped,
+            (SELECT SUM(si.qty) FROM sale_items si JOIN sales i ON i.id = si.sale_id WHERE i.ref_id = s.id AND i.status='active' AND i.doc_date > (now() AT TIME ZONE 'Asia/Bangkok')::date) AS pending,
             (SELECT MAX(i.doc_date) FROM sales i WHERE i.ref_id = s.id AND i.status='active') AS last_ship,
             (SELECT CASE WHEN COUNT(DISTINCT COALESCE(unit, '')) = 1 THEN MIN(unit) END FROM sale_items WHERE sale_id = s.id) AS unit
        FROM sales s

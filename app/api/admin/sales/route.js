@@ -33,7 +33,8 @@ export const GET = adminRoute(async (req) => {
             ${PAID_SQL('s')} AS paid,
             (SELECT doc_no FROM sales i WHERE i.ref_id = s.id AND i.status='active' ORDER BY id DESC LIMIT 1) AS converted_to,
             (SELECT SUM(order_qty) FROM sale_items WHERE sale_id = s.id) AS ordered,
-            (SELECT SUM(si.qty) FROM sale_items si JOIN sales i ON i.id = si.sale_id WHERE i.ref_id = s.id AND i.status='active') AS shipped,
+            (SELECT SUM(si.qty) FROM sale_items si JOIN sales i ON i.id = si.sale_id WHERE i.ref_id = s.id AND i.status='active' AND i.doc_date <= (now() AT TIME ZONE 'Asia/Bangkok')::date) AS shipped,
+            (SELECT SUM(si.qty) FROM sale_items si JOIN sales i ON i.id = si.sale_id WHERE i.ref_id = s.id AND i.status='active' AND i.doc_date > (now() AT TIME ZONE 'Asia/Bangkok')::date) AS pending,
             (SELECT CASE WHEN COUNT(DISTINCT COALESCE(unit, '')) = 1 THEN MIN(unit) END FROM sale_items WHERE sale_id = s.id) AS unit
        FROM sales s WHERE s.doc_type=$3 AND ((s.doc_date >= $1 AND s.doc_date < $2) ${carriedCond})
        ORDER BY (s.doc_date >= $1) ASC, s.doc_date DESC, s.id DESC`,

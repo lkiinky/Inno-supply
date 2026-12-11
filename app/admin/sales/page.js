@@ -9,10 +9,11 @@ import { slashDate } from '@/lib/docs';
 // แปลงแถว PO เป็นยอดสั่ง/ส่งแล้ว/คงเหลือ (ยกมาจากหน้า PO เดิมที่ยุบเข้ามา)
 function poCalc(r) {
   const ordered = r.ordered == null ? null : Number(r.ordered);
-  const shipped = Number(r.shipped || 0);
-  const remaining = ordered == null ? null : ordered - shipped;
+  const shipped = Number(r.shipped || 0);      // ส่งแล้วจริง = งวดที่ถึงวันแล้ว
+  const pending = Number(r.pending || 0);       // รอจัดส่ง = งวดที่ลงวันล่วงหน้า ยังไม่ถึงวัน
+  const remaining = ordered == null ? null : ordered - shipped - pending;
   const open = ordered == null || remaining > 0; // ยังค้างส่ง หรือ ยังไม่ตั้งยอด
-  return { ordered, shipped, remaining, open, unit: r.unit || '' };
+  return { ordered, shipped, pending, remaining, open, unit: r.unit || '' };
 }
 
 export default function DocsPage() {
@@ -85,7 +86,7 @@ export default function DocsPage() {
                   </thead>
                   <tbody>
                     {rows.map((r) => {
-                      const { ordered, shipped, remaining, unit } = r.c;
+                      const { ordered, shipped, pending, remaining, unit } = r.c;
                       const u = unit ? ' ' + unit : '';
                       const invs = r.installments || [];
                       const isOpen = openId === r.id;
@@ -101,7 +102,7 @@ export default function DocsPage() {
                             </td>
                             <td>{r.cust_name}</td>
                             <td className="r">{ordered != null ? num(ordered) + u : <span className="muted">ยังไม่ตั้งยอด</span>}</td>
-                            <td className="r">{num(shipped)}{u}</td>
+                            <td className="r">{num(shipped)}{u}{pending > 0 && <small className="sub-note po-pending">รอจัดส่ง {num(pending)}{u}</small>}</td>
                             <td className="r">
                               {ordered == null ? <span className="muted">—</span>
                                 : remaining > 0 ? <span className="qty low">{num(remaining)}{u}</span>
@@ -113,15 +114,19 @@ export default function DocsPage() {
                             <tr className="po-detail-row">
                               <td colSpan={6}>
                                 <ol className="po-installments">
-                                  {invs.map((v, i) => (
-                                    <li key={v.id}>
+                                  {invs.map((v, i) => {
+                                    const future = String(v.doc_date || '').slice(0, 10) > todayISO();
+                                    return (
+                                    <li key={v.id} className={future ? 'ins-future' : ''}>
                                       <span className="po-ins-no">งวด {i + 1}</span>
                                       <Link href={'/admin/sales/' + v.id}>{v.doc_no}</Link>
                                       <span className="po-ins-date">{slashDate(v.doc_date)}</span>
                                       <span className="po-ins-qty">{v.qty != null ? num(v.qty) + (v.unit ? ' ' + v.unit : u) : ''}</span>
                                       <span className="po-ins-amt">฿{baht(v.total)}</span>
+                                      <span className="po-ins-flag">{future && <span className="tag warn">รอจัดส่ง</span>}</span>
                                     </li>
-                                  ))}
+                                    );
+                                  })}
                                 </ol>
                               </td>
                             </tr>
@@ -175,12 +180,15 @@ export default function DocsPage() {
                       <td>{r.cust_name}{r.salesperson && <small className="sub-note">{r.salesperson}</small>}</td>
                       <td>{isQuote ? (r.invoice_count ? (() => {
                         const shipped = Number(r.shipped || 0);
+                        const pending = Number(r.pending || 0);
                         const ordered = r.ordered == null ? null : Number(r.ordered);
-                        const left = ordered == null ? null : ordered - shipped;
+                        const left = ordered == null ? null : ordered - shipped - pending;
                         const u = r.unit || '';
+                        const us = u ? ' ' + u : '';
                         return <>
-                          <span className="tag ok">ส่งแล้ว {num(shipped)}{u ? ' ' + u : ''}</span>
-                          <small className="sub-note">{r.invoice_count} งวด{ordered != null ? ` · สั่ง ${num(ordered)} · ${left > 0 ? 'เหลือ ' + num(left) + (u ? ' ' + u : '') : left === 0 ? 'ครบแล้ว' : 'เกิน ' + num(-left)}` : ''}</small>
+                          <span className="tag ok">ส่งแล้ว {num(shipped)}{us}</span>
+                          {pending > 0 && <span className="tag warn">รอจัดส่ง {num(pending)}{us}</span>}
+                          <small className="sub-note">{r.invoice_count} งวด{ordered != null ? ` · สั่ง ${num(ordered)} · ${left > 0 ? 'เหลือ ' + num(left) + us : left === 0 ? 'ครบแล้ว' : 'เกิน ' + num(-left)}` : ''}</small>
                         </>;
                       })() : r.status === 'active' ? (r.carried ? <span className="tag warn">รอส่ง</span> : <span className="muted">รอลูกค้าสั่ง</span>) : '') : r.status !== 'active' ? '' : Number(r.paid) >= Number(r.total) ? <span className="tag ok">ชำระแล้ว</span> : Number(r.paid) > 0 ? <small>ค้าง ฿{baht(Number(r.total) - Number(r.paid))}</small> : <small className="muted">ค้างชำระ</small>}</td>
                       {!isQuote && <td className="r">{r.unit_only ? <small className="muted">ราคาต่อหน่วย</small> : '฿' + baht(r.total)}</td>}
