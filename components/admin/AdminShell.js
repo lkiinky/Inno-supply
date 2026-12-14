@@ -108,9 +108,11 @@ function Login({ onOk }) {
   });
   return (
     <main className="wrap adm">
-      <section className="card login">
+      <div className="access-panel">
+        <div className="access-photo" aria-hidden="true"><strong>INNO SUPPLY</strong></div>
+        <section className="card login">
         <h1>เข้าสู่ระบบหลังบ้าน</h1>
-        <p className="muted">ขาย ออกใบกำกับภาษี จัดการสต็อก และขนาดสินค้าบนเว็บ</p>
+        <p className="muted">จัดการงานขาย เอกสาร และสต็อกสินค้า</p>
         <form onSubmit={submit}>
           <label htmlFor="email">อีเมล</label>
           <input id="email" type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -121,6 +123,7 @@ function Login({ onOk }) {
         {err && <div className="msg err" role="alert">{err}</div>}
         <p className="muted login-note">ลืมรหัสผ่าน? ให้ผู้ดูแลระบบตั้งรหัสใหม่ให้ที่เมนู “ผู้ใช้”</p>
       </section>
+      </div>
     </main>
   );
 }
