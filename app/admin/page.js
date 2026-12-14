@@ -1,4 +1,5 @@
 'use client';
+import Icon from '@/components/admin/Icon';
 import Link from 'next/link';
 import { useApi, Loading, PageHead } from '@/components/admin/ui';
 import { baht, num, thaiDate, thaiMonth } from '@/lib/format';
@@ -6,23 +7,23 @@ import { baht, num, thaiDate, thaiMonth } from '@/lib/format';
 export default function Dashboard() {
   const { data, error, loading } = useApi('/api/admin/dashboard');
   return (
-    <>
-      <PageHead title="ภาพรวม" sub="ยอดขายเดือนนี้ คำขอราคาที่รอติดต่อ และเอกสารล่าสุด">
+    <div className="overview">
+      <PageHead title="ภาพรวม" sub="ติดตามยอดขาย คำขอราคา และสต็อกสินค้า">
         <Link className="btn outline" href="/admin/sales/new?type=quote">+ ใบเสนอราคา</Link><Link className="btn" href="/admin/sales/new?type=invoice">+ ใบกำกับภาษี</Link>
       </PageHead>
       <Loading error={error} loading={loading}>
         {data && (
           <>
             <div className="kpis">
-              <div className="kpi"><small>ยอดขาย {thaiMonth(data.month.ym)}</small><b>฿{baht(data.month.total)}</b><span>{num(data.month.count)} ใบกำกับภาษี</span></div>
-              <Link className={'kpi' + (data.leads.new ? ' warn' : '')} href="/admin/leads"><small>คำขอราคาจากเว็บ</small><b>{num(data.leads.new)} ใหม่</b><span>รอดำเนินการ {num(data.leads.open)} รายการ →</span></Link>
+              <div className="kpi"><small><Icon name="chart" />ยอดขาย {thaiMonth(data.month.ym)}</small><b>฿{baht(data.month.total)}</b><span>{num(data.month.count)} ใบกำกับภาษี</span></div>
+              <Link className={'kpi' + (data.leads.new ? ' warn' : '')} href="/admin/leads"><small><Icon name="inbox" />คำขอราคาจากเว็บ</small><b>{num(data.leads.new)} ใหม่</b><span>รอดำเนินการ {num(data.leads.open)} รายการ →</span></Link>
               {data.stock.items > 0
-                ? <Link className={'kpi' + (data.stock.low ? ' warn' : '')} href="/admin/stock?filter=low"><small>สต็อกใกล้หมด</small><b>{num(data.stock.low)}</b><span>จาก {num(data.stock.items)} รายการที่นับสต็อก →</span></Link>
-                : <Link className="kpi" href="/admin/stock"><small>สินค้า</small><b>ผลิตตามสั่ง</b><span>ดูรายการและราคา →</span></Link>}
+                ? <Link className={'kpi' + (data.stock.low ? ' warn' : '')} href="/admin/stock?filter=low"><small><Icon name="box" />สต็อกใกล้หมด</small><b>{num(data.stock.low)}</b><span>จาก {num(data.stock.items)} รายการที่นับสต็อก →</span></Link>
+                : <Link className="kpi" href="/admin/stock"><small><Icon name="box" />สินค้า</small><b>ผลิตตามสั่ง</b><span>ดูรายการและราคา →</span></Link>}
             </div>
             <div className="adm-grid2">
               <section className="card">
-                <div className="card-head"><h2>เอกสารล่าสุด</h2><Link className="text-link" href="/admin/sales">ดูทั้งหมด →</Link></div>
+                <div className="card-head"><h2><Icon name="doc" />เอกสารล่าสุด</h2><Link className="text-link" href="/admin/sales">ดูทั้งหมด →</Link></div>
                 {data.recent.length ? (
                   <ul className="list">
                     {data.recent.map((s) => (
@@ -38,7 +39,7 @@ export default function Dashboard() {
               </section>
               {data.stock.items > 0 ? (
                 <section className="card">
-                  <div className="card-head"><h2>สต็อกใกล้หมด</h2><Link className="text-link" href="/admin/stock">ดูสินค้า →</Link></div>
+                  <div className="card-head"><h2><Icon name="box" />สต็อกใกล้หมด</h2><Link className="text-link" href="/admin/stock">ดูสินค้า →</Link></div>
                   {data.low.length ? (
                     <ul className="list">
                       {data.low.map((it) => (
@@ -49,7 +50,7 @@ export default function Dashboard() {
                 </section>
               ) : (
                 <section className="card">
-                  <div className="card-head"><h2>เริ่มงานขาย</h2></div>
+                  <div className="card-head"><h2><Icon name="dashboard" />เริ่มงานขาย</h2></div>
                   <ul className="list">
                     <li><Link href="/admin/leads"><div><b>คำขอราคาจากเว็บ</b><br /><small>โทรกลับแล้วออกใบเสนอราคาได้ทันที</small></div><span className="amt">{num(data.leads.open)} →</span></Link></li>
                     <li><Link href="/admin/stock"><div><b>ปรับราคาตามตลาด</b><br /><small>ราคาไม้ขึ้นลง ปรับทั้งหมวดได้ในครั้งเดียว</small></div><span className="amt">→</span></Link></li>
@@ -61,6 +62,6 @@ export default function Dashboard() {
           </>
         )}
       </Loading>
-    </>
+    </div>
   );
 }
