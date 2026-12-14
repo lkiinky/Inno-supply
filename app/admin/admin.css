@@ -399,12 +399,12 @@ a.kpi:hover{border-color:var(--green2)}
 
 /* Admin workspace */
 @media screen{
-  .adm-page{min-height:100vh;background:linear-gradient(155deg,#e6f2eb,transparent 540px),#f5f7f6}
+  .adm-page{min-height:100vh;background:#fafbfc;--line:#e4e7eb;--muted:#596471}
   .adm-page .adm-top{background:#fffffff5;box-shadow:0 3px 18px #163c3107}
   .adm-top .adm-tabs{padding-block:7px;scrollbar-width:thin}
   .adm-top .adm-tabs a{padding:9px 11px;border:0;border-radius:10px}
   .adm-top .adm-tabs a:hover{background:#edf6f0}
-  .adm-top .adm-tabs a.on{background:#115442;color:white}
+  .adm-top .adm-tabs a.on{background:#f1f5f4;color:#115442;box-shadow:inset 0 -2px #20745b}
   .adm-page :is(a,button,input,select,textarea):focus-visible{outline:3px solid #329879;outline-offset:2px}
   .adm .access-panel{display:grid;grid-template-columns:1fr 1.1fr;max-width:930px;margin:clamp(12px,7vh,90px) auto;background:white;border-radius:24px;overflow:hidden;box-shadow:0 20px 60px #133b3017}
   .access-photo{display:flex;align-items:flex-end;padding:34px;background:linear-gradient(180deg,#0b39291a,#073a30db),url('/img-factory.jpg') center/cover;color:white;letter-spacing:.18em}
@@ -423,10 +423,12 @@ a.kpi:hover{border-color:var(--green2)}
   .overview .kpi small{font-size:.95rem}
   .overview .kpi .ico{box-sizing:content-box;padding:8px;border-radius:11px;background:#e7f4ee;color:#16644e}
   .overview .warn .ico{color:#965514;background:#ffebc4}
-  .overview .kpi:first-child{background:radial-gradient(circle at 105% 110%,transparent 30%,#ffffff12 30.3% 39%,transparent 39.3% 46%,#ffffff0a 46.3% 55%,transparent 55.3%),linear-gradient(125deg,#093f36,#19795b);border:0}
-  .overview .kpi:first-child :is(b,small){color:white}
-  .overview .kpi:first-child span{color:#cbeadb}
-  .overview .kpi:first-child .ico{background:#ffffff24;color:white}
+  .overview .kpi:first-child{background:#fff;box-shadow:inset 4px 0 #24795f,0 5px 18px #173f3207}
+  .overview .kpi:not(:first-child):not(.warn) b{color:#24323b}
+  .adm-page .doc-tabs{background:#f1f3f6}
+  .adm-page .doc-tabs-step{background:#e2e6eb;color:#475362}
+  .adm-page .doc-tabs .on .doc-tabs-step{background:var(--green);color:white}
+  .adm-page .tbl th{background:#f8f9fb}
   .overview .adm-grid2{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}
   .overview .card-head{padding-bottom:14px;border-bottom:1px solid var(--line)}
   .overview h2 .ico{color:var(--green)}
