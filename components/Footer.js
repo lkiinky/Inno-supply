@@ -1,9 +1,12 @@
+'use client';
+import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { SITE } from '@/lib/site';
 
 export default function Footer() {
+  const home = usePathname() === '/';
   return (
-    <footer className="footer">
+    <footer className={home ? 'footer home-footer' : 'footer'}>
       <div className="wrap">
         <div className="footer-top">
           <div>
@@ -14,15 +17,15 @@ export default function Footer() {
               <br />
               ผลิตและจำหน่ายพาเลทไม้ ลังไม้ และวัสดุบรรจุภัณฑ์ไม้
             </p>
-            <p className="footer-contact">
+            {!home && <p className="footer-contact">
               <a href={SITE.phoneHref}>☎ {SITE.phone}</a>
               <a href={'mailto:' + SITE.email}>✉ {SITE.email}</a>
               <a href={SITE.facebook} target="_blank" rel="noopener noreferrer">f Facebook</a>
-            </p>
+            </p>}
           </div>
           <div className="footer-links">
-            <Link href="/#about">เกี่ยวกับเรา</Link>
             <Link href="/#products">สินค้าและบริการ</Link>
+            <Link href="/#about">ขั้นตอนสั่งผลิต</Link>
             <Link href="/#standard">มาตรฐาน</Link>
             <Link href="/#contact">ติดต่อเรา</Link>
           </div>

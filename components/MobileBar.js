@@ -43,8 +43,8 @@ export default function MobileBar({ quoteHref = '/#contact' }) {
   const away = !scrolled || covered;
   return (
     <nav className={'quick-contact' + (away ? ' away' : '')} aria-label="ติดต่อเราด่วน" aria-hidden={away}>
-      <a className="qc-call" href={SITE.phoneHref} tabIndex={away ? -1 : undefined}><PhoneIcon /><span>โทรหาเรา</span></a>
-      <a className="qc-quote" href={quoteHref} tabIndex={away ? -1 : undefined}><QuoteIcon /><span>ขอใบเสนอราคา</span></a>
+      <a className="qc-call" aria-label="โทรหาเรา" href={SITE.phoneHref} tabIndex={away ? -1 : undefined}><PhoneIcon /><span>โทรหาเรา</span></a>
+      <a className="qc-quote" aria-label="ขอใบเสนอราคา" href={quoteHref} tabIndex={away ? -1 : undefined}><QuoteIcon /><span>ขอใบเสนอราคา</span></a>
     </nav>
   );
 }

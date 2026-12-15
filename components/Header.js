@@ -4,8 +4,8 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
 const NAV = [
-  { id: 'about', label: 'เกี่ยวกับเรา' },
   { id: 'products', label: 'สินค้าและบริการ' },
+  { id: 'about', label: 'ขั้นตอนสั่งผลิต' },
   { id: 'standard', label: 'มาตรฐาน' },
   { id: 'contact', label: 'ติดต่อเรา' },
 ];

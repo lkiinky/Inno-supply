@@ -52,8 +52,8 @@ export default function QuoteForm() {
 
   return (
     <form className="contact-form" onSubmit={submit} data-hide-mbar>
-      <h3 style={{ margin: '0 0 5px' }}>ส่งคำขอใบเสนอราคา</h3>
-      <p className="form-lead">กรอกข้อมูลเบื้องต้น ทีมขายจะติดต่อกลับพร้อมใบเสนอราคา</p>
+      <h3 style={{ margin: '0 0 5px' }}>ข้อมูลสำหรับประเมินราคา</h3>
+      <p className="form-lead">กรุณากรอกช่องที่มีเครื่องหมาย * เพื่อให้ทีมขายติดต่อกลับ</p>
       <div className="field-grid">
         <div className="field"><label htmlFor="name">ชื่อผู้ติดต่อ *</label><input id="name" name="name" required maxLength={100} placeholder="ชื่อ-นามสกุล" autoComplete="name" /></div>
         <div className="field"><label htmlFor="company">บริษัท</label><input id="company" name="company" maxLength={150} placeholder="ชื่อบริษัท" autoComplete="organization" /></div>
@@ -78,7 +78,6 @@ export default function QuoteForm() {
           {error} — หรือโทร <a href={SITE.phoneHref}><b>{SITE.phone}</b></a> / อีเมล <a href={'mailto:' + SITE.email}>{SITE.email}</a>
         </div>
       )}
-      <p className="form-note">ต้องการคุยเร็วกว่า? โทร <a href={SITE.phoneHref}><b>{SITE.phone}</b></a></p>
     </form>
   );
 }
