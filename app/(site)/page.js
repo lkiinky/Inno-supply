@@ -1,3 +1,4 @@
+import './home.css';
 import Link from 'next/link';
 import { PRODUCTS } from '@/lib/products';
 import { SITE } from '@/lib/site';
@@ -8,38 +9,35 @@ const SAMPLE = PRODUCTS[0].sample;
 
 export default function Home() {
   return (
-    <>
-      <section className="hero" id="home">
-        <div className="wrap hero-grid">
-          <div className="hero-text">
-            <span className="eyebrow hero-eyebrow">INNO SUPPLY · WOODEN PALLET SOLUTION</span>
-            <h1>
-              <span className="nw">พาเลทไม้และ</span><span className="nw">บรรจุภัณฑ์ไม้</span>
-              <br />
-              <span className="nw">สำหรับงานอุตสาหกรรม</span>
-            </h1>
-            <p className="hero-copy">
-              ผลิตและจำหน่ายพาเลทไม้ 2 ทาง / 4 ทาง ลังไม้ ขาไม้พาเลท และแพ็คกิ้งไม้ รับผลิตตามแบบและขนาดที่ต้องการ
-            </p>
-            <div className="hero-actions" data-hide-mbar>
-              <a className="btn light" href="#products">ชมสินค้า</a>
-              <a className="btn ghost" href="#contact">ขอใบเสนอราคา</a>
-            </div>
-            <div className="hero-chips">
-              <span>✓ รับผลิตตามแบบ</span><span>✓ จัดส่งทั่วประเทศไทย</span>
-              <span>✓ อบ ISPM-15 / ตรา IPPC สำหรับงานส่งออก</span>
+    <div className="inno-home">
+      <section className="showroom" id="home">
+        <div className="showroom-image">
+          <img src="/img-factory.jpg" width="1200" height="670" fetchPriority="high" alt="พาเลทไม้หลายขนาดภายในโรงงาน" />
+        </div>
+        <div className="wrap">
+          <div className="showroom-copy">
+            <span className="eyebrow">INNO SUPPLY · สมุทรสาคร</span>
+            <h1>พาเลทไม้และลังไม้<br /><span>ผลิตตามแบบของคุณ</span></h1>
+            <p>ผลิตพาเลทไม้ 2 ทางและ 4 ทาง พร้อมบรรจุภัณฑ์ไม้สำหรับงานอุตสาหกรรมตามขนาดสินค้าและวิธีขนย้าย</p>
+            <div className="showroom-actions" data-hide-mbar>
+              <a className="btn" href="#contact">ขอใบเสนอราคา <span aria-hidden="true">↗</span></a>
+              <a className="btn outline" href="#products">ดูสินค้า <span aria-hidden="true">↓</span></a>
             </div>
           </div>
-          <div className="hero-photo"><img src="/img-factory.jpg" alt="พาเลทไม้ในโรงงานผลิต" /></div>
         </div>
       </section>
-
+      <div className="home-facts">
+        <div className="wrap">
+          <div><b>ผลิตตามขนาด</b><span>ส่งแบบหรือแจ้งขนาดที่ต้องการ</span></div>
+          <div><b>จัดส่งทั่วประเทศ</b><span>บริการจัดส่งขั้นต่ำ 200 ตัว</span></div>
+          <div><b>งานส่งออก ISPM-15</b><span>เลือกบริการอบความร้อนและประทับตรา IPPC</span></div>
+        </div>
+      </div>
       <section className="section products" id="products">
         <div className="wrap">
           <div className="section-head">
             <span className="eyebrow">OUR PRODUCTS</span>
-            <h2>สินค้าและบริการของเรา</h2>
-            <p>เลือกผลิตภัณฑ์ที่เหมาะกับการจัดเก็บ เคลื่อนย้าย และปกป้องสินค้า หรือส่งแบบให้ทีมงานประเมินงานผลิต</p>
+            <h2>เลือกสินค้าและบริการ</h2>
           </div>
           <div className="product-grid">
             {PRODUCTS.map((p) => (
@@ -48,7 +46,7 @@ export default function Home() {
                 <div className="product-body">
                   <h3>{p.short || p.name}</h3>
                   <p>{p.card}</p>
-                  <span className="text-link">ดูรายละเอียด →</span>
+                  <span className="text-link">ดูรายละเอียด <span aria-hidden="true">↗</span></span>
                 </div>
               </Link>
             ))}
@@ -56,27 +54,18 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="proof">
-        <div className="wrap proof-grid">
-          <div className="proof-item"><strong>ผลิตตามแบบ</strong><span>ปรับขนาดให้เหมาะกับสินค้า</span></div>
-          <div className="proof-item"><strong>ส่งทั่วประเทศไทย</strong><span>บริการส่งขั้นต่ำ 200 ตัวขึ้นไป</span></div>
-          <div className="proof-item"><strong>ISPM-15</strong><span>อบความร้อนสำหรับงานส่งออก เมื่อระบุในคำสั่งผลิต</span></div>
-          <div className="proof-item"><strong>สมุทรสาคร</strong><span>สำนักงานใหญ่ อ.บ้านแพ้ว</span></div>
-        </div>
-      </section>
-
       <section className="section" id="about">
         <div className="wrap about-grid">
           <div className="about-visual">
             <img className="about-drawing" src="/pallet-drawing.jpg" alt="แบบ Drawing Sheet พาเลทไม้ 4 ทาง ขนาด 1000 x 1200 x 120 มม." loading="lazy" />
-            <div className="about-note"><b>INNO SUPPLY</b><br />Wooden Pallet Solution</div>
+            <a className="text-link" href="/pallet-drawing.jpg" target="_blank" rel="noopener">เปิดแบบขนาดเต็ม ↗</a>
           </div>
           <div className="about-copy">
             <span className="eyebrow">HOW WE WORK</span>
-            <h2>สั่งผลิตง่าย<br /><span className="nw">ใน 4 ขั้นตอน</span></h2>
+            <h2>สั่งผลิตใน 4 ขั้นตอน</h2>
             <p>บริษัท อินโนซัพพลาย จำกัด ผลิตพาเลทไม้ ลังไม้ และบรรจุภัณฑ์ไม้ โดยออกแบบให้เหมาะกับลักษณะสินค้าและการขนส่งของลูกค้าแต่ละราย</p>
             <div className="checklist">
-              {['ส่งขนาด รูปถ่าย หรือ Drawing', 'ทีมงานประเมินแบบและส่งใบเสนอราคา', 'ยืนยันสเปกก่อนผลิต', 'ผลิตและจัดส่งทั่วประเทศไทย'].map((t, i) => (
+              {['แจ้งขนาด จำนวน และลักษณะสินค้า', 'ทีมงานประเมินแบบและส่งใบเสนอราคา', 'ยืนยันสเปกก่อนผลิต', 'ผลิตและจัดส่งทั่วประเทศไทย'].map((t, i) => (
                 <div className="check" key={t}><i>{i + 1}</i><span>{t}</span></div>
               ))}
             </div>
@@ -92,9 +81,9 @@ export default function Home() {
             <p>บริการด้านล่างเลือกได้ตามงาน แจ้งความต้องการตอนขอใบเสนอราคา</p>
           </div>
           <div className="feature-grid">
-            <div className="feature"><div className="feature-icon">⚙</div><h3>ผลิตตามสเปกการใช้งาน</h3><p>กำหนดขนาดและรูปแบบพาเลทให้สอดคล้องกับสินค้าและวิธีการขนย้าย</p></div>
-            <div className="feature"><div className="feature-icon">♨</div><h3>อบความร้อน ISPM-15</h3><p>สำหรับงานส่งออกที่ต้องใช้ Heat Treatment ตาม ISPM-15 ไม่ได้รวมในทุกงาน โปรดระบุเมื่อสั่งผลิต</p></div>
-            <div className="feature"><div className="feature-icon">✳</div><h3>ประทับตรา IPPC</h3><p>ประทับตรา IPPC บนพาเลทที่ผ่านการอบตาม ISPM-15 สำหรับงานส่งออก</p></div>
+            <div className="feature"><div className="feature-icon" aria-hidden="true">01</div><h3>ผลิตตามสเปกการใช้งาน</h3><p>กำหนดขนาดและรูปแบบพาเลทให้สอดคล้องกับสินค้าและวิธีการขนย้าย</p></div>
+            <div className="feature"><div className="feature-icon" aria-hidden="true">02</div><h3>อบความร้อน ISPM-15</h3><p>สำหรับงานส่งออกที่ต้องใช้ Heat Treatment ตาม ISPM-15 ไม่ได้รวมในทุกงาน โปรดระบุเมื่อสั่งผลิต</p></div>
+            <div className="feature"><div className="feature-icon" aria-hidden="true">03</div><h3>ประทับตรา IPPC</h3><p>ประทับตรา IPPC บนพาเลทที่ผ่านการอบตาม ISPM-15 สำหรับงานส่งออก</p></div>
           </div>
           <div className="spec-wrap" style={{ marginTop: 28 }}>
             <div className="spec-panel">
@@ -115,24 +104,16 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="cta">
-        <div className="wrap cta-inner">
-          <div>
-            <h2><span className="nw">มีแบบพาเลท</span><span className="nw">ที่ต้องการอยู่แล้ว?</span></h2>
-            <p>ส่งขนาด รูปภาพ หรือ Drawing ให้ทีมงานช่วยประเมินงานผลิตได้</p>
-          </div>
-          <a className="btn light" href="#contact">ขอใบเสนอราคา ↗</a>
-        </div>
-      </section>
-
       <section className="section" id="contact" data-hide-mbar>
         <div className="wrap contact-grid">
-          <div>
+          <div className="contact-heading">
             <span className="eyebrow">CONTACT INNO SUPPLY</span>
             <div className="section-head" style={{ marginBottom: 15 }}>
-              <h2>พูดคุยกับทีมงาน</h2>
-              <p>ติดต่อสอบถามสินค้า ขอรายละเอียดเพิ่มเติม หรือส่งข้อมูลเพื่อประเมินราคา</p>
+              <h2>ขอใบเสนอราคา</h2>
+              <p>กรอกแบบฟอร์มเพื่อให้ทีมขายประเมินราคา หรือส่งรูปและแบบงานทางอีเมล</p>
             </div>
+          </div>
+          <div className="contact-details">
             <div className="contact-info">
               <div className="contact-item"><div className="ci">☎</div><div><strong>โทรศัพท์</strong><span><a href={SITE.phoneHref}>{SITE.phone}</a></span></div></div>
               <div className="contact-item"><div className="ci">✉</div><div><strong>อีเมล</strong><span><a href={'mailto:' + SITE.email}>{SITE.email}</a></span></div></div>
@@ -142,15 +123,23 @@ export default function Home() {
                 <div>
                   <strong>สำนักงานใหญ่</strong>
                   <span>{SITE.address[0]}<br />{SITE.address[1]}</span><br />
-                  <a className="text-link" target="_blank" rel="noopener" href={SITE.mapUrl}>ดูแผนที่ →</a>
+                  <a className="text-link" target="_blank" rel="noopener" href={SITE.mapUrl}>เปิดใน Google Maps ↗</a>
                 </div>
               </div>
             </div>
+            <p className="map-caption">บริเวณสำนักงาน · ตำบลหลักสาม อำเภอบ้านแพ้ว</p>
+            <iframe
+              className="office-map"
+              title="แผนที่บริเวณตำบลหลักสาม อำเภอบ้านแพ้ว สมุทรสาคร"
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+              src={'https://www.google.com/maps?output=embed&hl=th&q=' + encodeURIComponent('ตำบลหลักสาม อำเภอบ้านแพ้ว สมุทรสาคร') + '&z=12'}
+            />
           </div>
           <QuoteForm />
         </div>
       </section>
       <MobileBar quoteHref="#contact" />
-    </>
+    </div>
   );
 }
