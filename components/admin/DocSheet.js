@@ -5,14 +5,14 @@ import { docTitle, dueDate, fmtTaxId, slashDate } from '@/lib/docs';
 import { SITE } from '@/lib/site';
 
 // จำนวนบรรทัดต่อหน้า A4: หน้าสุดท้ายมีสรุปยอด+ช่องเซ็น จึงได้น้อยกว่าหน้าที่ต่อเนื่อง
+// จำนวนแถว/หน้า เผื่อขอบไว้ ไม่ให้ตาราง+สรุปยอด+ช่องเซ็น (สูง 180px) ดันเกินหน้า A4 ตอนพิมพ์
 const ROWS = {
-  quote: { last: 13, cont: 24 },
-  invoice: { last: 15, cont: 23 }, // หัวใบกำกับสูงกว่า (มีแถวข้อมูล 6 ช่อง)
+  quote: { last: 12, cont: 24 },
+  invoice: { last: 13, cont: 23 }, // หัวใบกำกับสูงกว่า (แถวข้อมูล 6 ช่อง + ตาราง meta) จึงเผื่อขอบมากกว่า
 };
 const rowsOf = (s) => ROWS[s.doc_type === 'quote' ? 'quote' : 'invoice'];
 // ใบเสนอราคาแบบราคาต่อหน่วยไม่มีกล่องสรุปยอด หน้าสุดท้ายจึงใส่ได้มากกว่าเล็กน้อย
-// (เผื่อขอบไว้ ไม่ให้ตาราง+หมายเหตุ+ช่องเซ็นสูง 180px ดันเกินหน้า A4)
-const rowsLast = (s) => rowsOf(s).last + (s.doc_type === 'quote' && s.unit_only ? 3 : 0);
+const rowsLast = (s) => rowsOf(s).last + (s.doc_type === 'quote' && s.unit_only ? 4 : 0);
 
 function paginate(lines, last, cont) {
   const pages = [];

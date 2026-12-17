@@ -3,7 +3,7 @@ import { baht, bahtText } from '@/lib/format';
 import { fmtTaxId, slashDate } from '@/lib/docs';
 import { SITE } from '@/lib/site';
 
-const ROWS = 13; // เติมบรรทัดว่างให้ขอบล่างเท่าใบเสนอราคา
+const ROWS = 12; // เติมบรรทัดว่างให้ขอบล่าง เผื่อขอบกันล้นหน้า A4 (เท่าใบเสนอราคา)
 const branchText = (b) => (b ? (/^\d+$/.test(b) ? 'สาขาที่ ' + b : b) : '');
 const Box = ({ on }) => <span className="rc-box">{on ? '✓' : ''}</span>;
 
