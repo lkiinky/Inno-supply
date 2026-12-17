@@ -198,7 +198,7 @@ function Page({ s, copy, rows, page, total }) {
             <tr key={l.id}>
               <td className="c">{l.no}</td>
               <td>{l.name}</td>
-              <td className="c">{l.unit}</td>
+              <td className="c">{l.unit ? '1 ' + l.unit : '1'}</td>
               <td className="r">{baht(l.unit_price)}</td>
               {hasDisc && <td className="r">{Number(l.discount_pct) ? Number(l.discount_pct) + '%' : '–'}</td>}
               {hasDisc && <td className="r">{baht(l.amount)}</td>}
