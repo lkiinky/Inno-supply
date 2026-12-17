@@ -10,8 +10,9 @@ const ROWS = {
   invoice: { last: 15, cont: 23 }, // หัวใบกำกับสูงกว่า (มีแถวข้อมูล 6 ช่อง)
 };
 const rowsOf = (s) => ROWS[s.doc_type === 'quote' ? 'quote' : 'invoice'];
-// ใบเสนอราคาแบบราคาต่อหน่วยไม่มีกล่องสรุปยอด หน้าสุดท้ายจึงใส่ได้มากกว่า
-const rowsLast = (s) => rowsOf(s).last + (s.doc_type === 'quote' && s.unit_only ? 6 : 0);
+// ใบเสนอราคาแบบราคาต่อหน่วยไม่มีกล่องสรุปยอด หน้าสุดท้ายจึงใส่ได้มากกว่าเล็กน้อย
+// (เผื่อขอบไว้ ไม่ให้ตาราง+หมายเหตุ+ช่องเซ็นสูง 180px ดันเกินหน้า A4)
+const rowsLast = (s) => rowsOf(s).last + (s.doc_type === 'quote' && s.unit_only ? 3 : 0);
 
 function paginate(lines, last, cont) {
   const pages = [];
