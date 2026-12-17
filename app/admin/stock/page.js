@@ -272,7 +272,7 @@ export default function StockPage() {
                       <tr key={it.id} className={it.active ? '' : 'muted-row'}>
                         <td><b>{it.name}</b><small className="sub-note">{it.sku ? <span className="sku">{it.sku}</span> : <button type="button" className="code-add" onClick={() => setModal({ type: 'edit', item: it })}>+ ใส่รหัส</button>}{it.spec && <> · {it.spec}</>}</small></td>
                         <td className="hide-sm">{it.category}</td>
-                        <td className="r">฿{baht(it.price)}<small className="sub-note">ปรับ {slashDate(isoTh(it.price_updated_at))}</small></td>
+                        <td className="r">฿{baht(it.price)}{it.unit ? ' / 1 ' + it.unit : ''}<small className="sub-note">ปรับ {slashDate(isoTh(it.price_updated_at))}</small></td>
                         <td className="r hide-sm">
                           {it.track_stock
                             ? <><span className={'qty ' + state}>{num(it.qty)}</span> <small>{it.unit}</small></>
