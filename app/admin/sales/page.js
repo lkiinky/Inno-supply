@@ -162,7 +162,7 @@ export default function DocsPage() {
       </PageHead>
       {ViewSeg}
       <div className="toolbar">
-        <label className="month-pick">เดือน <input type="month" value={month} max={todayISO().slice(0, 7)} onChange={(e) => e.target.value && setMonth(e.target.value)} /></label>
+        <label className="month-pick">เดือน <input type="month" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} /></label>
         <input type="search" className="search" placeholder="ค้นหาเลขที่ ลูกค้า พนักงานขาย ผู้ออก…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="ค้นหาเอกสาร" />
       </div>
       <Loading error={error} loading={loading}>
