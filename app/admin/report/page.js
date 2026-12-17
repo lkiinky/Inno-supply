@@ -42,7 +42,7 @@ export default function ReportPage() {
         <button className="btn" onClick={downloadCsv}><Icon name="download" /> รายงานภาษีขาย (Excel)</button>
       </PageHead>
       <div className="toolbar">
-        <label className="month-pick">เดือน <input type="month" value={month} max={todayISO().slice(0, 7)} onChange={(e) => e.target.value && setMonth(e.target.value)} /></label>
+        <label className="month-pick">เดือน <input type="month" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} /></label>
       </div>
       <Msg msg={msg} />
       <Loading error={error} loading={loading}>
