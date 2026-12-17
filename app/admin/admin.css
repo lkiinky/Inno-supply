@@ -53,6 +53,9 @@ a.kpi:hover{border-color:var(--green2)}
 .adm input[type=search],.month-pick input{font:inherit;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:#fff}
 .month-pick{display:flex;align-items:center;gap:8px;font-weight:600}
 .month-pick input{width:auto}
+.mp-nav{display:inline-flex;align-items:center;justify-content:center;width:36px;height:40px;font-size:1.35rem;line-height:1;color:var(--green);background:#fff;border:1px solid var(--line);border-radius:10px;cursor:pointer;padding:0}
+.mp-nav:hover{background:var(--mint);border-color:var(--green2)}
+.mp-nav:active{transform:translateY(1px)}
 .seg{display:inline-flex;background:#eef2ec;border-radius:11px;padding:3px;gap:2px}
 .seg button{font:inherit;font-size:.9rem;border:0;background:none;padding:7px 12px;border-radius:9px;cursor:pointer;color:var(--muted);font-weight:600}
 .seg button[aria-selected="true"]{background:#fff;color:var(--green);box-shadow:0 1px 3px #0001}

@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { downloadFile } from '@/components/admin/AdminShell';
 import Icon from '@/components/admin/Icon';
-import { useApi, Loading, PageHead, Msg } from '@/components/admin/ui';
+import { useApi, Loading, PageHead, Msg, MonthPicker } from '@/components/admin/ui';
 import { baht, num, thaiMonth, todayISO } from '@/lib/format';
 
 function Table({ title, head, rows, empty }) {
@@ -42,7 +42,7 @@ export default function ReportPage() {
         <button className="btn" onClick={downloadCsv}><Icon name="download" /> รายงานภาษีขาย (Excel)</button>
       </PageHead>
       <div className="toolbar">
-        <label className="month-pick">เดือน <input type="month" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} /></label>
+        <MonthPicker value={month} onChange={setMonth} />
       </div>
       <Msg msg={msg} />
       <Loading error={error} loading={loading}>

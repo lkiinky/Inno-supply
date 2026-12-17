@@ -101,3 +101,21 @@ export function Field({ label, hint, children, wide }) {
     </label>
   );
 }
+
+// ตัวเลือกเดือน: ปุ่ม ‹ › เลื่อนทีละเดือน (กดง่าย) + ช่องปฏิทินไว้กระโดดไกล — ใช้ทุกหน้าหลังบ้าน
+export function MonthPicker({ value, onChange }) {
+  const shift = (n) => {
+    const [y, m] = (value || '').split('-').map(Number);
+    if (!y || !m) return;
+    const d = new Date(y, m - 1 + n, 1);
+    onChange(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`);
+  };
+  return (
+    <div className="month-pick">
+      <span>เดือน</span>
+      <button type="button" className="mp-nav" aria-label="เดือนก่อนหน้า" onClick={() => shift(-1)}>‹</button>
+      <input type="month" value={value} onChange={(e) => e.target.value && onChange(e.target.value)} aria-label="เลือกเดือน" />
+      <button type="button" className="mp-nav" aria-label="เดือนถัดไป" onClick={() => shift(1)}>›</button>
+    </div>
+  );
+}

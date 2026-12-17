@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useAdmin } from '@/components/admin/AdminShell';
-import { useApi, Loading, PageHead } from '@/components/admin/ui';
+import { useApi, Loading, PageHead, MonthPicker } from '@/components/admin/ui';
 import CertForm from '@/components/admin/CertForm';
 import { baht, thaiMonth, todayISO } from '@/lib/format';
 import { slashDate } from '@/lib/docs';
@@ -16,7 +16,7 @@ function PickInvoice({ onPick }) {
   return (
     <>
       <div className="toolbar">
-        <label className="month-pick">เดือน <input type="month" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} /></label>
+        <MonthPicker value={month} onChange={setMonth} />
       </div>
       <Loading error={error} loading={loading}>
         {rows.length ? (

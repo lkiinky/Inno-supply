@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { Fragment, useEffect, useState } from 'react';
-import { useApi, Loading, PageHead } from '@/components/admin/ui';
+import { useApi, Loading, PageHead, MonthPicker } from '@/components/admin/ui';
 import DocTabs from '@/components/admin/DocTabs';
 import { baht, num, thaiMonth, todayISO } from '@/lib/format';
 import { slashDate } from '@/lib/docs';
@@ -162,7 +162,7 @@ export default function DocsPage() {
       </PageHead>
       {ViewSeg}
       <div className="toolbar">
-        <label className="month-pick">เดือน <input type="month" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} /></label>
+        <MonthPicker value={month} onChange={setMonth} />
         <input type="search" className="search" placeholder="ค้นหาเลขที่ ลูกค้า พนักงานขาย ผู้ออก…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="ค้นหาเอกสาร" />
       </div>
       <Loading error={error} loading={loading}>
