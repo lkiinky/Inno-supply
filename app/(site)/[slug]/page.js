@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { PRODUCTS, getProduct } from '@/lib/products';
@@ -39,7 +40,7 @@ export default async function ProductPage({ params }) {
 
       <section className="p-hero">
         <div className="wrap p-hero-grid">
-          <div className="p-hero-img"><img src={p.image} alt={p.alt} /></div>
+          <div className="p-hero-img"><Image src={p.image} width={800} height={533} sizes="(max-width: 900px) 100vw, 580px" priority alt={p.alt} /></div>
           <div className="p-hero-text">
             <span className="eyebrow">OUR PRODUCTS</span>
             <h1>{p.name}</h1>
@@ -112,7 +113,7 @@ export default async function ProductPage({ params }) {
           <div className="other-grid" style={{ marginTop: 18 }}>
             {others.map((o) => (
               <Link className="other" key={o.slug} href={'/' + o.slug}>
-                <img src={o.image} alt={o.alt} loading="lazy" /><b>{o.name}</b>
+                <Image width={400} height={260} sizes="(max-width: 1200px) 33vw, 380px" src={o.image} alt={o.alt} loading="lazy" /><b>{o.name}</b>
               </Link>
             ))}
           </div>

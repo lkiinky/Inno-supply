@@ -8,17 +8,30 @@ export const isDesktop = () => typeof window !== 'undefined' && !!window.matchMe
 // โหลดข้อมูลจาก API พร้อม loading / error / reload
 export function useApi(path) {
   const { api } = useAdmin();
-  const [data, setData] = useState(null);
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(true);
-  const reload = useCallback(() => {
+  const [result, setResult] = useState(null);
+  const [version, setVersion] = useState(0);
+  const reload = useCallback(() => setVersion((n) => n + 1), []);
+
+  useEffect(() => {
+    setResult(null);
     if (!path) return;
-    setLoading(true);
-    setError('');
-    api(path).then(setData).catch((e) => setError(e.message)).finally(() => setLoading(false));
-  }, [api, path]);
-  useEffect(reload, [reload]);
-  return { data, error, loading, reload, setData };
+    const controller = new AbortController();
+    const { signal } = controller;
+    api(path, { signal }).then(
+      (data) => { if (!signal.aborted) setResult({ path, version, data, error: '' }); },
+      (e) => { if (!signal.aborted) setResult({ path, version, data: null, error: e.message }); },
+    );
+    return () => controller.abort();
+  }, [api, path, version]);
+
+  // ระหว่างเปลี่ยนแท็บ/เดือน อย่าแสดงผลจากคำขอเดิมแม้เพียงเฟรมเดียว
+  const current = result?.path === path && result?.version === version;
+  return {
+    data: current ? result.data : null,
+    error: current ? result.error : '',
+    loading: !!path && !current,
+    reload,
+  };
 }
 
 export function Msg({ msg }) {

@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import './home.css';
 import Link from 'next/link';
 import { PRODUCTS } from '@/lib/products';
@@ -12,7 +13,7 @@ export default function Home() {
     <div className="inno-home">
       <section className="showroom" id="home">
         <div className="showroom-image">
-          <img src="/img-factory.jpg" width="1200" height="670" fetchPriority="high" alt="พาเลทไม้หลายขนาดภายในโรงงาน" />
+          <Image src="/img-factory.jpg" width={1200} height={670} sizes="(max-width: 760px) 100vw, 64vw" priority alt="พาเลทไม้หลายขนาดภายในโรงงาน" />
         </div>
         <div className="wrap">
           <div className="showroom-copy">
@@ -42,7 +43,7 @@ export default function Home() {
           <div className="product-grid">
             {PRODUCTS.map((p) => (
               <Link className="product-card" key={p.slug} href={'/' + p.slug}>
-                <div className="product-art"><img src={p.image} alt={p.alt} loading="lazy" /></div>
+                <div className="product-art"><Image src={p.image} alt={p.alt} width={400} height={290} sizes="(max-width: 370px) 100vw, (max-width: 960px) 48vw, 278px" /></div>
                 <div className="product-body">
                   <h3>{p.short || p.name}</h3>
                   <p>{p.card}</p>
@@ -57,7 +58,7 @@ export default function Home() {
       <section className="section" id="about">
         <div className="wrap about-grid">
           <div className="about-visual">
-            <img className="about-drawing" src="/pallet-drawing.jpg" alt="แบบ Drawing Sheet พาเลทไม้ 4 ทาง ขนาด 1000 x 1200 x 120 มม." loading="lazy" />
+            <Image width={1179} height={778} sizes="(max-width: 700px) 100vw, 560px" quality={85} className="about-drawing" src="/pallet-drawing.jpg" alt="แบบ Drawing Sheet พาเลทไม้ 4 ทาง ขนาด 1000 x 1200 x 120 มม." loading="lazy" />
             <a className="text-link" href="/pallet-drawing.jpg" target="_blank" rel="noopener">เปิดแบบขนาดเต็ม ↗</a>
           </div>
           <div className="about-copy">

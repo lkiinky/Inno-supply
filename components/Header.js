@@ -1,4 +1,5 @@
 'use client';
+import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -55,7 +56,7 @@ export default function Header() {
     <header className={'navbar' + (scrolled ? ' scrolled' : '')}>
       <div className="wrap navinner">
         <Link className="brand" href="/" aria-label="INNO SUPPLY หน้าแรก" onClick={close}>
-          <img className="brand-logo" src="/logo.png" alt="INNO SUPPLY" />
+          <Image className="brand-logo" src="/logo.png" width={104} height={64} alt="INNO SUPPLY" />
         </Link>
         <button
           className="nav-toggle"

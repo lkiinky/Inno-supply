@@ -12,6 +12,21 @@ const A4_PX = 800; // 210mm + ขอบ
 const NARROW = '(max-width: 833px)';
 let fontCSS = null; // Promise ของ CSS ฟอนต์ที่ฝังในภาพ (ทำครั้งเดียวต่อการเปิดหน้าเว็บ)
 
+// เก็บเฉพาะภาพของหน้าใน iframe ที่ยังมี observer เฝ้าการแก้ไขอยู่
+const previews = new WeakMap();
+
+export async function pageRenderer(page) {
+  const [{ toJpeg, getFontEmbedCSS }] = await Promise.all([
+    import('html-to-image'), page.ownerDocument.fonts?.ready,
+  ]);
+  fontCSS ||= getFontEmbedCSS(page).catch(() => { fontCSS = null; return undefined; });
+  const fontEmbedCSS = await fontCSS;
+  return (el) => previews.get(el) ?? toJpeg(el, {
+    quality: 0.9, pixelRatio: 2, backgroundColor: '#ffffff', fontEmbedCSS,
+    style: { margin: '0', border: '0', boxShadow: 'none' },
+  });
+}
+
 function Framed({ id, children }) {
   const frame = useRef(null);
   const [root, setRoot] = useState(null);
@@ -39,36 +54,42 @@ function Framed({ id, children }) {
   useEffect(() => {
     if (!root) return;
     let timer;
-    let alive = true;
+    let revision = 0;
+    let cached = [];
+    const invalidate = () => {
+      revision++;
+      clearTimeout(timer);
+      cached.forEach((el) => previews.delete(el));
+      cached = [];
+    };
     const render = async () => {
+      const version = revision;
       const pages = [...root.querySelectorAll('.doc')];
       setHeight(root.scrollHeight || 1200);
       if (!pages.length) return;
       try {
-        const { toJpeg, getFontEmbedCSS } = await import('html-to-image');
-        const doc = frame.current.contentDocument;
-        if (doc.fonts?.ready) await doc.fonts.ready;
-        // ฟอนต์ฝังในภาพครั้งเดียว ใช้ซ้ำทุกหน้า/ทุกครั้งที่ทำภาพใหม่ (เร็วขึ้นมาก)
-        fontCSS ||= getFontEmbedCSS(pages[0]).catch(() => { fontCSS = null; return undefined; });
-        const fontEmbedCSS = await fontCSS;
+        const capture = await pageRenderer(pages[0]);
         const out = [];
         for (const el of pages) {
-          out.push(await toJpeg(el, {
-            quality: 0.88, pixelRatio: 2, backgroundColor: '#ffffff', fontEmbedCSS,
-            style: { margin: '0', border: '0', boxShadow: 'none' },
-          }));
+          if (version !== revision) return;
+          const image = await capture(el);
+          if (version !== revision) return;
+          previews.set(el, image);
+          cached.push(el);
+          out.push(image);
         }
-        if (alive) { setImgs(out); setFailed(false); }
+        setImgs(out);
+        setFailed(false);
       } catch (e) {
         console.error('doc preview', e);
-        if (alive) setFailed(true);
+        if (version === revision) setFailed(true);
       }
     };
-    const later = () => { clearTimeout(timer); timer = setTimeout(render, 350); };
+    const later = () => { invalidate(); timer = setTimeout(render, 350); };
     const mo = new MutationObserver(later);
     mo.observe(root, { childList: true, subtree: true, characterData: true, attributes: true });
     later();
-    return () => { alive = false; clearTimeout(timer); mo.disconnect(); };
+    return () => { invalidate(); mo.disconnect(); };
   }, [root]);
 
   return (

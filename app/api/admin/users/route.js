@@ -4,10 +4,11 @@ import { adminRoute, json, readBody, str, isEmail, hashPassword, checkNewPasswor
 export const dynamic = 'force-dynamic';
 
 // ผู้ใช้ทั้งหมด (ผู้ดูแลเท่านั้น)
-export const GET = adminRoute(async () => json(await query(
-  `SELECT u.id, u.email, u.name, u.role, u.phone, u.active, u.last_login_at, u.created_at,
+export const GET = adminRoute(async (req, ctx, me) => json(await query(
+  `SELECT u.id, u.email, u.name, u.role, u.phone, u.active, u.created_at,
+          CASE WHEN u.role <> 'super' OR $1::boolean THEN u.last_login_at END AS last_login_at,
           (SELECT COUNT(*)::int FROM sales s WHERE s.created_by = u.id) AS docs
-     FROM users u ORDER BY u.active DESC, u.role, u.name`)), { role: 'admin' });
+     FROM users u ORDER BY u.active DESC, u.role, u.name`, [me.role === 'super'])), { role: 'admin' });
 
 // เพิ่มผู้ใช้ { email, name, role, password }
 export const POST = adminRoute(async (req, ctx, me) => {

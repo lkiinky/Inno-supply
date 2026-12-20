@@ -10,7 +10,8 @@ export const GET = adminRoute(async () => {
   const [[month], [stock], low, recent, [leads]] = await Promise.all([
     query(
       `SELECT COUNT(*)::int AS count, COALESCE(SUM(total),0) AS total
-         FROM sales WHERE doc_type='invoice' AND to_char(doc_date,'YYYY-MM')=$1 AND status='active'`, [ym]),
+         FROM sales WHERE doc_type='invoice' AND status='active'
+           AND doc_date >= $1::date AND doc_date < ($1::date + interval '1 month')`, [ym + '-01']),
     query(
       `SELECT COUNT(*)::int AS items, COALESCE(SUM(qty),0)::int AS units,
               COUNT(*) FILTER (WHERE qty <= min_qty)::int AS low

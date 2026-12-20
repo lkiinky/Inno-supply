@@ -1,4 +1,5 @@
 'use client';
+import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { SITE } from '@/lib/site';
@@ -10,7 +11,7 @@ export default function Footer() {
       <div className="wrap">
         <div className="footer-top">
           <div>
-            <div className="footer-logo"><img src="/logo.png" alt="INNO SUPPLY" /></div>
+            <div className="footer-logo"><Image src="/logo.png" width={104} height={64} alt="INNO SUPPLY" /></div>
             <div className="footer-brand">{SITE.legal}</div>
             <p>
               WOODEN PALLET SOLUTION FOR A BETTER TOMORROW

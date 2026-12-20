@@ -1,4 +1,5 @@
 'use client';
+import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
@@ -35,9 +36,9 @@ function deviceId() {
 }
 
 // เรียก API หลังบ้าน (browser ส่ง cookie session ไปเอง)
-async function call(path, { method = 'GET', body } = {}) {
+async function call(path, { method = 'GET', body, signal } = {}) {
   const r = await fetch(path, {
-    method,
+    method, signal,
     cache: 'no-store',
     credentials: 'same-origin',
     headers: { 'X-Device': deviceId(), ...(body ? { 'Content-Type': 'application/json' } : {}) },
@@ -232,7 +233,7 @@ export default function AdminShell({ children }) {
     <div className="adm-page">
       <header className="navbar adm-top no-print">
         <div className="wrap navinner">
-          <Link className="brand" href="/admin"><img className="brand-logo" src="/logo.png" alt="INNO SUPPLY" /><span className="adm-badge">หลังบ้าน</span></Link>
+          <Link className="brand" href="/admin"><Image className="brand-logo" src="/logo.png" width={104} height={64} alt="INNO SUPPLY" /><span className="adm-badge">หลังบ้าน</span></Link>
           <nav className="adm-nav">
             <a href="/" target="_blank">ดูเว็บ ↗</a>
             {user && (

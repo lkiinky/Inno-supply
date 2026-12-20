@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, Suspense, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { useApi, Loading, PageHead, MonthPicker } from '@/components/admin/ui';
 import DocTabs from '@/components/admin/DocTabs';
 import { baht, num, thaiMonth, todayISO } from '@/lib/format';
@@ -17,15 +18,16 @@ function poCalc(r) {
 }
 
 export default function DocsPage() {
-  const [type, setType] = useState('quote');
+  return <Suspense fallback={<Loading loading />}><SalesList /></Suspense>;
+}
+
+function SalesList() {
+  const type = useSearchParams().get('type') === 'invoice' ? 'invoice' : 'quote';
   const [view, setView] = useState('list'); // list = รายการใบ, po = เปิด PO / ค้างส่ง (เฉพาะใบเสนอราคา)
   const [poFilter, setPoFilter] = useState('open'); // ในมุมมอง PO: open = ค้างส่ง, all = ทั้งหมด
   const [openId, setOpenId] = useState(null); // แถว PO ที่กดขยายดูงวด
   const [month, setMonth] = useState(todayISO().slice(0, 7));
   const [q, setQ] = useState('');
-  useEffect(() => {
-    if (new URLSearchParams(window.location.search).get('type') === 'invoice') setType('invoice');
-  }, []);
   const isQuote = type === 'quote';
   const poView = isQuote && view === 'po';
   // มุมมอง PO ดึงจาก /api/admin/po (ไม่จำกัดเดือน — เป็น worklist ของค้างส่ง), ที่เหลือดึงรายการใบตามเดือน
@@ -33,7 +35,6 @@ export default function DocsPage() {
   const s = q.trim().toLowerCase();
 
   function pick(t) {
-    setType(t);
     setView('list');
     setQ('');
     window.history.replaceState(null, '', '/admin/sales' + (t === 'invoice' ? '?type=invoice' : ''));
