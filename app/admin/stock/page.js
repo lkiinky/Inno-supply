@@ -1,4 +1,5 @@
 'use client';
+import { WriteOnly } from '@/components/admin/AdminShell';
 import { useEffect, useMemo, useState } from 'react';
 import { SIZE_PRODUCTS } from '@/lib/sizes';
 import { useAdmin } from '@/components/admin/AdminShell';
@@ -199,6 +200,7 @@ function History({ item, onClose }) {
 }
 
 export default function StockPage() {
+  const { readOnly } = useAdmin();
   const { data, error, loading, reload } = useApi('/api/admin/items?all=1');
   const [q, setQ] = useState('');
   const [filter, setFilter] = useState('active');
@@ -246,8 +248,8 @@ export default function StockPage() {
   return (
     <>
       <PageHead title="สินค้าและราคา" sub="ราคาตั้งต้นของสินค้า (แก้ได้ทุกครั้งตอนออกใบเสนอราคา) · ปกติผลิตตามสั่ง — นับสต็อกเฉพาะรายการที่เปิดไว้">
-        <button className="btn outline" onClick={() => setModal({ type: 'reprice' })}><Icon name="chart" /> ปรับราคาตามตลาด</button>
-        <button className="btn" onClick={() => setModal({ type: 'new' })}><Icon name="plus" /> เพิ่มสินค้า</button>
+        <WriteOnly><button className="btn outline" onClick={() => setModal({ type: 'reprice' })}><Icon name="chart" /> ปรับราคาตามตลาด</button>
+        <button className="btn" onClick={() => setModal({ type: 'new' })}><Icon name="plus" /> เพิ่มสินค้า</button></WriteOnly>
       </PageHead>
       <Msg msg={flash} />
       <div className="toolbar">
@@ -270,7 +272,7 @@ export default function StockPage() {
                     const state = it.qty <= 0 ? 'bad' : it.qty <= it.min_qty ? 'low' : 'ok';
                     return (
                       <tr key={it.id} className={it.active ? '' : 'muted-row'}>
-                        <td><b>{it.name}</b><small className="sub-note">{it.sku ? <span className="sku">{it.sku}</span> : <button type="button" className="code-add" onClick={() => setModal({ type: 'edit', item: it })}>+ ใส่รหัส</button>}{it.spec && <> · {it.spec}</>}</small></td>
+                        <td><b>{it.name}</b><small className="sub-note">{it.sku ? <span className="sku">{it.sku}</span> : <WriteOnly><button type="button" className="code-add" onClick={() => setModal({ type: 'edit', item: it })}>+ ใส่รหัส</button></WriteOnly>}{it.spec && <> · {it.spec}</>}</small></td>
                         <td className="hide-sm">{it.category}</td>
                         <td className="r">฿{baht(it.price)} / 1 {it.unit && !/^\s*\d+\s*$/.test(it.unit) ? it.unit : 'ตัว'}<small className="sub-note">ปรับ {slashDate(isoTh(it.price_updated_at))}</small></td>
                         <td className="r hide-sm">
@@ -279,17 +281,17 @@ export default function StockPage() {
                             : <span className="pill off">สั่งผลิต</span>}
                         </td>
                         <td className="r actions">
-                          {it.track_stock
+                          <WriteOnly>{it.track_stock
                             ? <button className="btn small" onClick={() => setModal({ type: 'receive', item: it })}>+ รับเข้า</button>
-                            : <button className="btn outline small" onClick={() => setModal({ type: 'edit', item: it })}>แก้ราคา</button>}
-                          <details className="more">
+                            : <button className="btn outline small" onClick={() => setModal({ type: 'edit', item: it })}>แก้ราคา</button>}</WriteOnly>
+                          {(!readOnly || it.track_stock) && <details className="more">
                             <summary aria-label="เพิ่มเติม">⋯</summary>
                             <div>
-                              <button onClick={() => setModal({ type: 'edit', item: it })}>แก้ไขข้อมูล / ราคา</button>
-                              {it.track_stock && <button onClick={() => setModal({ type: 'adjust', item: it })}>ปรับยอดตามที่นับได้</button>}
+                              <WriteOnly><button onClick={() => setModal({ type: 'edit', item: it })}>แก้ไขข้อมูล / ราคา</button></WriteOnly>
+                              <WriteOnly>{it.track_stock && <button onClick={() => setModal({ type: 'adjust', item: it })}>ปรับยอดตามที่นับได้</button>}</WriteOnly>
                               {it.track_stock && <button onClick={() => setModal({ type: 'history', item: it })}>ประวัติเข้า-ออก</button>}
                             </div>
-                          </details>
+                          </details>}
                         </td>
                       </tr>
                     );

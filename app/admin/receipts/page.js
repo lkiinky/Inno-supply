@@ -1,4 +1,5 @@
 'use client';
+import { WriteOnly } from '@/components/admin/AdminShell';
 import Link from 'next/link';
 import { useState } from 'react';
 import { useApi, Loading, PageHead, MonthPicker } from '@/components/admin/ui';
@@ -22,7 +23,7 @@ export default function ReceiptsPage() {
     <>
       <DocTabs current="receipt" />
       <PageHead title="ใบเสร็จรับเงิน" sub="รับชำระตามใบกำกับภาษี / ใบส่งของที่ออกไปแล้ว — ใบเดียวหรือหลายใบ ชำระบางส่วนได้">
-        <Link className="btn" href="/admin/receipts/new">+ ออกใบเสร็จ</Link>
+        <WriteOnly><Link className="btn" href="/admin/receipts/new">+ ออกใบเสร็จ</Link></WriteOnly>
       </PageHead>
       {unpaid.data && (
         <div className="kpis">

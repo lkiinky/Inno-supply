@@ -1,4 +1,5 @@
 'use client';
+import { WriteOnly } from '@/components/admin/AdminShell';
 import Icon from '@/components/admin/Icon';
 import Link from 'next/link';
 import { useApi, Loading, PageHead } from '@/components/admin/ui';
@@ -9,7 +10,7 @@ export default function Dashboard() {
   return (
     <div className="overview">
       <PageHead title="ภาพรวม" sub="ติดตามยอดขาย คำขอราคา และสต็อกสินค้า">
-        <Link className="btn outline" href="/admin/sales/new?type=quote">+ ใบเสนอราคา</Link><Link className="btn" href="/admin/sales/new?type=invoice">+ ใบกำกับภาษี</Link>
+        <WriteOnly><Link className="btn outline" href="/admin/sales/new?type=quote">+ ใบเสนอราคา</Link><Link className="btn" href="/admin/sales/new?type=invoice">+ ใบกำกับภาษี</Link></WriteOnly>
       </PageHead>
       <Loading error={error} loading={loading}>
         {data && (
@@ -54,7 +55,7 @@ export default function Dashboard() {
                   <ul className="list">
                     <li><Link href="/admin/leads"><div><b>คำขอราคาจากเว็บ</b><br /><small>โทรกลับแล้วออกใบเสนอราคาได้ทันที</small></div><span className="amt">{num(data.leads.open)} →</span></Link></li>
                     <li><Link href="/admin/stock"><div><b>ปรับราคาตามตลาด</b><br /><small>ราคาไม้ขึ้นลง ปรับทั้งหมวดได้ในครั้งเดียว</small></div><span className="amt">→</span></Link></li>
-                    <li><Link href="/admin/sales/new?type=quote"><div><b>ออกใบเสนอราคา</b><br /><small>แก้ราคาได้จนกว่าจะออกใบกำกับ</small></div><span className="amt">→</span></Link></li>
+                    <WriteOnly><li><Link href="/admin/sales/new?type=quote"><div><b>ออกใบเสนอราคา</b><br /><small>แก้ราคาได้จนกว่าจะออกใบกำกับ</small></div><span className="amt">→</span></Link></li></WriteOnly>
                   </ul>
                 </section>
               )}

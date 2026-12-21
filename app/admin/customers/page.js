@@ -1,4 +1,5 @@
 'use client';
+import { WriteOnly } from '@/components/admin/AdminShell';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { useAdmin } from '@/components/admin/AdminShell';
@@ -10,8 +11,38 @@ import { fmtTaxId, slashDate, DOC_TYPES } from '@/lib/docs';
 const NEW_CUST = { name: '', tax_id: '', branch: 'สำนักงานใหญ่', address: '', phone: '', email: '', contact: '', payment_term: '', salesperson: '', name_en: '', address_en: '', code: '' };
 
 // เพิ่ม (id = null) หรือแก้ไขลูกค้า
+function CustomerHistory({ id }) {
+  const [page, setPage] = useState(1);
+  const { data, loading, error } = useApi('/api/admin/customers/' + id + '?history=' + page);
+  return (
+    <details className="wide customer-history" open>
+      <summary>ประวัติเอกสารทุกเดือน · หน้า {page}</summary>
+      <Loading loading={loading} error={error}>
+        {!data?.docs.length && <p className="muted">ยังไม่มีเอกสาร</p>}
+        <ul className="list compact">
+          {data?.docs.map((d) => {
+            const receipt = d.doc_type === 'receipt';
+            return (
+              <li key={d.doc_type + d.id}>
+                <Link href={(receipt ? '/admin/receipts/' : '/admin/sales/') + d.id}>
+                  <div><b>{d.doc_no}</b> {d.status === 'void' && <span className="tag void">ยกเลิก</span>}
+                    <small className="sub-note">{receipt ? 'ใบเสร็จรับเงิน' : DOC_TYPES[d.doc_type]?.label} · {slashDate(d.doc_date)}</small>
+                  </div>
+                  <span className="amt">{d.unit_only ? 'ราคาต่อหน่วย' : '฿' + baht(d.total)}</span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </Loading>
+      {page > 1 && <button type="button" className="btn outline small" onClick={() => setPage(page - 1)}>ใหม่กว่า</button>}
+      {data?.more && <button type="button" className="btn outline small" onClick={() => setPage(page + 1)}>เก่ากว่า</button>}
+    </details>
+  );
+}
+
 function CustomerForm({ id, onDone, onDeleted, onClose }) {
-  const { api } = useAdmin();
+  const { api, readOnly } = useAdmin();
   const isNew = !id;
   const { data, error, loading } = useApi(isNew ? null : '/api/admin/customers/' + id);
   const team = useApi('/api/admin/team');
@@ -53,7 +84,9 @@ function CustomerForm({ id, onDone, onDeleted, onClose }) {
     <Modal title={isNew ? 'เพิ่มลูกค้า' : 'ข้อมูลลูกค้า'} onClose={onClose} wide>
       <Loading error={error} loading={!isNew && loading}>
         {v && (
-          <form className="form-grid" onSubmit={save}>
+          <form className="form-grid" onSubmit={readOnly ? (e) => e.preventDefault() : save}>
+            {!isNew && <CustomerHistory id={id} />}
+            <fieldset className="form-grid wide customer-fields" disabled={readOnly}>
             <Field label="ชื่อลูกค้า / บริษัท *" wide><input required autoFocus={isNew} value={v.name || ''} onChange={set('name')} placeholder="เช่น บริษัท ตัวอย่าง จำกัด" /></Field>
             <Field label="รหัสลูกค้า" hint="พิมพ์บนใบกำกับ เช่น T004"><input value={v.code || ''} onChange={set('code')} placeholder="เช่น T004" /></Field>
             <Field label="เลขประจำตัวผู้เสียภาษี"><input inputMode="numeric" value={v.tax_id || ''} onChange={set('tax_id')} placeholder="13 หลัก" /></Field>
@@ -74,26 +107,14 @@ function CustomerForm({ id, onDone, onDeleted, onClose }) {
                 {v.salesperson && !sellers.some((p) => p.name === v.salesperson) && <option value={v.salesperson}>{v.salesperson}</option>}
               </select>
             </Field>
-            {data?.docs?.length > 0 && (
-              <div className="wide">
-                <div className="fld"><span>เอกสารล่าสุด</span></div>
-                <ul className="list compact">
-                  {data.docs.map((d) => (
-                    <li key={d.id}><Link href={'/admin/sales/' + d.id}>
-                      <div><b>{d.doc_no}</b> <small>{DOC_TYPES[d.doc_type]?.label} · {slashDate(d.doc_date)}</small>{d.status === 'void' && <span className="tag void">ยกเลิก</span>}</div>
-                      <span className="amt">฿{baht(d.total)}</span>
-                    </Link></li>
-                  ))}
-                </ul>
-              </div>
-            )}
-            {!isNew && <p className="muted wide" style={{ margin: 0, fontSize: '.85rem' }}>แก้แล้วมีผลกับเอกสารที่ออกหลังจากนี้ เอกสารที่ออกไปแล้วจะไม่เปลี่ยน (ตามหลักบัญชี)</p>}
+            </fieldset>
+            {!readOnly && !isNew && <p className="muted wide">การแก้ไขมีผลเฉพาะเอกสารที่ออกหลังจากนี้</p>}
             <Msg msg={msg} />
             <div className="modal-actions wide">
-              {canDelete && <button type="button" className="btn outline danger" style={{ marginRight: 'auto' }} onClick={remove} disabled={busy}><Icon name="trash" /> ลบลูกค้า</button>}
+              <WriteOnly>{canDelete && <button type="button" className="btn outline danger" style={{ marginRight: 'auto' }} onClick={remove} disabled={busy}><Icon name="trash" /> ลบลูกค้า</button>}</WriteOnly>
               <button type="button" className="btn outline" onClick={onClose}>ปิด</button>
-              {!isNew && <Link className="btn outline" href={'/admin/sales/new?type=quote&customer=' + id}><Icon name="doc" /> ออกใบเสนอราคา</Link>}
-              <button className="btn" disabled={busy}><Icon name="check" /> {busy ? 'กำลังบันทึก…' : 'บันทึก'}</button>
+              <WriteOnly>{!isNew && <Link className="btn outline" href={'/admin/sales/new?type=quote&customer=' + id}><Icon name="doc" /> ออกใบเสนอราคา</Link>}
+              <button className="btn" disabled={busy}><Icon name="check" /> {busy ? 'กำลังบันทึก…' : 'บันทึก'}</button></WriteOnly>
             </div>
           </form>
         )}
@@ -119,7 +140,7 @@ export default function CustomersPage() {
   return (
     <>
       <PageHead title="ลูกค้า" sub="เพิ่มลูกค้าไว้ล่วงหน้า ตอนออกเอกสารแค่ค้นหาแล้วเลือก ไม่ต้องกรอกใหม่ทุกครั้ง">
-        <button className="btn" onClick={() => setEditing('new')}><Icon name="plus" /> เพิ่มลูกค้า</button>
+        <WriteOnly><button className="btn" onClick={() => setEditing('new')}><Icon name="plus" /> เพิ่มลูกค้า</button></WriteOnly>
       </PageHead>
       <Msg msg={flash} />
       <div className="toolbar">

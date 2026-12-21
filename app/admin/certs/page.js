@@ -1,4 +1,5 @@
 'use client';
+import { WriteOnly } from '@/components/admin/AdminShell';
 import Link from 'next/link';
 import { useState } from 'react';
 import { useApi, Loading, PageHead, MonthPicker } from '@/components/admin/ui';
@@ -17,7 +18,7 @@ export default function CertsPage() {
     <>
       <DocTabs current="cert" />
       <PageHead title="ใบ Cer (ISPM 15)" sub="Certificate of Heat Treatment — ออกจากหน้าใบกำกับได้เลย (ปุ่ม “ออกใบ Cer”) ระบบเติมชื่อลูกค้าและรายการพาเลทให้">
-        <Link className="btn" href="/admin/certs/new">+ ออกใบ Cer</Link>
+        <WriteOnly><Link className="btn" href="/admin/certs/new">+ ออกใบ Cer</Link></WriteOnly>
       </PageHead>
       <div className="toolbar">
         <MonthPicker value={month} onChange={setMonth} />

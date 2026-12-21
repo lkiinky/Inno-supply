@@ -1,4 +1,5 @@
 'use client';
+import { WriteOnly } from '@/components/admin/AdminShell';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -70,7 +71,7 @@ export default function ReceiptDetail() {
                   {['ต้นฉบับ', 'สำเนา'].map((c) => <button key={c} type="button" aria-selected={copy === c} onClick={() => setCopy(c)}>{c}</button>)}
                 </div>
                 <button className="btn" onClick={() => printDoc('receipt-page')}><Icon name="print" /> พิมพ์ / PDF</button>
-                {r.status === 'active' && <button className="btn outline danger-o" onClick={() => setVoiding(true)}>ยกเลิก</button>}
+                <WriteOnly>{r.status === 'active' && <button className="btn outline danger-o" onClick={() => setVoiding(true)}>ยกเลิก</button>}</WriteOnly>
               </div>
             </div>
           </div>

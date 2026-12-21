@@ -159,6 +159,10 @@ function Setup({ onOk }) {
   );
 }
 
+export function WriteOnly({ children }) {
+  return useAdmin().readOnly ? null : children;
+}
+
 export default function AdminShell({ children }) {
   const pathname = usePathname();
   const [user, setUser] = useState(null);
@@ -220,6 +224,8 @@ export default function AdminShell({ children }) {
     return () => { mo.disconnect(); window.removeEventListener('resize', later); clearTimeout(t); };
   }, [user]);
 
+  const readOnly = user?.role === 'accountant';
+  const blocked = readOnly && /^\/admin\/(sales|receipts|certs)\/new\/?$/.test(pathname);
   const isSuper = user?.role === 'super';
   const isAdmin = user?.role === 'admin' || isSuper; // super ทำได้ทุกอย่างที่ admin ทำได้
   const nav = NAV.filter((n) => !n.admin || isAdmin);
@@ -266,8 +272,10 @@ export default function AdminShell({ children }) {
       ) : !user ? (
         setup ? <Setup onOk={(u) => { setSetup(false); setUser(u); }} /> : <Login onOk={setUser} />
       ) : (
-        <AdminCtx.Provider value={{ api, user, setUser, isAdmin, isSuper, logout }}>
-          <main className="wrap adm">{children}</main>
+        <AdminCtx.Provider value={{ api, user, readOnly, setUser, isAdmin, isSuper, logout }}>
+          <main className="wrap adm">{blocked
+            ? <div className="msg">บัญชีดูข้อมูลได้อย่างเดียว · <Link href={pathname.replace(/\/new\/?$/, '')}>กลับไปดูรายการ</Link></div>
+            : children}</main>
         </AdminCtx.Provider>
       )}
     </div>

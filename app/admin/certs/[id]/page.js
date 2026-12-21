@@ -1,4 +1,5 @@
 'use client';
+import { WriteOnly } from '@/components/admin/AdminShell';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -103,7 +104,7 @@ export default function CertDetail() {
           <div className="no-print">
             {isNew && <div className="msg ok">✓ ออกใบ Cer {c.cert_no} เรียบร้อย</div>}
             {!edit && <Msg msg={msg} />}
-            {!edit && c.status === 'active' && !c.signature && <div className="msg">ใบนี้ออกก่อนตั้งลายเซ็น — กด <b>แก้ไข</b> แล้ว <b>บันทึก</b> ระบบจะใส่ลายเซ็นและชื่อผู้ลงนามให้ (เลขที่เดิม ไม่ต้องออกใบใหม่)</div>}
+            <WriteOnly>{!edit && c.status === 'active' && !c.signature && <div className="msg">ใบนี้ออกก่อนตั้งลายเซ็น — กด <b>แก้ไข</b> แล้ว <b>บันทึก</b> ระบบจะใส่ลายเซ็นและชื่อผู้ลงนามให้ (เลขที่เดิม ไม่ต้องออกใบใหม่)</div>}</WriteOnly>
             <div className="adm-head">
               <div>
                 <div className="back-nav"><Link className="text-link" href="/admin/certs">← ใบ Cer ทั้งหมด</Link><DocNav nav={c.nav} base="/admin/certs/" /></div>
@@ -121,12 +122,12 @@ export default function CertDetail() {
                   <button className="btn" onClick={() => printDoc('cert-page')}><Icon name="print" /> พิมพ์</button>
                   <button className="btn outline" onClick={download} disabled={!!busy}><Icon name="download" /> {busy === 'dl' ? 'กำลังทำ PDF…' : 'PDF'}</button>
                   <button className="btn line" onClick={share} disabled={!!busy}><Icon name="share" /> {busy === 'share' ? 'กำลังทำ PDF…' : 'แชร์ LINE'}</button>
-                  {c.status === 'active' && (
+                  <WriteOnly>{c.status === 'active' && (
                     <button className="btn outline" onClick={startEdit}>
                       <Icon name="edit" /> แก้ไข
                     </button>
-                  )}
-                  {c.status === 'active' && <button className="btn outline danger-o" onClick={() => setVoiding(true)}>ยกเลิก</button>}
+                  )}</WriteOnly>
+                  <WriteOnly>{c.status === 'active' && <button className="btn outline danger-o" onClick={() => setVoiding(true)}>ยกเลิก</button>}</WriteOnly>
                 </div>
               )}
             </div>

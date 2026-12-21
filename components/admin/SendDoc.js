@@ -27,7 +27,7 @@ function defaultMessage(s, user) {
 }
 
 export default function SendDoc({ s, copy, containerId, onClose }) {
-  const { api, user } = useAdmin();
+  const { api, user, readOnly } = useAdmin();
   const label = docTitle(s).label;
   const fileBase = `${label} ${s.doc_no}`;
   const [file, setFile] = useState(null); // PDF ที่ทำแล้ว (ทำครั้งเดียว)
@@ -87,7 +87,7 @@ export default function SendDoc({ s, copy, containerId, onClose }) {
       </div>
       <p className="muted small-note">PDF ใช้หน้าตาเดียวกับที่พิมพ์ ({copy}) · บนมือถือ กด “แชร์” แล้วเลือก LINE ส่งให้ลูกค้าได้เลย</p>
 
-      <form className="form-grid send-mail" onSubmit={send}>
+      {!readOnly && <form className="form-grid send-mail" onSubmit={send}>
         <h3 className="wide">ส่งทางอีเมล (แนบ PDF)</h3>
         {mail === false && (
           <div className="msg warn wide">ยังไม่ได้ตั้งค่าอีเมลสำหรับส่ง — ผู้ดูแลต้องใส่ SMTP_USER และ SMTP_PASS (App Password ของ Gmail) ใน Vercel ก่อน ดูขั้นตอนใน ADMIN-SETUP.md · ระหว่างนี้ใช้ดาวน์โหลด/แชร์ด้านบนได้</div>
@@ -103,7 +103,7 @@ export default function SendDoc({ s, copy, containerId, onClose }) {
           <button type="button" className="btn outline" onClick={onClose}>ปิด</button>
           <button className="btn" disabled={!!busy || mail === false}><Icon name="send" /> {busy === 'mail' ? 'กำลังส่ง…' : 'ส่งอีเมล'}</button>
         </div>
-      </form>
+      </form>}
     </Modal>
   );
 }

@@ -11,6 +11,16 @@ export const GET = adminRoute(async (req, ctx) => {
   const id = await custId(ctx);
   const [c] = await query('SELECT * FROM customers WHERE id=$1', [id]);
   if (!c) throw new HttpError(404, 'ไม่พบลูกค้า');
+  const page = new URL(req.url).searchParams.get('history');
+  if (page !== null) {
+    const offset = (int(page, { min: 1, max: 1000000, name: 'หน้า' }) - 1) * 20;
+    const rows = await query(
+      `SELECT id, doc_no, doc_type, doc_date, total, status, unit_only FROM sales WHERE customer_id=$1
+       UNION ALL
+       SELECT id, doc_no, 'receipt', doc_date, amount, status, false FROM receipts WHERE customer_id=$1
+       ORDER BY doc_date DESC, doc_type, id DESC LIMIT 21 OFFSET $2`, [id, offset]);
+    return json({ docs: rows.slice(0, 20), more: rows.length > 20 });
+  }
   const docs = await query(
     `SELECT id, doc_no, doc_type, doc_date, total, status FROM sales WHERE customer_id=$1 ORDER BY doc_date DESC, id DESC LIMIT 20`, [id]);
   return json({ ...c, docs });

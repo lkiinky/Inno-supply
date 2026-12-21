@@ -1,4 +1,5 @@
 'use client';
+import { WriteOnly } from '@/components/admin/AdminShell';
 import Link from 'next/link';
 import { useState } from 'react';
 import { useAdmin } from '@/components/admin/AdminShell';
@@ -66,11 +67,11 @@ export default function LeadsPage() {
                 <footer>
                   {l.doc_no && <Link className="text-link" href={'/admin/sales/' + l.sale_id}>ใบเสนอราคา {l.doc_no} →</Link>}
                   <span className="spacer" />
-                  {l.status === 'new' && <button className="btn outline small" onClick={() => setStatus(l, 'contacted')}><Icon name="check" /> โทรแล้ว</button>}
+                  <WriteOnly>{l.status === 'new' && <button className="btn outline small" onClick={() => setStatus(l, 'contacted')}><Icon name="check" /> โทรแล้ว</button>}
                   {l.status !== 'closed' && <Link className="btn small" href={'/admin/sales/new?lead=' + l.id}><Icon name="doc" /> ออกใบเสนอราคา</Link>}
                   {l.status !== 'closed'
                     ? <button className="btn outline small" onClick={() => setStatus(l, 'closed')}>ปิด</button>
-                    : <button className="btn outline small" onClick={() => setStatus(l, 'contacted')}>เปิดอีกครั้ง</button>}
+                    : <button className="btn outline small" onClick={() => setStatus(l, 'contacted')}>เปิดอีกครั้ง</button>}</WriteOnly>
                 </footer>
               </article>
             ))}

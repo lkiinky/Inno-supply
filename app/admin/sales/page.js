@@ -1,4 +1,6 @@
 'use client';
+import { WriteOnly } from '@/components/admin/AdminShell';
+import { withPayment } from '@/lib/payment.mjs';
 import Link from 'next/link';
 import { Fragment, Suspense, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
@@ -21,7 +23,12 @@ export default function DocsPage() {
   return <Suspense fallback={<Loading loading />}><SalesList /></Suspense>;
 }
 
+const paymentLabels = {
+  all: 'ทั้งหมด', unpaid: 'ยังไม่ชำระ', partial: 'ชำระบางส่วน', paid: 'ชำระครบ', void: 'ยกเลิก',
+};
+
 function SalesList() {
+  const [payment, setPayment] = useState('all');
   const type = useSearchParams().get('type') === 'invoice' ? 'invoice' : 'quote';
   const [view, setView] = useState('list'); // list = รายการใบ, po = เปิด PO / ค้างส่ง (เฉพาะใบเสนอราคา)
   const [poFilter, setPoFilter] = useState('open'); // ในมุมมอง PO: open = ค้างส่ง, all = ทั้งหมด
@@ -60,7 +67,7 @@ function SalesList() {
       <>
         <DocTabs current={type} onPick={pick} />
         <PageHead title="ใบเสนอราคา" sub="เสนอราคาให้ลูกค้า — เปิด PO แล้วไล่นับการส่งแต่ละงวดได้">
-          <Link className="btn" href="/admin/sales/new?type=quote">+ ใบเสนอราคา</Link>
+          <WriteOnly><Link className="btn" href="/admin/sales/new?type=quote">+ ใบเสนอราคา</Link></WriteOnly>
         </PageHead>
         {ViewSeg}
         <div className="toolbar">
@@ -151,7 +158,13 @@ function SalesList() {
   }
 
   // ================= รายการใบเสนอราคา / ใบกำกับภาษี =================
-  const rows = (data || []).filter((r) => !s || [r.doc_no, r.cust_name, r.cust_tax_id, r.salesperson, r.created_by_name].some((v) => (v || '').toLowerCase().includes(s)));
+  const matches = (data || []).filter((r) => !s || [r.doc_no, r.cust_name, r.cust_tax_id, r.salesperson, r.created_by_name].some((v) => (v || '').toLowerCase().includes(s)));
+  const counts = { all: matches.length, unpaid: 0, partial: 0, paid: 0, void: 0 };
+  const rows = isQuote ? matches : matches.map(withPayment).filter((r) => {
+    counts[r.payment]++;
+    return payment === 'all' || payment === r.payment;
+  });
+  const due = isQuote ? 0 : rows.reduce((n, r) => n + r.balanceSatang, 0) / 100;
   const sum = rows.filter((r) => r.status === 'active' && !r.unit_only).reduce((a, r) => a + Number(r.total), 0);
 
   return (
@@ -159,7 +172,7 @@ function SalesList() {
       <DocTabs current={type} onPick={pick} />
       <PageHead title={isQuote ? 'ใบเสนอราคา' : 'ใบกำกับภาษี'}
         sub={isQuote ? 'เสนอราคาให้ลูกค้า (ไม่ตัดสต็อก) — ลูกค้าสั่งแล้วกด “ออกใบกำกับ” ในใบนั้น' : 'ส่งของ + เรียกเก็บเงิน (ตัดสต็อก นับเป็นยอดขาย) — รับเงินแล้วออกใบเสร็จ'}>
-        <Link className="btn" href={'/admin/sales/new?type=' + type}>+ {isQuote ? 'ใบเสนอราคา' : 'ใบกำกับภาษี'}</Link>
+        <WriteOnly><Link className="btn" href={'/admin/sales/new?type=' + type}>+ {isQuote ? 'ใบเสนอราคา' : 'ใบกำกับภาษี'}</Link></WriteOnly>
       </PageHead>
       {ViewSeg}
       <div className="toolbar">
@@ -167,6 +180,19 @@ function SalesList() {
         <input type="search" className="search" placeholder="ค้นหาเลขที่ ลูกค้า พนักงานขาย ผู้ออก…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="ค้นหาเอกสาร" />
       </div>
       <Loading error={error} loading={loading}>
+        {!isQuote && <>
+          <div className="payment-filters" role="group" aria-label="กรองตามการชำระเงิน">
+            {Object.entries(paymentLabels).map(([key, label]) => (
+              <button key={key} type="button" aria-pressed={payment === key} onClick={() => setPayment(key)}>
+                {label}<strong>{counts[key]} ใบ</strong>
+              </button>
+            ))}
+          </div>
+          <p className="payment-summary" aria-live="polite">
+            <span>{thaiMonth(month)} · แสดง {rows.length} ใบ</span>
+            <b>ค้างรับจากรายการที่แสดง ฿{baht(due)}</b>
+          </p>
+        </>}
         {rows.length ? (
           <div className="card flush">
             <div className="tbl-wrap">
@@ -191,7 +217,7 @@ function SalesList() {
                           {pending > 0 && <span className="tag warn">รอจัดส่ง {num(pending)}{us}</span>}
                           <small className="sub-note">{r.invoice_count} งวด{ordered != null ? ` · สั่ง ${num(ordered)} · ${left > 0 ? 'เหลือ ' + num(left) + us : left === 0 ? 'ครบแล้ว' : 'เกิน ' + num(-left)}` : ''}</small>
                         </>;
-                      })() : r.status === 'active' ? (r.carried ? <span className="tag warn">รอส่ง</span> : <span className="muted">รอลูกค้าสั่ง</span>) : '') : r.status !== 'active' ? '' : Number(r.paid) >= Number(r.total) ? <span className="tag ok">ชำระแล้ว</span> : Number(r.paid) > 0 ? <small>ค้าง ฿{baht(Number(r.total) - Number(r.paid))}</small> : <small className="muted">ค้างชำระ</small>}</td>
+                      })() : r.status === 'active' ? (r.carried ? <span className="tag warn">รอส่ง</span> : <span className="muted">รอลูกค้าสั่ง</span>) : '') : r.payment === 'void' ? '' : r.payment === 'paid' ? <span className="tag ok">ชำระแล้ว</span> : r.payment === 'partial' ? <small>ชำระบางส่วน · ค้าง ฿{baht(r.balanceSatang / 100)}</small> : <small className="muted">ค้างชำระ</small>}</td>
                       {!isQuote && <td className="r">{r.unit_only ? <small className="muted">ราคาต่อหน่วย</small> : '฿' + baht(r.total)}</td>}
                     </tr>
                   );
@@ -207,11 +233,11 @@ function SalesList() {
                   return rows.map(renderRow);
                   })()}
                 </tbody>
-                {!isQuote && <tfoot><tr><td colSpan={3}>รวม {thaiMonth(month)} (ไม่นับที่ยกเลิก)</td><td /><td className="r"><b>฿{baht(sum)}</b></td></tr></tfoot>}
+                {!isQuote && <tfoot><tr><td colSpan={3}>ยอดเอกสารที่แสดง {thaiMonth(month)} (ไม่นับที่ยกเลิก)</td><td /><td className="r"><b>฿{baht(sum)}</b></td></tr></tfoot>}
               </table>
             </div>
           </div>
-        ) : <div className="empty">{data?.length ? 'ไม่พบเอกสารตามที่ค้นหา' : `ยังไม่มี${isQuote ? 'ใบเสนอราคา' : 'ใบกำกับภาษี'}ใน${thaiMonth(month)}`}</div>}
+        ) : <div className="empty">{data?.length ? 'ไม่พบเอกสารตามตัวกรอง' : `ยังไม่มี${isQuote ? 'ใบเสนอราคา' : 'ใบกำกับภาษี'}ใน${thaiMonth(month)}`}</div>}
       </Loading>
     </>
   );

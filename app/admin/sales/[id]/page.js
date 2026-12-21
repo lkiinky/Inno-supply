@@ -1,4 +1,5 @@
 'use client';
+import { WriteOnly } from '@/components/admin/AdminShell';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -110,7 +111,7 @@ function PoTracker({ s, reload }) {
   }
 
   if (!hasData) {
-    return <button type="button" className="btn outline small" style={{ marginTop: 10 }} onClick={() => setOpen(true)}><Icon name="plus" /> ตั้งยอดสั่งตาม PO (ไล่นับยอดคงเหลือ)</button>;
+    return <WriteOnly><button type="button" className="btn outline small" style={{ marginTop: 10 }} onClick={() => setOpen(true)}><Icon name="plus" /> ตั้งยอดสั่งตาม PO (ไล่นับยอดคงเหลือ)</button></WriteOnly>;
   }
 
   return (
@@ -130,7 +131,7 @@ function PoTracker({ s, reload }) {
           );
         })}
       </ul>
-      <button type="button" className="btn outline small" onClick={() => setOpen(true)}><Icon name="edit" /> แก้ยอดสั่ง</button>
+      <WriteOnly><button type="button" className="btn outline small" onClick={() => setOpen(true)}><Icon name="edit" /> แก้ยอดสั่ง</button></WriteOnly>
     </div>
   );
 }
@@ -204,36 +205,36 @@ export default function DocDetail() {
               </div>
               <div className="adm-head-actions doc-actions">
                 {/* ขั้นต่อไปที่ทำบ่อยที่สุดอยู่หน้าสุด (มือถือ = ปุ่มเต็มแถวบนสุด) */}
-                {isQuote && s.status === 'active' && (
+                <WriteOnly>{isQuote && s.status === 'active' && (
                   <Link className="btn main" href={'/admin/sales/new?type=invoice&from=' + s.id}><Icon name="doc" /> {s.invoices?.length ? 'ส่งงวดถัดไป → ออกใบกำกับอีกใบ' : 'ลูกค้าสั่ง → ออกใบกำกับ'}</Link>
                 )}
                 {!isQuote && s.status === 'active' && Number(s.total) - Number(s.paid || 0) > 0 && (
                   <Link className="btn main" href={'/admin/receipts/new?invoice=' + s.id}><Icon name="receipt" /> ออกใบเสร็จ</Link>
-                )}
+                )}</WriteOnly>
                 {s.status === 'active' && <button className="btn" onClick={() => setSending(true)}><Icon name="send" /> ส่ง / PDF</button>}
-                {isQuote && s.status === 'active' && !s.converted && (
+                <WriteOnly>{isQuote && s.status === 'active' && !s.converted && (
                   <Link className="btn outline" href={'/admin/sales/new?edit=' + s.id}><Icon name="edit" /> แก้ไขราคา</Link>
-                )}
+                )}</WriteOnly>
                 {!isQuote && s.status === 'active' && (() => {
                   // มีใบ Cer แล้ว: เปิดใบเดิม (กดซ้ำจะได้เลขใหม่) — ออกเพิ่มต้องยืนยันก่อน
                   const active = (s.certs || []).filter((x) => x.status === 'active');
-                  if (!active.length) return <Link className="btn outline" href={'/admin/certs/new?sale=' + s.id}><Icon name="cert" /> ออกใบ Cer</Link>;
+                  if (!active.length) return <WriteOnly><Link className="btn outline" href={'/admin/certs/new?sale=' + s.id}><Icon name="cert" /> ออกใบ Cer</Link></WriteOnly>;
                   return <>
                     {active.map((x) => <Link key={x.id} className="btn outline" href={'/admin/certs/' + x.id}><Icon name="cert" /> ดูใบ Cer {x.cert_no}</Link>)}
-                    <Link className="btn outline small" href={'/admin/certs/new?sale=' + s.id}
+                    <WriteOnly><Link className="btn outline small" href={'/admin/certs/new?sale=' + s.id}
                       onClick={(e) => { if (!confirm(`ใบกำกับนี้มีใบ Cer ${active.map((x) => x.cert_no).join(', ')} แล้ว
 ออกใบ Cer ใบใหม่ (เลขใหม่) เพิ่มอีกใบ?
 
 ถ้าจะแก้ใบเดิม ให้กด "ดูใบ Cer" แล้วกดแก้ไข`)) e.preventDefault(); }}>
-                      + ออกใบ Cer เพิ่ม</Link>
+                      + ออกใบ Cer เพิ่ม</Link></WriteOnly>
                   </>;
                 })()}
-                <Link className="btn outline" href={'/admin/sales/new?copy=' + s.id}><Icon name="copy" /> คัดลอกเป็นใบใหม่</Link>
+                <WriteOnly><Link className="btn outline" href={'/admin/sales/new?copy=' + s.id}><Icon name="copy" /> คัดลอกเป็นใบใหม่</Link></WriteOnly>
                 <button className="btn outline" onClick={() => printDoc('doc-pages')}><Icon name="print" /> พิมพ์</button>
                 <div className="seg" role="tablist" aria-label="ฉบับที่พิมพ์">
                   {['ต้นฉบับ', 'สำเนา'].map((c) => <button key={c} type="button" aria-selected={copy === c} onClick={() => setCopy(c)}>{c}</button>)}
                 </div>
-                {s.status === 'active' && <button className="btn outline danger-o" onClick={() => setVoiding(true)}>ยกเลิก</button>}
+                <WriteOnly>{s.status === 'active' && <button className="btn outline danger-o" onClick={() => setVoiding(true)}>ยกเลิก</button>}</WriteOnly>
               </div>
             </div>
           </div>
