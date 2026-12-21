@@ -1,17 +1,17 @@
-/* รายงานภาษีขาย (แบบแนบ ภ.พ.30) — พิมพ์ A4 */
-.doc.taxrep{font-size:11px;padding:10mm 8mm;color:#000}
-.tr-head{margin-bottom:8px}
-.tr-topline{position:relative;text-align:center}
-.tr-title{font-size:18px;font-weight:700}
-.tr-page{position:absolute;right:0;top:2px;font-size:12px;font-weight:400}
-.tr-period{text-align:center;font-size:13px;margin:3px 0 8px}
-.tr-id{font-size:12px;margin:2px 0}
+/* รายงานภาษีขาย A4 แนวตั้ง เผื่อพื้นที่หัวรายงานและยอดรวมทุกหน้า */
+.doc.taxrep{font-size:11px;line-height:1.35;padding:10mm 8mm 10mm 14mm;color:#000}
+.tr-head{margin-bottom:3.5mm}
+.tr-title{text-align:center;font-size:19px;font-weight:700}
+.tr-period{display:flex;justify-content:space-between;font-size:13px;margin:2mm 0 2.5mm;padding-bottom:2mm;border-bottom:1.5px solid #333}
+.tr-id{display:grid;grid-template-columns:38mm 64mm 1fr;font-size:12px;margin:1.2mm 0}
 .tr-tbl{width:100%;border-collapse:collapse;table-layout:fixed}
-.tr-tbl th,.tr-tbl td{border:1px solid #000;padding:3px 4px;vertical-align:middle;font-size:11px;overflow-wrap:break-word}
-.tr-tbl th{text-align:center;font-weight:600;line-height:1.2}
+.tr-tbl th,.tr-tbl td{border:1px solid #888;padding:0 2px;vertical-align:middle;font-size:10.5px;overflow:hidden}
+.tr-tbl th{border-color:#444;background:#f0f2f3;text-align:center;font-size:10px;font-weight:600;line-height:1.25;height:7mm;padding:2px}
+.tr-tbl tr{break-inside:avoid}
+.tr-tbl tbody td,.tr-tbl tfoot td{height:8.8mm;white-space:nowrap}
 .tr-tbl td.c{text-align:center}
-.tr-tbl td.r{text-align:right;font-variant-numeric:tabular-nums}
-.tr-tbl td.nowrap{white-space:nowrap}
-.tr-tbl td.name{overflow-wrap:break-word}
-.tr-tbl .blank td{height:19px}
-.tr-tbl .tr-sum td{font-weight:700;background:#f2f2f2}
+.tr-tbl td.r{padding-right:1mm;font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.tr-tbl td.name{white-space:normal;padding:0 4px}
+.tr-tbl td.name span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:15px;max-height:30px;overflow:hidden;overflow-wrap:anywhere}
+.tr-tbl td.name .compact-name{font-size:9px;line-height:10px;-webkit-line-clamp:3}
+.tr-tbl .tr-sum td{border-top:2px solid #333;font-weight:700;background:#f2f2f2}

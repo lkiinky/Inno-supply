@@ -21,16 +21,15 @@ export default function TaxReportSheet({ month, rows = [] }) {
   const monthName = TH_MONTHS[m - 1] || '';
 
   const data = rows.map((r, i) => {
-    const v = r.status === 'void';
     return {
       no: i + 1,
       date: slashDate(r.doc_date),
       docNo: r.doc_no,
-      name: (r.cust_name || '') + (v ? ' (ยกเลิก)' : ''),
+      name: r.cust_name || '',
       taxId: fmtTaxId(r.cust_tax_id),
       ...branchCells(r.cust_branch),
-      subtotal: v ? 0 : Number(r.subtotal || 0),
-      vat: v ? 0 : Number(r.vat || 0),
+      subtotal: Number(r.subtotal || 0),
+      vat: Number(r.vat || 0),
     };
   });
   const sumSub = data.reduce((a, r) => a + r.subtotal, 0);
@@ -45,14 +44,14 @@ export default function TaxReportSheet({ month, rows = [] }) {
     return (
       <article className="doc taxrep" key={pi}>
         <header className="tr-head">
-          <div className="tr-topline">
-            <span className="tr-title">รายงานภาษีขาย</span>
-            <span className="tr-page">หน้าที่ {pi + 1} / {pages.length}</span>
+          <div className="tr-title">รายงานภาษีขาย</div>
+          <div className="tr-period">
+            <span>เดือนภาษี <b>{monthName}</b> &nbsp; ปีภาษี <b>{be}</b></span>
+            <span>หน้า {pi + 1} / {pages.length}</span>
           </div>
-          <div className="tr-period">เดือนภาษี <b>{monthName}</b> &nbsp; ปีภาษี <b>{be}</b></div>
-          <div className="tr-id">ชื่อผู้ประกอบการ&nbsp;&nbsp;<b>{SITE.legalTh}</b></div>
-          <div className="tr-id">ชื่อสถานประกอบการ&nbsp;&nbsp;<b>{SITE.legalTh}</b></div>
-          <div className="tr-id">เลขประจำตัวผู้เสียภาษี&nbsp;<b>{SITE.taxId}</b> &nbsp;&nbsp;☑ สำนักงานใหญ่ &nbsp;&nbsp;☐ สาขาที่ 00000</div>
+          <div className="tr-id"><span>ชื่อผู้ประกอบการ</span><b>{SITE.legalTh}</b></div>
+          <div className="tr-id"><span>ชื่อสถานประกอบการ</span><b>{SITE.legalTh}</b></div>
+          <div className="tr-id"><span>เลขประจำตัวผู้เสียภาษี</span><b>{SITE.taxId}</b><span>☑ สำนักงานใหญ่ &nbsp;&nbsp; ☐ สาขาที่ 00000</span></div>
         </header>
 
         <table className="tr-tbl">
@@ -60,10 +59,10 @@ export default function TaxReportSheet({ month, rows = [] }) {
             <col style={{ width: '5%' }} />
             <col style={{ width: '9%' }} />
             <col style={{ width: '10%' }} />
-            <col style={{ width: '23%' }} />
+            <col style={{ width: '25%' }} />
             <col style={{ width: '15%' }} />
-            <col style={{ width: '9%' }} />
             <col style={{ width: '8%' }} />
+            <col style={{ width: '7%' }} />
             <col style={{ width: '11%' }} />
             <col style={{ width: '10%' }} />
           </colgroup>
@@ -72,7 +71,7 @@ export default function TaxReportSheet({ month, rows = [] }) {
               <th rowSpan={2} className="c no">ลำดับ</th>
               <th colSpan={2} className="c">ใบกำกับภาษี</th>
               <th rowSpan={2} className="c">ชื่อผู้ซื้อสินค้า/<br />ผู้รับบริการ</th>
-              <th rowSpan={2} className="c">เลขประจำตัวผู้เสียภาษีอากร<br />ผู้ซื้อสินค้า/ผู้ให้บริการ</th>
+              <th rowSpan={2} className="c">เลขประจำตัวผู้เสียภาษี<br />ของผู้ซื้อสินค้า/<br />ผู้รับบริการ</th>
               <th colSpan={2} className="c">สถานประกอบการ</th>
               <th rowSpan={2} className="c">มูลค่าสินค้า<br />หรือบริการ</th>
               <th rowSpan={2} className="c">จำนวนเงินภาษี<br />มูลค่าเพิ่ม</th>
@@ -90,7 +89,7 @@ export default function TaxReportSheet({ month, rows = [] }) {
                 <td className="c">{r.no}</td>
                 <td className="c nowrap">{r.date}</td>
                 <td className="c nowrap">{r.docNo}</td>
-                <td className="name">{r.name}</td>
+                <td className="name"><span title={r.name} className={r.name.length > 48 ? 'compact-name' : undefined}>{r.name}</span></td>
                 <td className="c nowrap">{r.taxId}</td>
                 <td className="c">{r.hq}</td>
                 <td className="c">{r.branch}</td>
@@ -107,7 +106,7 @@ export default function TaxReportSheet({ month, rows = [] }) {
           {last && (
             <tfoot>
               <tr className="tr-sum">
-                <td colSpan={7} className="c">รวม</td>
+                <td colSpan={7} className="c">รวมทั้งเดือน</td>
                 <td className="r">{baht(sumSub)}</td>
                 <td className="r">{baht(sumVat)}</td>
               </tr>
