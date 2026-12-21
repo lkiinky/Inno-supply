@@ -10,7 +10,29 @@ import { fmtTaxId, slashDate, DOC_TYPES } from '@/lib/docs';
 
 const NEW_CUST = { name: '', tax_id: '', branch: 'สำนักงานใหญ่', address: '', phone: '', email: '', contact: '', payment_term: '', salesperson: '', name_en: '', address_en: '', code: '' };
 
-// เพิ่ม (id = null) หรือแก้ไขลูกค้า
+function CustomerProfile({ id }) {
+  const { data, loading, error } = useApi('/api/admin/customers/' + id + '?profile=1');
+  return (
+    <section className="wide customer-summary">
+      <Loading loading={loading} error={error}>
+        {data && <>
+          <div className="customer-metrics">
+            <div>ยอดซื้อสะสม · {data.summary.invoices} ใบ<b>฿{baht(data.summary.purchased)}</b></div>
+            <div>ยอดค้างชำระ<b>฿{baht(data.summary.outstanding)}</b></div>
+          </div>
+          <small>รวมใบกำกับและใบส่งของทุกเดือน ยกเว้นรายการยกเลิก</small>
+          {data.products.length > 0 && <details open>
+            <summary>สินค้าที่ซื้อบ่อย · เรียงตามจำนวนใบ</summary>
+            {data.products.map((p, index) => (
+              <div className="review-line" key={index}><span>{index + 1}. {p.name}</span><b>{p.orders} ใบ</b></div>
+            ))}
+          </details>}
+        </>}
+      </Loading>
+    </section>
+  );
+}
+
 function CustomerHistory({ id }) {
   const [page, setPage] = useState(1);
   const { data, loading, error } = useApi('/api/admin/customers/' + id + '?history=' + page);
@@ -85,6 +107,7 @@ function CustomerForm({ id, onDone, onDeleted, onClose }) {
       <Loading error={error} loading={!isNew && loading}>
         {v && (
           <form className="form-grid" onSubmit={readOnly ? (e) => e.preventDefault() : save}>
+            {!isNew && <CustomerProfile id={id} />}
             {!isNew && <CustomerHistory id={id} />}
             <fieldset className="form-grid wide customer-fields" disabled={readOnly}>
             <Field label="ชื่อลูกค้า / บริษัท *" wide><input required autoFocus={isNew} value={v.name || ''} onChange={set('name')} placeholder="เช่น บริษัท ตัวอย่าง จำกัด" /></Field>

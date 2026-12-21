@@ -1,4 +1,5 @@
 'use client';
+import Alerts from './Alerts';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -166,6 +167,7 @@ export function WriteOnly({ children }) {
 export default function AdminShell({ children }) {
   const pathname = usePathname();
   const [user, setUser] = useState(null);
+  const [newLeads, setNewLeads] = useState(0);
   const [setup, setSetup] = useState(false);
   const [checking, setChecking] = useState(true);
   const [loadErr, setLoadErr] = useState('');
@@ -183,22 +185,14 @@ export default function AdminShell({ children }) {
   }, []);
   const api = useCallback(async (path, opts) => {
     try {
-      return await call(path, opts);
+      const result = await call(path, opts);
+      if (opts?.method && opts.method !== 'GET') window.dispatchEvent(new Event('alerts-changed'));
+      return result;
     } catch (e) {
       if (e.status === 401) setUser(null); // session หมดอายุ / ถูกปิดบัญชี -> กลับหน้าล็อกอิน
       throw e;
     }
   }, []);
-
-  // จำนวนคำขอใบเสนอราคาใหม่ (ป้ายแดงบนเมนู)
-  const [newLeads, setNewLeads] = useState(0);
-  useEffect(() => {
-    if (!user) return;
-    const load = () => call('/api/admin/leads?count=1').then((j) => setNewLeads(j.new)).catch(() => {});
-    load();
-    window.addEventListener('leads-changed', load);
-    return () => window.removeEventListener('leads-changed', load);
-  }, [user, pathname]);
 
   // เอกสาร A4 บนจอแคบ (มือถือ): ย่อให้พอดีความกว้างจอ ไม่ต้องเลื่อนซ้ายขวา (พิมพ์/PDF ยังเป็นขนาดจริง)
   useEffect(() => {
@@ -253,6 +247,7 @@ export default function AdminShell({ children }) {
         {user && (
           <div className="adm-tabs-wrap">
             <nav className="wrap adm-tabs" aria-label="เมนูหลังบ้าน">
+              <Alerts key={user.id} api={api} onLeads={setNewLeads} />
               {nav.map((n, i) => (
                 <Link key={n.href} href={n.href}
                   className={[isActive(n.href) && 'on', n.sys && 'sys', n.sys && !nav[i - 1]?.sys && 'sys-first'].filter(Boolean).join(' ')}

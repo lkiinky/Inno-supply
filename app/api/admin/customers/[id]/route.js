@@ -11,7 +11,27 @@ export const GET = adminRoute(async (req, ctx) => {
   const id = await custId(ctx);
   const [c] = await query('SELECT * FROM customers WHERE id=$1', [id]);
   if (!c) throw new HttpError(404, 'ไม่พบลูกค้า');
-  const page = new URL(req.url).searchParams.get('history');
+  const params = new URL(req.url).searchParams;
+  if (params.get('profile') === '1') {
+    const [[summary], products] = await Promise.all([
+      query(
+        `SELECT COUNT(*)::int AS invoices, COALESCE(SUM(s.total),0) AS purchased,
+                COALESCE(SUM(GREATEST(s.total - COALESCE(p.paid,0),0)),0) AS outstanding
+           FROM sales s LEFT JOIN (
+             SELECT ri.sale_id, SUM(ri.amount) AS paid FROM receipt_items ri
+               JOIN receipts r ON r.id=ri.receipt_id AND r.status='active' GROUP BY ri.sale_id
+           ) p ON p.sale_id=s.id
+          WHERE s.customer_id=$1 AND s.doc_type='invoice' AND s.status='active'`, [id]),
+      query(
+        `SELECT COALESCE(i.name,si.name) AS name, COUNT(DISTINCT s.id)::int AS orders
+           FROM sale_items si JOIN sales s ON s.id=si.sale_id LEFT JOIN items i ON i.id=si.item_id
+          WHERE s.customer_id=$1 AND s.doc_type='invoice' AND s.status='active'
+          GROUP BY si.item_id, COALESCE(i.name,si.name)
+          ORDER BY orders DESC, MAX(s.doc_date) DESC, COALESCE(i.name,si.name) LIMIT 5`, [id]),
+    ]);
+    return json({ summary, products });
+  }
+  const page = params.get('history');
   if (page !== null) {
     const offset = (int(page, { min: 1, max: 1000000, name: 'หน้า' }) - 1) * 20;
     const rows = await query(

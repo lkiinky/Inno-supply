@@ -1,4 +1,5 @@
 'use client';
+import ReviewDialog from '@/components/admin/ReviewDialog';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
@@ -27,6 +28,7 @@ export default function NewReceipt() {
   const [whtPct, setWhtPct] = useState(0);
   const [note, setNote] = useState('');
   const [msg, setMsg] = useState(null);
+  const [review, setReview] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const left = (r) => Number(r.total) - Number(r.paid);
@@ -70,12 +72,19 @@ export default function NewReceipt() {
   const wht = Math.round((base * whtPct) / 100);
   const received = amount - wht;
 
-  async function submit(e) {
+  function submit(e) {
     e.preventDefault();
+    if (busy || review) return;
     setMsg(null);
     if (!chosen.length) return setMsg({ kind: 'err', text: 'ติ๊กเลือกใบกำกับที่ลูกค้าชำระอย่างน้อย 1 ใบ' });
     const over = chosen.find((r) => satang(picked[r.id]) > Math.round(left(r) * 100));
     if (over) return setMsg({ kind: 'err', text: `${over.doc_no} ค้างชำระ ฿${baht(left(over))} — ยอดที่ใส่เกิน` });
+    if (chosen.some((r) => satang(picked[r.id]) <= 0)) return setMsg({ kind: 'err', text: 'ยอดรับแต่ละใบต้องมากกว่าศูนย์' });
+    setReview(true);
+  }
+
+  async function save() {
+    if (busy) return;
     setBusy(true);
     try {
       const r = await api('/api/admin/receipts', {
@@ -88,6 +97,7 @@ export default function NewReceipt() {
       router.push('/admin/receipts/' + r.id + '?new=1');
     } catch (err) {
       setMsg({ kind: 'err', text: err.message });
+      setReview(false);
       setBusy(false);
     }
   }
@@ -160,12 +170,29 @@ export default function NewReceipt() {
               <Msg msg={msg} />
               <div className="modal-actions">
                 <Link className="btn outline" href="/admin/receipts">ยกเลิก</Link>
-                <button className="btn" disabled={busy || !chosen.length}><Icon name="check" /> {busy ? 'กำลังบันทึก…' : 'ออกใบเสร็จ'}</button>
+                <button className="btn" disabled={busy || !chosen.length}><Icon name="check" /> ตรวจสอบก่อนบันทึก →</button>
               </div>
             </section>
           </div>
         )}
       </Loading>
+      {review && (
+        <ReviewDialog title="ทวนใบเสร็จรับเงิน" action="ยืนยันออกใบเสร็จ" busy={busy} onBack={() => setReview(false)} onConfirm={save}>
+          <b>{chosen[0]?.cust_name}</b> · {slashDate(docDate)}
+          <p>{METHODS.find(([key]) => key === method)?.[1]} {method !== 'cash' && bank}
+            {method === 'cheque' && ' · ' + chequeNo + ' ' + slashDate(chequeDate)}</p>
+          {chosen.map((r) => (
+            <div key={r.id} className="review-line">
+              <span>{r.doc_no}<small className="sub-note">เหลือค้าง ฿{baht(left(r) - satang(picked[r.id]) / 100)}</small></span>
+              <b>฿{baht(satang(picked[r.id]) / 100)}</b>
+            </div>
+          ))}
+          <div className="review-line">รวมรับชำระ<b>฿{baht(amount / 100)}</b></div>
+          <div className="review-line">หัก ณ ที่จ่าย {whtPct}%<b>฿{baht(wht / 100)}</b></div>
+          <div className="review-line final">รับสุทธิ<b>฿{baht(received / 100)}</b></div>
+          {note && <p>{note}</p>}
+        </ReviewDialog>
+      )}
     </form>
   );
 }

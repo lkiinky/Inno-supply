@@ -33,7 +33,6 @@ export default function LeadsPage() {
     try {
       await api('/api/admin/leads/' + l.id, { method: 'PATCH', body: { status } });
       reload();
-      window.dispatchEvent(new Event('leads-changed'));
     } catch (e) {
       setMsg({ kind: 'err', text: e.message });
     }

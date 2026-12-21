@@ -509,3 +509,34 @@ a.kpi:hover{border-color:var(--green2)}
   .lead-board{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:12px}
   .lead-lane{flex:0 0 90%;scroll-snap-align:start}
 }
+
+/* ตรวจเอกสารและแจ้งเตือน */
+.review-dialog{margin:auto;width:min(600px,94vw);max-height:90dvh;padding:0;border:0;border-radius:18px;color:var(--ink);box-shadow:var(--shadow);overscroll-behavior:contain;font-size:1rem;text-align:left}
+.review-dialog::backdrop{background:rgba(12,35,22,.48)}
+.review-dialog[open]{display:flex;flex-direction:column}
+.review-dialog header,.review-dialog footer{background:#fff;padding:16px 20px}
+.review-dialog header{border-bottom:1px solid var(--line);color:var(--green)}
+.review-dialog h2,.review-dialog h3{margin:0;font-size:1.15rem}
+.review-dialog footer{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;border-top:1px solid var(--line)}
+.review-body{padding:18px 20px;overflow:auto;overflow-wrap:anywhere}
+.review-body p{margin:8px 0}
+.review-line,.adm-tabs .alert-dialog a{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);white-space:normal}
+.review-line b,.alert-dialog a b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.review-line.final{color:var(--green);background:var(--mint);font-size:1.1rem;padding:12px}
+.alert-toggle{display:flex;align-items:center;gap:5px;background:transparent;border:none;color:var(--green);font:inherit;font-weight:600;white-space:nowrap;padding:10px;cursor:pointer}
+.alert-toggle:hover,.adm-tabs .alert-dialog a:hover{background:var(--mint)}
+.alert-dialog header button{float:right}
+.alert-dialog h3{margin-top:18px}
+.customer-summary{min-width:0;overflow-wrap:anywhere}
+.customer-summary summary{cursor:pointer;color:var(--green);font-weight:600;margin-top:12px}
+.customer-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.customer-metrics div{border-radius:12px;background:var(--mint);padding:12px;color:var(--green)}
+.customer-metrics div+div{background:#fff4de;color:#82480c}
+.customer-metrics b{display:block;font-size:1.25rem;font-variant-numeric:tabular-nums}
+@media(max-width:540px){
+  .review-dialog footer,.review-dialog header,.review-body{padding:12px}
+  .review-dialog footer .btn{flex:1;font-size:.9rem;padding:10px 6px}
+  .customer-metrics{grid-template-columns:1fr}
+  .customer-metrics div{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px}
+  .customer-metrics b{font-size:1.05rem}
+}

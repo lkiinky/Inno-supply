@@ -1,4 +1,5 @@
 'use client';
+import ReviewDialog from '@/components/admin/ReviewDialog';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -13,7 +14,11 @@ const newLine = () => ({ key: Math.random(), item_id: '', name: '', qty: '1', un
 const toNum = (v) => { const n = Number(String(v).replace(/,/g, '')); return Number.isFinite(n) ? n : 0; };
 // จำนวน: ตัวเลข + ทศนิยมไม่เกิน 2 ตำแหน่ง
 const cleanQty = (v) => (v.replace(/[^0-9.]/g, '').match(/^\d*(\.\d{0,2})?/) || [''])[0];
-const lineAmt = (l) => Math.round(toNum(l.qty) * toNum(l.unit_price) * (100 - Math.min(100, toNum(l.discount_pct)))) / 100;
+const grossSatang = (l) => Math.round(toNum(l.qty) * Math.round(toNum(l.unit_price) * 100));
+const lineAmt = (l) => {
+  const discount = Math.min(100, Math.round(toNum(l.discount_pct) * 100) / 100);
+  return Math.round(grossSatang(l) * (100 - discount) / 100) / 100;
+};
 
 export default function NewDoc() {
   const router = useRouter();
@@ -34,6 +39,7 @@ export default function NewDoc() {
   const [withCert, setWithCert] = useState(true); // ใบกำกับ: ออกใบ Cer ต่อเลย (ส่งมอบพร้อมกัน)
   const [note, setNote] = useState(QUOTE_NOTE);
   const [msg, setMsg] = useState(null);
+  const [review, setReview] = useState(false);
   const [busy, setBusy] = useState(false);
 
   // คอม: เปิดหน้ามาพิมพ์ค้นหาลูกค้าได้เลย · มือถือ: ไม่ focus (ไม่ให้คีย์บอร์ดเด้ง/หน้าเลื่อนหนี)
@@ -134,14 +140,15 @@ export default function NewDoc() {
   // ใบเสนอราคาแบบราคาต่อหน่วย: ไม่ใส่จำนวน (คิดเป็น 1 หน่วย) ไม่แสดงยอดรวม
   const uo = isQuote && unitOnly;
   const qtyOf = (l) => (uo ? '1' : l.qty);
-  const gross = lines.reduce((s, l) => s + Math.round(toNum(qtyOf(l)) * toNum(l.unit_price) * 100), 0) / 100;
+  const gross = lines.reduce((s, l) => s + grossSatang({ ...l, qty: qtyOf(l) }), 0) / 100;
   const sub = lines.reduce((s, l) => s + Math.round(lineAmt({ ...l, qty: qtyOf(l) }) * 100), 0) / 100;
-  const vatAmt = vat ? Math.round(sub * 7) / 100 : 0;
+  const vatAmt = vat ? Math.round(Math.round(sub * 100) * 7 / 100) / 100 : 0;
   const total = sub + vatAmt;
   const taxDigits = cust.tax_id.replace(/\D/g, '');
 
-  async function submit(e) {
+  function submit(e) {
     e.preventDefault();
+    if (busy || review) return;
     setMsg(null);
     if (!cust.name.trim()) return setMsg({ kind: 'err', text: 'กรุณาเลือกลูกค้า หรือกด “ลูกค้าใหม่ (กรอกเอง)”' });
     if (!isQuote) {
@@ -150,6 +157,15 @@ export default function NewDoc() {
         if (it?.track_stock && toNum(l.qty) > it.qty) return setMsg({ kind: 'err', text: `บรรทัดที่ ${i + 1}: สต็อก “${it.name}” เหลือแค่ ${num(it.qty)} ${it.unit}` });
       }
     }
+    if (blockedBy || sub <= 0) return;
+    if (lines.some((l) => toNum(qtyOf(l)) <= 0 || toNum(l.discount_pct) > 100)) {
+      return setMsg({ kind: 'err', text: 'ตรวจสอบจำนวนและส่วนลดแต่ละรายการ' });
+    }
+    setReview(true);
+  }
+
+  async function save() {
+    if (busy) return;
     setBusy(true);
     try {
       const s = await api(editOf ? '/api/admin/sales/' + editOf.id : '/api/admin/sales', {
@@ -172,6 +188,7 @@ export default function NewDoc() {
       else router.push('/admin/sales/' + s.id + (editOf ? '?edited=1' : '?new=1'));
     } catch (err) {
       setMsg({ kind: 'err', text: err.message });
+      setReview(false);
       setBusy(false);
     }
   }
@@ -349,11 +366,36 @@ export default function NewDoc() {
           <div className="bar">
             <span className="spacer" />
             <button type="button" className="btn outline" onClick={() => router.back()}>ยกเลิก</button>
-            <button className="btn" disabled={busy || sub <= 0 || !!blockedBy}>{busy ? 'กำลังบันทึก…' : editOf ? 'บันทึกการแก้ไข' : 'บันทึกและออก' + DOC_TYPES[type].label}</button>
+            <button className="btn" disabled={busy || sub <= 0 || !!blockedBy}>ตรวจสอบก่อนบันทึก →</button>
           </div>
         </section>
       </div>
       <datalist id="unitList2">{['ตัว', 'แผ่น', 'ท่อน', 'ชิ้น', 'ชุด', 'ใบ', 'งาน'].map((u) => <option key={u} value={u} />)}</datalist>
+      {review && (
+        <ReviewDialog title={editOf ? 'ทวนการแก้ไข ' + editOf.doc_no : isQuote ? 'ทวนใบเสนอราคา' : vat ? 'ทวนใบกำกับภาษี' : 'ทวนใบส่งของ / ใบแจ้งหนี้'}
+          action={editOf ? 'ยืนยันการแก้ไข' : 'ยืนยันออกเอกสาร'} busy={busy} onBack={() => setReview(false)} onConfirm={save}>
+          <b>{cust.name}</b> · {slashDate(docDate)}
+          <div>{taxDigits ? 'เลขผู้เสียภาษี ' + fmtTaxId(taxDigits) : 'ไม่ระบุเลขผู้เสียภาษี'} {cust.branch}</div>
+          <div>{cust.address}</div>
+          <p>การชำระเงิน {head.payment_term || 'ไม่ระบุ'} {head.reference && !isQuote && ' · PO ' + head.reference}</p>
+          {lines.map((l, i) => (
+            <div className="review-line" key={l.key}>
+              <div>{i + 1}. {l.name}<small className="sub-note">
+                {uo ? 'ต่อหน่วย' : num(toNum(l.qty)) + ' ' + l.unit} × ฿{baht(toNum(l.unit_price))}
+                {toNum(l.discount_pct) > 0 && ' · ลด ' + l.discount_pct + '%'}
+              </small></div>
+              <b>฿{baht(lineAmt({ ...l, qty: qtyOf(l) }))}</b>
+            </div>
+          ))}
+          {uo ? <p>เสนอราคาต่อหน่วย · {vat ? 'ราคายังไม่รวม VAT 7%' : 'ไม่คิด VAT'}</p> : <>
+            <div className="review-line">ยอดก่อนภาษี<b>฿{baht(sub)}</b></div>
+            <div className="review-line">{vat ? 'VAT 7%' : 'ไม่คิด VAT'}<b>฿{baht(vatAmt)}</b></div>
+            <div className="review-line final">ยอดสุทธิ<b>฿{baht(total)}</b></div>
+          </>}
+          {note && <p>{note}</p>}
+          {!isQuote && <small>เมื่อยืนยัน ระบบจะตัดสต็อกสินค้าที่เปิดนับไว้{withCert && ' และเปิดหน้าสร้างใบ Cer'}</small>}
+        </ReviewDialog>
+      )}
     </form>
   );
 }
