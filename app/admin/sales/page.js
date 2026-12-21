@@ -29,11 +29,15 @@ const paymentLabels = {
 
 function SalesList() {
   const [payment, setPayment] = useState('all');
-  const type = useSearchParams().get('type') === 'invoice' ? 'invoice' : 'quote';
+  const params = useSearchParams();
+  const selectedMonth = params.get('month');
+  const [quoteStatus, setQuoteStatus] = useState('all');
+  const [order, setOrder] = useState('date');
+  const type = params.get('type') === 'invoice' ? 'invoice' : 'quote';
   const [view, setView] = useState('list'); // list = รายการใบ, po = เปิด PO / ค้างส่ง (เฉพาะใบเสนอราคา)
   const [poFilter, setPoFilter] = useState('open'); // ในมุมมอง PO: open = ค้างส่ง, all = ทั้งหมด
   const [openId, setOpenId] = useState(null); // แถว PO ที่กดขยายดูงวด
-  const [month, setMonth] = useState(todayISO().slice(0, 7));
+  const [month, setMonth] = useState(/^\d{4}-(0[1-9]|1[0-2])$/.test(selectedMonth) ? selectedMonth : todayISO().slice(0, 7));
   const [q, setQ] = useState('');
   const isQuote = type === 'quote';
   const poView = isQuote && view === 'po';
@@ -43,6 +47,9 @@ function SalesList() {
 
   function pick(t) {
     setView('list');
+    setOrder('date');
+    setPayment('all');
+    setQuoteStatus('all');
     setQ('');
     window.history.replaceState(null, '', '/admin/sales' + (t === 'invoice' ? '?type=invoice' : ''));
   }
@@ -160,10 +167,18 @@ function SalesList() {
   // ================= รายการใบเสนอราคา / ใบกำกับภาษี =================
   const matches = (data || []).filter((r) => !s || [r.doc_no, r.cust_name, r.cust_tax_id, r.salesperson, r.created_by_name].some((v) => (v || '').toLowerCase().includes(s)));
   const counts = { all: matches.length, unpaid: 0, partial: 0, paid: 0, void: 0 };
-  const rows = isQuote ? matches : matches.map(withPayment).filter((r) => {
-    counts[r.payment]++;
+  const invoices = isQuote ? [] : matches.map(withPayment);
+  for (const r of invoices) counts[r.payment]++;
+  const rows = isQuote ? matches.filter((r) => {
+    if (quoteStatus === 'all') return true;
+    if (quoteStatus === 'void') return r.status === 'void';
+    return r.status === 'active' && (quoteStatus === 'converted' ? Number(r.invoice_count) > 0 : !Number(r.invoice_count));
+  }) : invoices.filter((r) => {
     return payment === 'all' || payment === r.payment;
   });
+  if (order === 'customer') rows.sort((a,b) => (a.cust_name || '').localeCompare(b.cust_name || '', 'th'));
+  if (order === 'due' && !isQuote) rows.sort((a,b) => b.balanceSatang - a.balanceSatang);
+  if (order === 'total') rows.sort((a,b) => Number(b.total) - Number(a.total));
   const due = isQuote ? 0 : rows.reduce((n, r) => n + r.balanceSatang, 0) / 100;
   const sum = rows.filter((r) => r.status === 'active' && !r.unit_only).reduce((a, r) => a + Number(r.total), 0);
 
@@ -178,6 +193,15 @@ function SalesList() {
       <div className="toolbar">
         <MonthPicker value={month} onChange={setMonth} />
         <input type="search" className="search" placeholder="ค้นหาเลขที่ ลูกค้า พนักงานขาย ผู้ออก…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="ค้นหาเอกสาร" />
+        {isQuote && <select aria-label="สถานะใบเสนอราคา" value={quoteStatus} onChange={(e) => setQuoteStatus(e.target.value)}>
+          <option value="all">ทุกสถานะ</option><option value="waiting">ยังไม่ออกใบกำกับ</option>
+          <option value="converted">ออกใบกำกับแล้ว</option><option value="void">ยกเลิก</option>
+        </select>}
+        <select aria-label="เรียงเอกสาร" value={order} onChange={(e) => setOrder(e.target.value)}>
+          <option value="date">ตามวันที่</option><option value="customer">ตามชื่อลูกค้า</option>
+          {!isQuote && <option value="total">ยอดรวมมากก่อน</option>}
+          {!isQuote && <option value="due">ค้างรับมากก่อน</option>}
+        </select>
       </div>
       <Loading error={error} loading={loading}>
         {!isQuote && <>
@@ -217,7 +241,7 @@ function SalesList() {
                           {pending > 0 && <span className="tag warn">รอจัดส่ง {num(pending)}{us}</span>}
                           <small className="sub-note">{r.invoice_count} งวด{ordered != null ? ` · สั่ง ${num(ordered)} · ${left > 0 ? 'เหลือ ' + num(left) + us : left === 0 ? 'ครบแล้ว' : 'เกิน ' + num(-left)}` : ''}</small>
                         </>;
-                      })() : r.status === 'active' ? (r.carried ? <span className="tag warn">รอส่ง</span> : <span className="muted">รอลูกค้าสั่ง</span>) : '') : r.payment === 'void' ? '' : r.payment === 'paid' ? <span className="tag ok">ชำระแล้ว</span> : r.payment === 'partial' ? <small>ชำระบางส่วน · ค้าง ฿{baht(r.balanceSatang / 100)}</small> : <small className="muted">ค้างชำระ</small>}</td>
+                      })() : r.status === 'active' ? (r.carried ? <span className="tag warn">รอส่ง</span> : <span className="muted">รอลูกค้าสั่ง</span>) : '') : r.payment === 'void' ? '' : r.payment === 'paid' ? <span className="tag ok">ชำระแล้ว</span> : r.payment === 'partial' ? <><span className="tag warn">ชำระบางส่วน</span><small className="sub-note">ค้าง ฿{baht(r.balanceSatang / 100)}</small></> : <span className="tag warn">ยังไม่ชำระ</span>}</td>
                       {!isQuote && <td className="r">{r.unit_only ? <small className="muted">ราคาต่อหน่วย</small> : '฿' + baht(r.total)}</td>}
                     </tr>
                   );

@@ -11,11 +11,13 @@ const METHOD = { cash: 'เงินสด', transfer: 'โอน', cheque: 'เ
 
 export default function ReceiptsPage() {
   const [month, setMonth] = useState(todayISO().slice(0, 7));
+  const [method, setMethod] = useState('');
+  const [status, setStatus] = useState('');
   const [q, setQ] = useState('');
   const { data, error, loading } = useApi('/api/admin/receipts?month=' + month);
   const unpaid = useApi('/api/admin/receipts/unpaid');
   const s = q.trim().toLowerCase();
-  const rows = (data || []).filter((r) => !s || [r.doc_no, r.cust_name, r.invoices].some((v) => (v || '').toLowerCase().includes(s)));
+  const rows = (data || []).filter((r) => (!method || r.method === method) && (!status || status === r.status)).filter((r) => !s || [r.doc_no, r.cust_name, r.invoices].some((v) => (v || '').toLowerCase().includes(s)));
   const sum = rows.filter((r) => r.status === 'active').reduce((a, r) => a + Number(r.received), 0);
   const owed = (unpaid.data || []).reduce((a, r) => a + Number(r.total) - Number(r.paid), 0);
 
@@ -28,12 +30,19 @@ export default function ReceiptsPage() {
       {unpaid.data && (
         <div className="kpis">
           <div className="kpi"><small>ยอดค้างชำระทั้งหมด</small><b>฿{baht(owed)}</b><span>{unpaid.data.length} ใบกำกับ</span></div>
-          <div className="kpi"><small>รับเงินแล้ว {thaiMonth(month)}</small><b>฿{baht(sum)}</b><span>{rows.filter((r) => r.status === 'active').length} ใบเสร็จ</span></div>
+          <div className="kpi"><small>รับสุทธิที่แสดง · {thaiMonth(month)}</small><b>฿{baht(sum)}</b><span>{rows.filter((r) => r.status === 'active').length} ใบเสร็จ</span></div>
         </div>
       )}
       <div className="toolbar">
         <MonthPicker value={month} onChange={setMonth} />
         <input type="search" className="search" placeholder="ค้นหาเลขที่ ลูกค้า เลขใบกำกับ…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="ค้นหาใบเสร็จ" />
+        <select aria-label="ช่องทางรับเงิน" value={method} onChange={(e) => setMethod(e.target.value)}>
+          <option value="">ทุกช่องทาง</option>
+          {Object.entries(METHOD).map(([key,label]) => <option key={key} value={key}>{label}</option>)}
+        </select>
+        <select aria-label="สถานะใบเสร็จ" value={status} onChange={(e) => setStatus(e.target.value)}>
+          <option value="">ทุกสถานะ</option><option value="active">ใช้งาน</option><option value="void">ยกเลิก</option>
+        </select>
       </div>
       <Loading error={error} loading={loading}>
         {rows.length ? (
@@ -52,7 +61,7 @@ export default function ReceiptsPage() {
                     </tr>
                   ))}
                 </tbody>
-                <tfoot><tr><td colSpan={3}>รวม {thaiMonth(month)} (ไม่นับที่ยกเลิก)</td><td /><td className="r"><b>฿{baht(sum)}</b></td></tr></tfoot>
+                <tfoot><tr><td colSpan={3}>รวมที่แสดง {thaiMonth(month)} (ไม่นับที่ยกเลิก)</td><td /><td className="r"><b>฿{baht(sum)}</b></td></tr></tfoot>
               </table>
             </div>
           </div>

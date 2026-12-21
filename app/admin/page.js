@@ -5,6 +5,28 @@ import Link from 'next/link';
 import { useApi, Loading, PageHead } from '@/components/admin/ui';
 import { baht, num, thaiDate, thaiMonth } from '@/lib/format';
 
+function SalesTrend({ trend, due }) {
+  const peak = Math.max(1, ...trend.map((r) => Number(r.total)));
+  return (
+    <section className="card sales-trend">
+      <div>
+        <h2>ยอดขาย 6 เดือน</h2>
+        {trend.map(({ ym, total }) => (
+          <Link className="trend-row" key={ym} href={'/admin/sales?type=invoice&month=' + ym}>
+            <span>{thaiMonth(ym)}</span>
+            <span className="trend-track"><span style={{ width: (Number(total) / peak * 100) + '%' }} /></span>
+            <b>฿{baht(total)}</b>
+          </Link>
+        ))}
+      </div>
+      <Link className="trend-due" href="/admin/receipts">
+        <span>ยอดค้างรับทุกเดือน</span><strong>฿{baht(due.total)}</strong>
+        <span>{num(due.count)} ใบ · ดูการรับเงิน →</span>
+      </Link>
+    </section>
+  );
+}
+
 export default function Dashboard() {
   const { data, error, loading } = useApi('/api/admin/dashboard');
   return (
@@ -22,6 +44,7 @@ export default function Dashboard() {
                 ? <Link className={'kpi' + (data.stock.low ? ' warn' : '')} href="/admin/stock?filter=low"><small><Icon name="box" />สต็อกใกล้หมด</small><b>{num(data.stock.low)}</b><span>จาก {num(data.stock.items)} รายการที่นับสต็อก →</span></Link>
                 : <Link className="kpi" href="/admin/stock"><small><Icon name="box" />สินค้า</small><b>ผลิตตามสั่ง</b><span>ดูรายการและราคา →</span></Link>}
             </div>
+            <SalesTrend trend={data.trend} due={data.due} />
             <div className="adm-grid2">
               <section className="card">
                 <div className="card-head"><h2><Icon name="doc" />เอกสารล่าสุด</h2><Link className="text-link" href="/admin/sales">ดูทั้งหมด →</Link></div>

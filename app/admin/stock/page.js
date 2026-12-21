@@ -203,6 +203,8 @@ export default function StockPage() {
   const { readOnly } = useAdmin();
   const { data, error, loading, reload } = useApi('/api/admin/items?all=1');
   const [q, setQ] = useState('');
+  const [category, setCategory] = useState('');
+  const [sort, setSort] = useState('');
   const [filter, setFilter] = useState('active');
   const [modal, setModal] = useState(null); // {type, item}
   const [flash, setFlash] = useState(null);
@@ -228,21 +230,27 @@ export default function StockPage() {
     if (id && data) { const it = data.find((x) => x.id === id); if (it) setModal({ type: 'history', item: it }); }
   }, [data]);
 
-  const isLow = (it) => it.active && it.track_stock && it.qty <= it.min_qty;
+  const isLow = (it) => it.active && it.track_stock && Number(it.qty) <= Number(it.min_qty);
   const rows = useMemo(() => {
     const s = q.trim().toLowerCase();
-    return (data || []).filter((it) => {
+    const result = (data || []).filter((it) => {
+      if (category && it.category !== category) return false;
+      if (filter === 'out' && !(it.active && it.track_stock && Number(it.qty) <= 0)) return false;
+      if (filter === 'custom' && !(it.active && !it.track_stock)) return false;
       if (filter === 'active' && !it.active) return false;
       if (filter === 'tracked' && !(it.active && it.track_stock)) return false;
       if (filter === 'low' && !isLow(it)) return false;
       if (filter === 'inactive' && it.active) return false;
       return !s || [it.name, it.sku, it.category, it.spec].some((v) => (v || '').toLowerCase().includes(s));
     });
-  }, [data, q, filter]);
+    if (sort === 'asc') result.sort((a,b) => Number(a.price) - Number(b.price));
+    if (sort === 'desc') result.sort((a,b) => Number(b.price) - Number(a.price));
+    if (sort === 'name') result.sort((a,b) => a.name.localeCompare(b.name, 'th'));
+    return result;
+  }, [data, q, filter, category, sort]);
 
   const done = (text) => () => { setModal(null); setFlash({ kind: 'ok', text }); reload(); };
-  const lowCount = (data || []).filter(isLow).length;
-  const anyTracked = (data || []).some((it) => it.active && it.track_stock);
+  const allCategories = [...new Set((data || []).map((it) => it.category).filter(Boolean))].sort((a,b) => a.localeCompare(b,'th'));
   const categories = [...new Set((data || []).filter((it) => it.active && it.category).map((it) => it.category))];
 
   return (
@@ -254,12 +262,26 @@ export default function StockPage() {
       <Msg msg={flash} />
       <div className="toolbar">
         <input type="search" className="search" placeholder="ค้นหาชื่อ รหัส หมวด…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="ค้นหาสินค้า" />
-        <div className="seg" role="tablist">
-          <button type="button" aria-selected={filter === 'active'} onClick={() => setFilter('active')}>ทั้งหมด</button>
-          {anyTracked && <button type="button" aria-selected={filter === 'tracked'} onClick={() => setFilter('tracked')}>นับสต็อก</button>}
-          {anyTracked && <button type="button" aria-selected={filter === 'low'} onClick={() => setFilter('low')}>ใกล้หมด{lowCount ? ` (${lowCount})` : ''}</button>}
-          <button type="button" aria-selected={filter === 'inactive'} onClick={() => setFilter('inactive')}>ซ่อนไว้</button>
-        </div>
+        <select aria-label="หมวดสินค้า" value={category} onChange={(e) => setCategory(e.target.value)}>
+          <option value="">ทุกหมวด</option>
+          {allCategories.map((c) => <option key={c}>{c}</option>)}
+        </select>
+        <select aria-label="สถานะสินค้า" value={filter} onChange={(e) => setFilter(e.target.value)}>
+          <option value="active">กำลังขายทั้งหมด</option>
+          <option value="custom">ผลิตตามสั่ง</option>
+          <option value="tracked">นับสต็อก</option>
+          <option value="low">ถึงจุดสั่งเพิ่ม ({(data || []).filter(isLow).length})</option>
+          <option value="out">หมดสต็อก</option>
+          <option value="inactive">ซ่อนไว้</option>
+        </select>
+        <select aria-label="เรียงสินค้า" value={sort} onChange={(e) => setSort(e.target.value)}>
+          <option value="">เรียงตามระบบ</option><option value="name">ตามชื่อสินค้า</option>
+          <option value="asc">ราคาต่ำก่อน</option><option value="desc">ราคาสูงก่อน</option>
+        </select>
+        <small aria-live="polite">{rows.length} รายการ</small>
+        {(q || category || filter !== 'active' || sort) && <button className="btn outline small" onClick={() => {
+          setQ(''); setCategory(''); setFilter('active'); setSort('');
+        }}>ล้างตัวกรอง</button>}
       </div>
       <Loading error={error} loading={loading}>
         {rows.length ? (
@@ -269,10 +291,10 @@ export default function StockPage() {
                 <thead><tr><th>สินค้า</th><th className="hide-sm">หมวด</th><th className="r">ราคา/หน่วย</th><th className="r hide-sm">สต็อก</th><th className="r">จัดการ</th></tr></thead>
                 <tbody>
                   {rows.map((it) => {
-                    const state = it.qty <= 0 ? 'bad' : it.qty <= it.min_qty ? 'low' : 'ok';
+                    const state = it.qty <= 0 ? 'bad' : Number(it.qty) <= Number(it.min_qty) ? 'low' : 'ok';
                     return (
                       <tr key={it.id} className={it.active ? '' : 'muted-row'}>
-                        <td><b>{it.name}</b><small className="sub-note">{it.sku ? <span className="sku">{it.sku}</span> : <WriteOnly><button type="button" className="code-add" onClick={() => setModal({ type: 'edit', item: it })}>+ ใส่รหัส</button></WriteOnly>}{it.spec && <> · {it.spec}</>}</small></td>
+                        <td><b>{it.name}</b>{isLow(it) && <span className="tag warn">{Number(it.qty) <= 0 ? 'หมดสต็อก' : 'ถึงจุดสั่งเพิ่ม'}</span>}<small className="sub-note">{it.sku ? <span className="sku">{it.sku}</span> : <WriteOnly><button type="button" className="code-add" onClick={() => setModal({ type: 'edit', item: it })}>+ ใส่รหัส</button></WriteOnly>}{it.spec && <> · {it.spec}</>}</small></td>
                         <td className="hide-sm">{it.category}</td>
                         <td className="r">฿{baht(it.price)} / 1 {it.unit && !/^\s*\d+\s*$/.test(it.unit) ? it.unit : 'ตัว'}<small className="sub-note">ปรับ {slashDate(isoTh(it.price_updated_at))}</small></td>
                         <td className="r hide-sm">
