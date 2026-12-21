@@ -32,8 +32,15 @@ export default function Billing() {
   const rows=(unpaid.data||[]).filter(r=>r.doc_date.startsWith(month));
   const customers=new Map(rows.map(r=>[String(key(r)),r.cust_name+' '+(r.cust_branch||'')]));
   const invoices=rows.filter(r=>String(key(r))===customer);
-  const eligible=r=>!!date && date<=todayISO() && r.doc_date<=date;
-  const ids=invoices.filter(r=>eligible(r)&&!excluded.includes(r.id)).map(r=>r.id);
+  function chooseCustomer(value){
+    setCustomer(value);
+    setExcluded([]);
+    fail('');
+    const latest=rows.filter(r=>String(key(r))===value).reduce((d,r)=>r.doc_date>d?r.doc_date:d,todayISO());
+    setDate(latest);
+  }
+  const ids=invoices.filter(r=>!excluded.includes(r.id)).map(r=>r.id);
+  const earliest=invoices.filter(r=>ids.includes(r.id)).reduce((d,r)=>r.doc_date>d?r.doc_date:d,'');
   const left=r=>Number(r.total)-Number(r.paid);
   const total=invoices.reduce((n,r)=>n+(ids.includes(r.id)?left(r):0),0);
   async function save(){
@@ -52,7 +59,7 @@ export default function Billing() {
     <PageHead title="ใบวางบิล" sub="วางบิลตามยอดค้างชำระ โดยยังไม่บันทึกการรับเงิน"/>
     {notice && <p role="status"><b>{notice}</b></p>}
     {review && <ReviewDialog title="ตรวจสอบใบวางบิล" action="ยืนยันบันทึกใบวางบิล" busy={busy} onBack={()=>setReview(false)} onConfirm={save}>
-      <p>{customers.get(customer)} · {slashDate(date)}</p>
+      <p>{date>todayISO() && <b>วางบิลล่วงหน้า · </b>}{customers.get(customer)} · {slashDate(date)}</p>
       {invoices.filter(r=>ids.includes(r.id)).map(r=><p key={r.id}>{r.doc_no} · ฿{baht(left(r))}</p>)}
       <b>รวม {ids.length} รายการ · ฿{baht(total)}</b>
     </ReviewDialog>}
@@ -66,18 +73,18 @@ export default function Billing() {
     <div className="sale-grid">
       <WriteOnly><section className="card">
         <Field label="เดือนที่ออกใบกำกับ"><input type="month" value={month} onChange={e=>{setMonth(e.target.value); setCustomer('');setExcluded([]);fail('')}}/></Field>
-        <Field label="ลูกค้า"><select value={customer} onChange={e=>{setCustomer(e.target.value);setExcluded([]);fail('')}}>
+        <Field label="ลูกค้า"><select value={customer} onChange={e=>{chooseCustomer(e.target.value)}}>
           <option value="">เลือกลูกค้าที่มียอดค้าง</option>
           {[...customers].map(([k,v])=><option key={k} value={k}>{v}</option>)}
         </select></Field>
         {unpaid.error || (unpaid.loading?'กำลังโหลด…':!rows.length?'ไม่มีใบกำกับค้างในเดือนนี้':'')}
         <div className="rc-inv">{invoices.map(r=><label key={r.id}>
-          <input type="checkbox" disabled={!eligible(r)} checked={ids.includes(r.id)} onChange={e=>setExcluded(e.target.checked?excluded.filter(id=>id!==r.id):[...excluded,r.id])}/>
-          <span>{r.doc_no} · {slashDate(r.doc_date)}{r.doc_date>date && <small className="sub-note">ยังไม่รวม · วันที่ใบกำกับหลังวันวางบิล</small>}</span><b>{baht(left(r))}</b>
+          <input type="checkbox" checked={ids.includes(r.id)} onChange={e=>setExcluded(e.target.checked?excluded.filter(id=>id!==r.id):[...excluded,r.id])}/>
+          <span>{r.doc_no} · {slashDate(r.doc_date)}{r.doc_date>date && <small className="sub-note">กรุณาเลื่อนวันวางบิลให้ครอบคลุมใบนี้</small>}</span><b>{baht(left(r))}</b>
         </label>)}</div>
-        <Field label="วันที่วางบิล"><input type="date" max={todayISO()} value={date} onChange={e=>{setDate(e.target.value);fail('')}}/></Field>
-        <p role="alert">{date>todayISO()?'วันที่วางบิลต้องไม่เกินวันนี้':error}</p>
-        <button className="btn" disabled={busy||!ids.length||!date} onClick={()=>{setNotice('');setReview(true)}}>ออกใบวางบิล · {ids.length} รายการ · ฿{baht(total)}</button>
+        <Field label="วันที่วางบิล"><input type="date" min={earliest} value={date} onChange={e=>{setDate(e.target.value);fail('')}}/></Field>
+        <p role="alert">{error || (date<earliest?'เลือกวันที่วางบิลตั้งแต่ '+slashDate(earliest)+' เพื่อรวมทุกใบที่เลือก':date>todayISO()?'วางบิลล่วงหน้าวันที่ '+slashDate(date):'')}</p>
+        <button className="btn" disabled={busy||!ids.length||!date||date<earliest} onClick={()=>{setNotice('');setReview(true)}}>ออกใบวางบิล · {ids.length} รายการ · ฿{baht(total)}</button>
       </section></WriteOnly>
       <section className="card"><h2 className="card-title">ประวัติใบวางบิล {history?'· พ.ศ. '+(year+543):'· ทุกปี'}</h2>
         <button className="btn outline" onClick={()=>{setHistory('');list.reload()}}>ดูทุกปี</button>{' '}

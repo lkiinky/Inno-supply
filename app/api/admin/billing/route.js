@@ -1,6 +1,6 @@
 import { query, tx } from '@/lib/db';
 import { adminRoute, json, readBody, HttpError, logAction } from '@/lib/auth';
-import { todayISO } from '@/lib/format';
+
 import { docNo } from '@/lib/docs';
 import { PAID_SQL, receiptKey } from '@/lib/receipts';
 
@@ -16,7 +16,7 @@ export const GET = adminRoute(async req => {
 export const POST = adminRoute(async (req, ctx, user) => {
   const { ids, date } = await readBody(req);
   if (!Array.isArray(ids) || !ids.length || ids.length > 20 || !ids.every(Number.isInteger)
-      || !/^\d{4}-\d\d-\d\d$/.test(date) || date > todayISO() || !Number.isFinite(Date.parse(date)) || new Date(date).toISOString().slice(0,10)!==date)
+      || !/^\d{4}-\d\d-\d\d$/.test(date) || !Number.isFinite(Date.parse(date)) || new Date(date).toISOString().slice(0,10)!==date)
     throw new HttpError(400,'ตรวจสอบวันที่และเลือกไม่เกิน 20 ใบ');
   const bill = await tx(async q => {
     await q('SELECT id FROM sales WHERE id=ANY($1::int[]) ORDER BY id FOR UPDATE',[ids]);
