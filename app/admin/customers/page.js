@@ -35,12 +35,20 @@ function CustomerProfile({ id }) {
 
 function CustomerHistory({ id }) {
   const [page, setPage] = useState(1);
-  const { data, loading, error } = useApi('/api/admin/customers/' + id + '?history=' + page);
+  const [showVoided, setShowVoided] = useState(false);
+  const { data, loading, error } = useApi('/api/admin/customers/' + id + '?history=' + page + (showVoided ? '&includeVoid=1' : ''));
   return (
     <details className="wide customer-history" open>
       <summary>ประวัติเอกสารทุกเดือน · หน้า {page}</summary>
+      <label className="chk">
+        <input type="checkbox" checked={showVoided} onChange={(e) => {
+          setShowVoided(e.target.checked);
+          setPage(1);
+        }} />
+        แสดงเอกสารที่ยกเลิกด้วย
+      </label>
       <Loading loading={loading} error={error}>
-        {!data?.docs.length && <p className="muted">ยังไม่มีเอกสาร</p>}
+        {!data?.docs.length && <p className="muted">{showVoided ? 'ยังไม่มีเอกสาร' : 'ไม่มีเอกสารที่ยังใช้งานอยู่'}</p>}
         <ul className="list compact">
           {data?.docs.map((d) => {
             const receipt = d.doc_type === 'receipt';

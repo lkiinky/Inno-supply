@@ -520,11 +520,11 @@ a.kpi:hover{border-color:var(--green2)}
 .review-dialog footer{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;border-top:1px solid var(--line)}
 .review-body{padding:18px 20px;overflow:auto;overflow-wrap:anywhere}
 .review-body p{margin:8px 0}
-.review-line,.adm-tabs .alert-dialog a{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);white-space:normal}
+.review-line,.adm-nav .alert-dialog a{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);white-space:normal}
 .review-line b,.alert-dialog a b{white-space:nowrap;font-variant-numeric:tabular-nums}
 .review-line.final{color:var(--green);background:var(--mint);font-size:1.1rem;padding:12px}
-.alert-toggle{display:flex;align-items:center;gap:5px;background:transparent;border:none;color:var(--green);font:inherit;font-weight:600;white-space:nowrap;padding:10px;cursor:pointer}
-.alert-toggle:hover,.adm-tabs .alert-dialog a:hover{background:var(--mint)}
+.adm-nav .alert-toggle{display:flex;position:relative;justify-content:center;min-width:44px;min-height:44px;border-radius:12px;align-items:center;gap:5px;background:transparent;border:none;color:var(--green);font:inherit;font-weight:600;white-space:nowrap;padding:10px;cursor:pointer}
+.adm-nav .alert-toggle:hover,.adm-nav .alert-dialog a:hover{background:var(--mint)}
 .alert-dialog header button{float:right}
 .alert-dialog h3{margin-top:18px}
 .customer-summary{min-width:0;overflow-wrap:anywhere}
@@ -540,3 +540,21 @@ a.kpi:hover{border-color:var(--green2)}
   .customer-metrics div{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px}
   .customer-metrics b{font-size:1.05rem}
 }
+
+.adm-top .adm-nav,.adm-nav .adm-me{min-width:0}
+.adm-me .account-name{max-width:20vw;overflow:hidden;text-overflow:ellipsis}
+.adm-nav .alert-dialog header button{width:36px;height:36px}
+@media(max-width:900px){
+  .adm-top .navinner,.adm-top .adm-nav{gap:8px}
+  .adm-nav .alert-label,.adm-nav .adm-me small{display:none}
+  .adm-nav .alert-toggle .nav-count{position:absolute;top:0;right:-3px;min-width:17px;height:17px;padding:0 4px;font-size:.68rem}
+  .adm-nav .alert-toggle svg{width:22px;height:22px}
+  .adm-top .brand{flex-shrink:0}
+}
+@media(max-width:540px){
+  .adm-top .navinner{width:calc(100% - 20px)}
+  .adm-top .adm-nav{gap:6px}
+  .adm-nav .adm-me{gap:2px}
+  .adm-nav .adm-me .account-name{max-width:16vw}
+}
+@media(max-width:370px){.adm-nav .adm-me .account-name{display:none}}

@@ -35,14 +35,14 @@ export default function Alerts({ api, onLeads }) {
   const close = () => dialog.current.close();
   return (
     <>
-      <button className="alert-toggle" type="button" aria-haspopup="dialog" onClick={() => {
+      <button className="alert-toggle" type="button" aria-haspopup="dialog" aria-label={error ? 'โหลดแจ้งเตือนไม่สำเร็จ' : 'แจ้งเตือน ' + (count ?? 0) + ' รายการ'} onClick={() => {
         dialog.current.showModal();
         window.dispatchEvent(new Event('alerts-changed'));
       }}>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
           <path d="M5 10a7 7 0 0 1 14 0v4l2 4H3l2-4zM10 21h4" />
         </svg>
-        แจ้งเตือน{error ? <span className="nav-count">!</span> : count > 0 && <span className="nav-count">{count}</span>}
+        <span className="alert-label">แจ้งเตือน</span>{error ? <span className="nav-count">!</span> : count > 0 && <span className="nav-count">{count}</span>}
       </button>
       <dialog ref={dialog} className="review-dialog alert-dialog" aria-label="แจ้งเตือน">
         <header><button type="button" className="ib" onClick={close} aria-label="ปิด">✕</button><h2>แจ้งเตือน</h2></header>

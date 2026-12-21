@@ -236,9 +236,10 @@ export default function AdminShell({ children }) {
           <Link className="brand" href="/admin"><Image className="brand-logo" src="/logo.png" width={104} height={64} alt="INNO SUPPLY" /><span className="adm-badge">หลังบ้าน</span></Link>
           <nav className="adm-nav">
             <a href="/" target="_blank">ดูเว็บ ↗</a>
+            {user && <Alerts key={user.id} api={api} onLeads={setNewLeads} />}
             {user && (
-              <Link href="/admin/account" className={'adm-me' + (pathname === '/admin/account' ? ' on' : '')} title={user.email + ' · บัญชีของฉัน'} aria-current={pathname === '/admin/account' ? 'page' : undefined}>
-                <Icon name="user" /> {user.name}{ROLE_LABEL[user.role] && <small> ({ROLE_LABEL[user.role]})</small>}
+              <Link href="/admin/account" aria-label={user.name + ' · บัญชีของฉัน'} className={'adm-me' + (pathname === '/admin/account' ? ' on' : '')} title={user.email + ' · บัญชีของฉัน'} aria-current={pathname === '/admin/account' ? 'page' : undefined}>
+                <Icon name="user" /> <span className="account-name">{user.name}</span>{ROLE_LABEL[user.role] && <small> ({ROLE_LABEL[user.role]})</small>}
               </Link>
             )}
             {user && <button type="button" onClick={logout}>ออกจากระบบ</button>}
@@ -247,7 +248,6 @@ export default function AdminShell({ children }) {
         {user && (
           <div className="adm-tabs-wrap">
             <nav className="wrap adm-tabs" aria-label="เมนูหลังบ้าน">
-              <Alerts key={user.id} api={api} onLeads={setNewLeads} />
               {nav.map((n, i) => (
                 <Link key={n.href} href={n.href}
                   className={[isActive(n.href) && 'on', n.sys && 'sys', n.sys && !nav[i - 1]?.sys && 'sys-first'].filter(Boolean).join(' ')}
