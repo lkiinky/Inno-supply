@@ -1,3 +1,4 @@
+import { BILL_REF_SQL } from '@/lib/receipts';
 import { query, tx } from '@/lib/db';
 import { adminRoute, json, readBody, str, int, HttpError, logAction } from '@/lib/auth';
 
@@ -7,7 +8,7 @@ const receiptId = async (ctx) => int((await ctx.params).id, { min: 1, name: 'เ
 
 export const GET = adminRoute(async (req, ctx) => {
   const id = await receiptId(ctx);
-  const [r] = await query('SELECT * FROM receipts WHERE id=$1', [id]);
+  const [r] = await query(`SELECT r.*, ${BILL_REF_SQL} AS resolved_bill FROM receipts r WHERE r.id=$1`, [id]);
   if (!r) throw new HttpError(404, 'ไม่พบใบเสร็จ');
   const items = await query(
     `SELECT ri.id, ri.sale_id, ri.amount, s.doc_no, s.doc_date, s.total, s.vat_rate, s.subtotal, s.discount, s.payment_term,
@@ -25,7 +26,7 @@ export const GET = adminRoute(async (req, ctx) => {
        (SELECT id FROM receipts WHERE (doc_date, id) < ($2, $1) ORDER BY doc_date DESC, id DESC LIMIT 1) AS older,
        (SELECT id FROM receipts WHERE (doc_date, id) > ($2, $1) ORDER BY doc_date ASC, id ASC LIMIT 1) AS newer`,
     [id, r.doc_date]);
-  return json({ ...r, items, nav });
+  return json({ ...r, billing_no:r.resolved_bill, items, nav });
 });
 
 // ยกเลิกใบเสร็จ { action:'void', reason } — เลขที่ยังอยู่ ยอดค้างของใบกำกับกลับมา

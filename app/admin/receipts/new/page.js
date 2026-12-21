@@ -18,6 +18,7 @@ export default function NewReceipt() {
   const router = useRouter();
   const { api } = useAdmin();
   const { data, error, loading } = useApi('/api/admin/receipts/unpaid');
+  const bills=useApi('/api/admin/billing?month=all');
   const [billing, setBilling] = useState('');
   const [cust, setCust] = useState('');
   const [picked, setPicked] = useState({}); // sale_id -> amount (ข้อความ)
@@ -50,26 +51,29 @@ export default function NewReceipt() {
   const available = (data || []).filter(r => custKey(r) === cust && (!billing || billIds.includes(r.id)));
   const invoices = available.filter(r => r.doc_date.startsWith(month));
 
-  // ?invoice=ID = เปิดจากหน้าใบกำกับ: เลือกลูกค้าและติ๊กใบนั้นให้
+  const selectedBill=bills.data?.find(b=>b.doc_no===billing);
+  function selectBill(no) {
+    const bill=bills.data?.find(b=>b.doc_no===no);
+    const ids=bill?.snapshot.items.map(i=>i.sale_id)||[];
+    const rows=(data||[]).filter(r=>ids.includes(r.id));
+    setMsg(null);
+    setDocDate(null);
+    setMonth('');
+    setBillIds(ids);
+    setBillDate(bill?.doc_date||'');
+    setBilling(no);
+    setCust(rows.length?custKey(rows[0]):'');
+    setPicked(Object.fromEntries(rows.map(r=>[r.id,left(r).toFixed(2)])));
+  }
+
   useEffect(() => {
-    if (!data) return;
+    if (!data || !bills.data) return;
     const params = new URLSearchParams(window.location.search);
-    if (params.get('bill')) {
-      const ids = params.getAll('sale').map(Number);
-      const rows = data.filter(r => ids.includes(r.id));
-      if (rows.length) {
-        setBillIds(ids);
-        setBillDate(params.get('billDate') || '');
-        setBilling(params.get('bill'));
-        setCust(custKey(rows[0]));
-        setPicked(Object.fromEntries(rows.map(r => [r.id, left(r).toFixed(2)])));
-      }
-      return;
-    }
-    const id = Number(new URLSearchParams(window.location.search).get('invoice'));
-    const inv = data.find((r) => r.id === id);
-    if (inv) { setCust(custKey(inv)); setPicked({ [inv.id]: String(left(inv)) }); }
-  }, [data]);
+    const no=params.get('bill');
+    if(no){ selectBill(no); return; }
+    const inv=data.find(r=>r.id===Number(params.get('invoice')));
+    if(inv){setCust(custKey(inv));setPicked({[inv.id]:left(inv).toFixed(2)});}
+  }, [data,bills.data]);
 
   function pickCustomer(k) {
     setBilling('');
@@ -129,22 +133,33 @@ export default function NewReceipt() {
 
   return (
     <form onSubmit={submit}>
-      {billing && <p>อ้างอิงใบวางบิล {billing} · เลือกเฉพาะใบกำกับในบิลนี้</p>}
-      <PageHead title="ออกใบเสร็จรับเงิน" sub="เลือกลูกค้า แล้วติ๊กใบกำกับที่ลูกค้าจ่าย — แก้ยอดได้ถ้าจ่ายไม่เต็ม" />
+
+      <PageHead title="ออกใบเสร็จรับเงิน" sub="เลือกใบวางบิลเพื่อดึงทุกรายการค้างชำระอัตโนมัติ" />
+      <section className="card" style={{marginBottom:16}}>
+        <Field label="อ้างถึงใบวางบิล / Ref NO." wide>
+          <select value={billing} disabled={loading||bills.loading} onChange={e=>selectBill(e.target.value)}>
+            <option value="">เลือกใบวางบิล หรือเลือกลูกค้าเองด้านล่าง</option>
+            {bills.data?.map(b=><option key={b.id} value={b.doc_no}>{b.doc_no} · {b.snapshot.cust_name} · ฿{baht(b.snapshot.amount)}{data && !data.some(r=>b.snapshot.items.some(i=>i.sale_id===r.id))?' · ไม่มียอดค้าง':''}</option>)}
+          </select>
+        </Field>
+        {bills.error}
+        {selectedBill && <p><Link className="docref" href={'/admin/receipts/billing?bill='+encodeURIComponent(billing)}>{billing}</Link> · {slashDate(billDate)} · ค้างชำระ {available.length} ใบ
+          {selectedBill.receipts?.map(r=><Link className="docref" key={r.id} href={'/admin/receipts/'+r.id}> · เปิดใบเสร็จ {r.doc_no}</Link>)}</p>}
+      </section>
       <Loading error={error} loading={loading}>
-        {!customers.length ? (
+        {billing && !available.length ? <div className="empty">ไม่มีรายการค้างชำระสำหรับใบวางบิลนี้</div> : !customers.length ? (
           <div className="empty">ไม่มีใบกำกับค้างชำระ — ทุกใบรับเงินครบแล้ว <Link className="text-link" href="/admin/sales?type=invoice">ดูใบกำกับภาษี</Link></div>
         ) : (
           <div className="sale-grid">
             <section className="card">
               <h2 className="card-title">ลูกค้าและใบกำกับที่ชำระ</h2>
               <Field label="ลูกค้า *" wide>
-                <select value={cust} onChange={(e) => pickCustomer(e.target.value)} required>
+                <select disabled={!!billing} value={cust} onChange={(e) => pickCustomer(e.target.value)} required>
                   <option value="">— เลือกลูกค้าที่มียอดค้าง —</option>
                   {customers.map((c) => <option key={c.key} value={c.key}>{c.name}{c.branch && c.branch !== 'สำนักงานใหญ่' ? ` (${/^\d+$/.test(c.branch) ? 'สาขา ' + c.branch : c.branch})` : ''} · ค้าง {c.count} ใบ ฿{baht(c.owed)}</option>)}
                 </select>
               </Field>
-              {cust && <Field label="เดือนที่ออกใบกำกับ" wide>
+              {cust && !billing && <Field label="เดือนที่ออกใบกำกับ" wide>
                 <select value={month} onChange={e=>{
                   const m=e.target.value;
                   setMonth(m);
@@ -216,6 +231,7 @@ export default function NewReceipt() {
       {review && (
         <ReviewDialog title="ทวนใบเสร็จรับเงิน" action={advance?"ยืนยันรับเงินและออกใบเสร็จล่วงหน้า":"ยืนยันออกใบเสร็จ"} busy={busy} onBack={() => setReview(false)} onConfirm={save}>
           {warning}
+          {billing && <p>อ้างถึงใบวางบิล <b>{billing}</b></p>}
           <b>{chosen[0]?.cust_name}</b> · {slashDate(docDate)}
           <p>{METHODS.find(([key]) => key === method)?.[1]} {method !== 'cash' && bank}
             {method === 'cheque' && ' · ' + chequeNo + ' ' + slashDate(chequeDate)}</p>

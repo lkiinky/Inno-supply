@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import ReviewDialog from '@/components/admin/ReviewDialog';
 import Link from 'next/link';
 import { useAdmin, WriteOnly } from '@/components/admin/AdminShell';
@@ -29,6 +29,11 @@ export default function Billing() {
   const year=Number((history||todayISO()).slice(0,4));
   const bills=Array.isArray(list.data)?list.data.filter(b=>b.doc_date.startsWith(history)):[];
   const shiftYear=delta=>setHistory(String(year+delta)+history.slice(4));
+  useEffect(()=>{
+    if(!list.data) return;
+    const no=new URLSearchParams(window.location.search).get('bill');
+    if(no) open(list.data.find(b=>b.doc_no===no)||null);
+  },[list.data]);
   const rows=(unpaid.data||[]).filter(r=>r.doc_date.startsWith(month));
   const customers=new Map(rows.map(r=>[String(key(r)),r.cust_name+' '+(r.cust_branch||'')]));
   const invoices=rows.filter(r=>String(key(r))===customer);
@@ -64,10 +69,11 @@ export default function Billing() {
       <b>รวม {ids.length} รายการ · ฿{baht(total)}</b>
     </ReviewDialog>}
     {bill && <div className="adm-head-actions">
-      <button className="btn outline" onClick={()=>open(null)}>กลับรายการ</button>
+      <button className="btn outline" onClick={()=>{window.history.replaceState(null,'',window.location.pathname);open(null)}}>กลับรายการ</button>
       <button className="btn outline" onClick={()=>setCopy(copy==='ต้นฉบับ'?'สำเนา':'ต้นฉบับ')}>{copy} ⇄</button>
       <button className="btn" onClick={()=>printDoc('bl-page')}>พิมพ์ / PDF</button>
-      <WriteOnly><Link className="btn" href={'/admin/receipts/new?bill='+encodeURIComponent(bill.doc_no)+'&billDate='+bill.doc_date+bill.snapshot.items.map(i=>'&sale='+i.sale_id).join('')}>ออกใบเสร็จ</Link></WriteOnly>
+      {bill.receipts?.map(r=><Link className="btn outline" key={r.id} href={'/admin/receipts/'+r.id}>ใบเสร็จ {r.doc_no}</Link>)}
+      {unpaid.data?.some(r=>bill.snapshot.items.some(i=>i.sale_id===r.id)) && <WriteOnly><Link className="btn" href={'/admin/receipts/new?bill='+encodeURIComponent(bill.doc_no)+'&billDate='+bill.doc_date+bill.snapshot.items.map(i=>'&sale='+i.sale_id).join('')}>ออกใบเสร็จ</Link></WriteOnly>}
     </div>}</div>
     {bill ? <DocPreview id="bl-page"><ReceiptSheet billing r={{...bill.snapshot,...bill}} copy={copy}/></DocPreview> :
     <div className="sale-grid">

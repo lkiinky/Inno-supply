@@ -62,8 +62,9 @@ export default function ReceiptDetail() {
                 <h1>{r.doc_no} {r.status === 'void' && <span className="tag void">ยกเลิกแล้ว</span>}</h1>
                 {r.status === 'void' && <p className="muted">เหตุผล: {r.void_reason}</p>}
                 {r.created_by_name && <p className="muted">ออกโดย {r.created_by_name} · {when(r.created_at)}</p>}
+                {r.billing_no && <p>อ้างถึงใบวางบิล <Link className="docref" href={'/admin/receipts/billing?bill='+encodeURIComponent(r.billing_no)}>{r.billing_no}</Link></p>}
                 <details className="muted">
-                  <summary style={{cursor:'pointer'}}>รับชำระ {r.items.length} ใบกำกับ {r.billing_no && ' · '+r.billing_no}</summary>
+                  <summary style={{cursor:'pointer'}}>รับชำระ {r.items.length} ใบกำกับ</summary>
                   {Object.values(r.items.reduce((groups,it)=>{
                     const key = JSON.stringify([it.doc_date.slice(0,7),it.quote_id,it.po_no]);
                     (groups[key] ||= []).push(it);

@@ -90,7 +90,7 @@ export default function ReceiptSheet({r,copy,billing=false}) {
     </div>
     {billing?<div className="c rs-ack">ได้รับบิลเงินเชื่อ หรือ เงินสดไว้ เพื่อตรวจสอบและพร้อมจะชำระเงินให้ตามบิลต่อไปนี้<br/>Have already received billing note and will pay the amount as followed</div>:
       <HeaderRow labels={['อ้างถึง|Ref NO.','กำหนดส่งสินค้า|Delivery Date','เงื่อนไขการชำระเงิน|Credit Term','วันครบกำหนด|Due Date','ส่วนลด|Discount','รหัสลูกค้า|Customer Code']}
-        values={[r.billing_no,'',term,r.items.length===1?slashDate(dueDate(r.items[0].doc_date,term)):'',discount?baht(discount/100):'',r.items[0].code]}/>}
+        values={[r.billing_no && <a target="_top" href={'/admin/receipts/billing?bill='+encodeURIComponent(r.billing_no)} style={{color:'inherit'}}>{r.billing_no}</a>,'',term,r.items.length===1?slashDate(dueDate(r.items[0].doc_date,term)):'',discount?baht(discount/100):'',r.items[0].code]}/>}
     <table className="rs-lines"><colgroup>{(billing?[7,21,15,16,22,19]:[6,13,31,7,9,11,9,14]).map((w,i)=><col key={i} style={{width:w+'%'}}/>)}</colgroup>
       <thead><tr>{labels.map(l=><th key={l}>{l.split('|')[0]}<br/>{l.split('|')[1]}</th>)}</tr></thead>
       <tbody>{page.map((row,i)=><tr key={i}>{row.title?<td colSpan={8}><b>{row.title}</b></td>:row.cells.map((v,j)=><td key={j} style={{textAlign:j>=(billing?5:4)?'right':(!billing&&j===2?'left':'center')}}>{v}</td>)}</tr>)}</tbody>

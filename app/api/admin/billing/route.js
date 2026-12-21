@@ -2,13 +2,16 @@ import { query, tx } from '@/lib/db';
 import { adminRoute, json, readBody, HttpError, logAction } from '@/lib/auth';
 
 import { docNo } from '@/lib/docs';
-import { PAID_SQL, receiptKey } from '@/lib/receipts';
+import { BILL_REF_SQL, PAID_SQL, receiptKey } from '@/lib/receipts';
 
 export const dynamic = 'force-dynamic';
 
 export const GET = adminRoute(async req => {
   const month = new URL(req.url).searchParams.get('month');
-  if (month === 'all') return json(await query('SELECT * FROM billings ORDER BY id DESC'));
+  if (month === 'all') return json(await query(`WITH refs AS MATERIALIZED (
+    SELECT r.id,r.doc_no,${BILL_REF_SQL} AS ref FROM receipts r WHERE r.status='active'
+  ) SELECT b.*, (SELECT json_agg(json_build_object('id',refs.id,'doc_no',refs.doc_no))
+    FROM refs WHERE refs.ref=b.doc_no) AS receipts FROM billings b ORDER BY b.id DESC`));
   if (!/^\d{4}-(0[1-9]|1[012])$/.test(month)) throw new HttpError(400,'เดือนไม่ถูกต้อง');
   return json(await query("SELECT * FROM billings WHERE doc_date >= $1::date AND doc_date < $1::date + interval '1 month' ORDER BY id DESC",[month+'-01']));
 });
