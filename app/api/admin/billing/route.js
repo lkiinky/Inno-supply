@@ -8,6 +8,7 @@ export const dynamic = 'force-dynamic';
 
 export const GET = adminRoute(async req => {
   const month = new URL(req.url).searchParams.get('month');
+  if (month === 'all') return json(await query('SELECT * FROM billings ORDER BY id DESC'));
   if (!/^\d{4}-(0[1-9]|1[012])$/.test(month)) throw new HttpError(400,'เดือนไม่ถูกต้อง');
   return json(await query("SELECT * FROM billings WHERE doc_date >= $1::date AND doc_date < $1::date + interval '1 month' ORDER BY id DESC",[month+'-01']));
 });
@@ -28,6 +29,10 @@ export const POST = adminRoute(async (req, ctx, user) => {
     if (rows.length !== ids.length || rows.some(r => r.amount <= 0 || r.customer_id !== first.customer_id ||
         (!r.customer_id && (r.cust_name !== first.cust_name || r.cust_tax_id !== first.cust_tax_id || r.cust_branch !== first.cust_branch))))
       throw new HttpError(409,'ตรวจสอบลูกค้า วันที่ใบกำกับ และยอดค้างชำระ');
+    // Sales rows are locked above, so concurrent retries see the first committed bill.
+    const [existing] = await q(`SELECT * FROM billings WHERE doc_date=$1
+      AND snapshot->'items' = $2::jsonb ORDER BY id DESC LIMIT 1`,[date,JSON.stringify(rows)]);
+    if (existing) return {...existing, reused:true};
     const key = 'BL'+receiptKey(date).slice(2);
     const [{last}] = await q('INSERT INTO doc_seq(key,last) VALUES($1,1) ON CONFLICT(key) DO UPDATE SET last=doc_seq.last+1 RETURNING last',[key]);
     const snapshot = { ...first, items: rows, amount: rows.reduce((n,r)=>n+Math.round(r.amount*100),0)/100 };
@@ -35,6 +40,7 @@ export const POST = adminRoute(async (req, ctx, user) => {
       [docNo(key,last),date,JSON.stringify(snapshot),user.name]);
     return saved;
   });
+  if (bill.reused) return json(bill);
   await logAction(user,'billing_create',{entity:'billing',id:bill.id,summary:'ใบวางบิล '+bill.doc_no});
   return json(bill,201);
 });
