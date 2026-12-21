@@ -19,16 +19,21 @@ export default function Billing() {
   const [review,setReview]=useState(false);
   const [notice,setNotice]=useState('');
   const [customer,setCustomer]=useState('');
-  const [ids,setIds]=useState([]);
+  const [excluded,setExcluded]=useState([]);
   const [bill,open]=useState(null);
   const [busy,setBusy]=useState(false);
   const [error,fail]=useState('');
   const [copy,setCopy]=useState('ต้นฉบับ');
   const unpaid=useApi('/api/admin/receipts/unpaid');
-  const list=useApi('/api/admin/billing?month='+(history||'all'));
+  const list=useApi('/api/admin/billing?month=all');
+  const year=Number((history||todayISO()).slice(0,4));
+  const bills=Array.isArray(list.data)?list.data.filter(b=>b.doc_date.startsWith(history)):[];
+  const shiftYear=delta=>setHistory(String(year+delta)+history.slice(4));
   const rows=(unpaid.data||[]).filter(r=>r.doc_date.startsWith(month));
   const customers=new Map(rows.map(r=>[String(key(r)),r.cust_name+' '+(r.cust_branch||'')]));
   const invoices=rows.filter(r=>String(key(r))===customer);
+  const eligible=r=>!!date && date<=todayISO() && r.doc_date<=date;
+  const ids=invoices.filter(r=>eligible(r)&&!excluded.includes(r.id)).map(r=>r.id);
   const left=r=>Number(r.total)-Number(r.paid);
   const total=invoices.reduce((n,r)=>n+(ids.includes(r.id)?left(r):0),0);
   async function save(){
@@ -38,7 +43,7 @@ export default function Billing() {
       const result=await api('/api/admin/billing',{method:'POST',body:{date,ids}});
       if (!result?.doc_no) throw new Error('ยังยืนยันผลไม่ได้ กรุณารีเฟรชประวัติก่อนลองใหม่');
       setNotice((result.reused?'พบใบเดิม ไม่ได้ออกซ้ำ ':'บันทึกสำเร็จ ')+result.doc_no);
-      setCopy('ต้นฉบับ'); setHistory(''); list.reload(); open(result); setIds([]);
+      setCopy('ต้นฉบับ'); setHistory(''); list.reload(); open(result); setExcluded([]);
       window.scrollTo(0,0);
     } catch(e){list.reload();fail(e.message)} finally {setBusy(false);setReview(false)}
   }
@@ -60,26 +65,34 @@ export default function Billing() {
     {bill ? <DocPreview id="bl-page"><ReceiptSheet billing r={{...bill.snapshot,...bill}} copy={copy}/></DocPreview> :
     <div className="sale-grid">
       <WriteOnly><section className="card">
-        <Field label="เดือนที่ออกใบกำกับ"><input type="month" value={month} onChange={e=>{setMonth(e.target.value); setCustomer('');setIds([])}}/></Field>
-        <Field label="ลูกค้า"><select value={customer} onChange={e=>{setCustomer(e.target.value);setIds(rows.filter(r=>String(key(r))===e.target.value).map(r=>r.id))}}>
+        <Field label="เดือนที่ออกใบกำกับ"><input type="month" value={month} onChange={e=>{setMonth(e.target.value); setCustomer('');setExcluded([]);fail('')}}/></Field>
+        <Field label="ลูกค้า"><select value={customer} onChange={e=>{setCustomer(e.target.value);setExcluded([]);fail('')}}>
           <option value="">เลือกลูกค้าที่มียอดค้าง</option>
           {[...customers].map(([k,v])=><option key={k} value={k}>{v}</option>)}
         </select></Field>
         {unpaid.error || (unpaid.loading?'กำลังโหลด…':!rows.length?'ไม่มีใบกำกับค้างในเดือนนี้':'')}
         <div className="rc-inv">{invoices.map(r=><label key={r.id}>
-          <input type="checkbox" checked={ids.includes(r.id)} onChange={e=>setIds(e.target.checked?[...ids,r.id]:ids.filter(id=>id!==r.id))}/>
-          <span>{r.doc_no} · {slashDate(r.doc_date)}</span><b>{baht(left(r))}</b>
+          <input type="checkbox" disabled={!eligible(r)} checked={ids.includes(r.id)} onChange={e=>setExcluded(e.target.checked?excluded.filter(id=>id!==r.id):[...excluded,r.id])}/>
+          <span>{r.doc_no} · {slashDate(r.doc_date)}{r.doc_date>date && <small className="sub-note">ยังไม่รวม · วันที่ใบกำกับหลังวันวางบิล</small>}</span><b>{baht(left(r))}</b>
         </label>)}</div>
-        <Field label="วันที่วางบิล"><input type="date" max={todayISO()} value={date} onChange={e=>setDate(e.target.value)}/></Field>
-        <p role="alert">{error}</p>
+        <Field label="วันที่วางบิล"><input type="date" max={todayISO()} value={date} onChange={e=>{setDate(e.target.value);fail('')}}/></Field>
+        <p role="alert">{date>todayISO()?'วันที่วางบิลต้องไม่เกินวันนี้':error}</p>
         <button className="btn" disabled={busy||!ids.length||!date} onClick={()=>{setNotice('');setReview(true)}}>ออกใบวางบิล · {ids.length} รายการ · ฿{baht(total)}</button>
       </section></WriteOnly>
-      <section className="card"><h2 className="card-title">ประวัติใบวางบิล {history?'':'· ทุกเดือน'}</h2>
-        <button className="btn outline" onClick={()=>{setHistory('');list.reload()}}>ดูทุกเดือน</button>{' '}
+      <section className="card"><h2 className="card-title">ประวัติใบวางบิล {history?'· พ.ศ. '+(year+543):'· ทุกปี'}</h2>
+        <button className="btn outline" onClick={()=>{setHistory('');list.reload()}}>ดูทุกปี</button>{' '}
         <button className="btn outline" onClick={list.reload}>รีเฟรชประวัติ</button>
-        <Field label="กรองตามเดือนที่วางบิล"><input type="month" value={history} onChange={e=>setHistory(e.target.value)}/></Field>
-        {list.error || (list.loading?'กำลังโหลด…':!Array.isArray(list.data)?'โหลดประวัติไม่สำเร็จ':!list.data.length?(history?'ไม่พบใบวางบิลในเดือนนี้':'ยังไม่มีใบวางบิลที่บันทึกไว้') : '')}
-        {Array.isArray(list.data) && list.data.map(b=><p key={b.id}><button className="btn outline" onClick={()=>{setNotice('');setCopy('ต้นฉบับ');open(b);window.scrollTo(0,0)}}>{b.doc_no}</button> {slashDate(b.doc_date)} · {b.snapshot.cust_name} · ฿{baht(b.snapshot.amount)}</p>)}
+        <p style={{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap'}}>
+          <button className="btn outline" disabled={year<=1000} onClick={()=>shiftYear(-1)}>‹ ปีก่อน</button>
+          <button className="btn outline" onClick={()=>setHistory(String(year))}>ทั้งปี {year+543}</button>
+          <button className="btn outline" disabled={year>=9999} onClick={()=>shiftYear(1)}>ปีถัดไป ›</button>
+        </p>
+        <Field label="เดือนที่วางบิล"><select value={history.slice(5)} onChange={e=>setHistory(String(year)+(e.target.value?'-'+e.target.value:''))}>
+          <option value="">ทุกเดือน</option>
+          {'มกราคม กุมภาพันธ์ มีนาคม เมษายน พฤษภาคม มิถุนายน กรกฎาคม สิงหาคม กันยายน ตุลาคม พฤศจิกายน ธันวาคม'.split(' ').map((name,i)=><option key={name} value={String(i+1).padStart(2,'0')}>{name}</option>)}
+        </select></Field>
+        {list.error || (list.loading?'กำลังโหลด…':!Array.isArray(list.data)?'โหลดประวัติไม่สำเร็จ':!bills.length?(history?'ไม่พบใบวางบิลในช่วงที่เลือก':'ยังไม่มีใบวางบิลที่บันทึกไว้') : '')}
+        {bills.map(b=><p key={b.id}><button className="btn outline" onClick={()=>{setNotice('');setCopy('ต้นฉบับ');open(b);window.scrollTo(0,0)}}>{b.doc_no}</button> {slashDate(b.doc_date)} · {b.snapshot.cust_name} · ฿{baht(b.snapshot.amount)}</p>)}
       </section>
     </div>}
   </>;
