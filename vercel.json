@@ -1,4 +1,5 @@
 {
+  "crons": [{ "path": "/api/cron/drive", "schedule": "0 15 * * *" }],
   "framework": "nextjs",
   "regions": ["sin1"]
 }

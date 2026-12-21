@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { useAdmin, downloadFile } from '@/components/admin/AdminShell';
 import { PageHead, Msg } from '@/components/admin/ui';
+import DriveBackup from '@/components/admin/DriveBackup';
 import Icon from '@/components/admin/Icon';
 import CertSignerCard from '@/components/admin/CertSignerCard';
 
@@ -38,6 +39,7 @@ export default function SettingsPage() {
       <PageHead title="ตั้งค่า" sub={isSuper ? 'ลายเซ็นใบ Cer · สำรองข้อมูล' : 'สำรองข้อมูล'} />
       {isSuper && <CertSignerCard />}
       <Backup />
+      <DriveBackup />
       {!isSuper && <p className="muted" style={{ marginTop: 14 }}>ลายเซ็นใบ Cer จัดการได้เฉพาะ Super Admin เท่านั้น</p>}
     </>
   );
