@@ -19,7 +19,7 @@ const NAV = [
   { href: '/admin/logs', label: 'ประวัติ', icon: 'history', sys: true, admin: true },
   { href: '/admin/settings', label: 'ตั้งค่า', icon: 'settings', sys: true, admin: true },
 ];
-export const ROLE_LABEL = { super: 'Super Admin', admin: 'ผู้ดูแล', staff: 'พนักงาน' };
+export const ROLE_LABEL = { super: 'Super Admin', admin: 'ผู้ดูแล', staff: 'พนักงาน', accountant: 'บัญชี' };
 
 const AdminCtx = createContext(null);
 export const useAdmin = () => useContext(AdminCtx);
