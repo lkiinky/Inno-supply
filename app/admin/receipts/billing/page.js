@@ -67,7 +67,7 @@ export default function Billing() {
       <button className="btn outline" onClick={()=>open(null)}>กลับรายการ</button>
       <button className="btn outline" onClick={()=>setCopy(copy==='ต้นฉบับ'?'สำเนา':'ต้นฉบับ')}>{copy} ⇄</button>
       <button className="btn" onClick={()=>printDoc('bl-page')}>พิมพ์ / PDF</button>
-      <WriteOnly><Link className="btn" href={'/admin/receipts/new?bill='+encodeURIComponent(bill.doc_no)+bill.snapshot.items.map(i=>'&sale='+i.sale_id).join('')}>ออกใบเสร็จ</Link></WriteOnly>
+      <WriteOnly><Link className="btn" href={'/admin/receipts/new?bill='+encodeURIComponent(bill.doc_no)+'&billDate='+bill.doc_date+bill.snapshot.items.map(i=>'&sale='+i.sale_id).join('')}>ออกใบเสร็จ</Link></WriteOnly>
     </div>}</div>
     {bill ? <DocPreview id="bl-page"><ReceiptSheet billing r={{...bill.snapshot,...bill}} copy={copy}/></DocPreview> :
     <div className="sale-grid">

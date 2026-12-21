@@ -21,7 +21,8 @@ export default function NewReceipt() {
   const [billing, setBilling] = useState('');
   const [cust, setCust] = useState('');
   const [picked, setPicked] = useState({}); // sale_id -> amount (ข้อความ)
-  const [docDate, setDocDate] = useState(todayISO());
+  const [selectedDate, setDocDate] = useState(null);
+  const [billDate,setBillDate] = useState('');
   const [method, setMethod] = useState('transfer');
   const [bank, setBank] = useState('');
   const [chequeNo, setChequeNo] = useState('');
@@ -58,6 +59,7 @@ export default function NewReceipt() {
       const rows = data.filter(r => ids.includes(r.id));
       if (rows.length) {
         setBillIds(ids);
+        setBillDate(params.get('billDate') || '');
         setBilling(params.get('bill'));
         setCust(custKey(rows[0]));
         setPicked(Object.fromEntries(rows.map(r => [r.id, left(r).toFixed(2)])));
@@ -71,6 +73,7 @@ export default function NewReceipt() {
 
   function pickCustomer(k) {
     setBilling('');
+    setDocDate(null);
     setMonth('');
     setCust(k);
     const list = (data || []).filter((r) => custKey(r) === k);
@@ -85,6 +88,10 @@ export default function NewReceipt() {
   }
 
   const chosen = invoices.filter((r) => picked[r.id] !== undefined);
+  const earliest = chosen.reduce((d,r)=>r.doc_date>d?r.doc_date:d,billing?billDate:'');
+  const docDate = selectedDate ?? (earliest>todayISO()?earliest:todayISO());
+  const advance = docDate>todayISO();
+  const warning = advance && <p className="wide" role="alert">ใบเสร็จล่วงหน้า {slashDate(docDate)} · การยืนยันจะบันทึกรับเงินและตัดยอดค้างทันที โปรดยืนยันเมื่อได้รับเงินแล้วเท่านั้น</p>;
   const amount = chosen.reduce((a, r) => a + satang(picked[r.id]), 0);
   const base = chosen.reduce((a, r) => a + (Number(r.total) > 0 ? Math.round((satang(picked[r.id]) * Number(r.subtotal)) / Number(r.total)) : 0), 0);
   const wht = Math.round((base * whtPct) / 100);
@@ -108,7 +115,7 @@ export default function NewReceipt() {
       const r = await api('/api/admin/receipts', {
         method: 'POST',
         body: {
-          billing_no: billing, doc_date: docDate, method, bank, cheque_no: chequeNo, cheque_date: chequeDate, wht_pct: whtPct, note,
+          billing_no: billing, doc_date: docDate, confirm_advance: advance, method, bank, cheque_no: chequeNo, cheque_date: chequeDate, wht_pct: whtPct, note,
           lines: chosen.map((r) => ({ sale_id: r.id, amount: Number(String(picked[r.id]).replace(/,/g, '')) })),
         },
       });
@@ -175,7 +182,8 @@ export default function NewReceipt() {
             <section className="card">
               <h2 className="card-title">การชำระเงิน</h2>
               <div className="form-grid">
-                <Field label="วันที่รับเงิน *"><input type="date" required value={docDate} max={todayISO()} onChange={(e) => setDocDate(e.target.value)} /></Field>
+                <Field label="วันที่รับเงิน *"><input type="date" required value={docDate} min={earliest || undefined} onChange={(e) => setDocDate(e.target.value)} /></Field>
+                {docDate<earliest ? <p className="wide">วันที่รับเงินต้องตั้งแต่ {slashDate(earliest)} <button type="button" className="btn outline" onClick={()=>setDocDate(null)}>ใช้วันที่แนะนำ</button></p> : warning}
                 <Field label="ชำระโดย">
                   <div className="seg" role="tablist">
                     {METHODS.map(([k, v]) => <button key={k} type="button" aria-selected={method === k} onClick={() => setMethod(k)}>{v}</button>)}
@@ -206,7 +214,8 @@ export default function NewReceipt() {
         )}
       </Loading>
       {review && (
-        <ReviewDialog title="ทวนใบเสร็จรับเงิน" action="ยืนยันออกใบเสร็จ" busy={busy} onBack={() => setReview(false)} onConfirm={save}>
+        <ReviewDialog title="ทวนใบเสร็จรับเงิน" action={advance?"ยืนยันรับเงินและออกใบเสร็จล่วงหน้า":"ยืนยันออกใบเสร็จ"} busy={busy} onBack={() => setReview(false)} onConfirm={save}>
+          {warning}
           <b>{chosen[0]?.cust_name}</b> · {slashDate(docDate)}
           <p>{METHODS.find(([key]) => key === method)?.[1]} {method !== 'cash' && bank}
             {method === 'cheque' && ' · ' + chequeNo + ' ' + slashDate(chequeDate)}</p>
