@@ -9,6 +9,7 @@ export const DOC_TABS = [
   { key: 'quote', label: 'ใบเสนอราคา', icon: 'doc', href: '/admin/sales' },
   { key: 'invoice', label: 'ใบกำกับภาษี', icon: 'doc', href: '/admin/sales?type=invoice' },
   { key: 'cert', label: 'ใบ Cer', icon: 'cert', href: '/admin/certs' },
+  { key: 'billing', label: 'ใบวางบิล', icon: 'doc', href: '/admin/receipts/billing' },
   { key: 'receipt', label: 'ใบเสร็จ', icon: 'receipt', href: '/admin/receipts' },
 ];
 

@@ -15,7 +15,7 @@ export const POST = adminRoute(async (req, ctx, user) => {
     // ล้างตารางเอกสารทั้งหมด + รีเซ็ตเลข id ภายในกลับไปเริ่มที่ 1 (RESTART IDENTITY)
     // ทุกตารางที่อ้างอิง sales/receipts อยู่ในรายการนี้ครบ จึงไม่ต้องใช้ CASCADE
     // เก็บไว้: ลูกค้า สินค้า ผู้ใช้ · ประวัติ (audit_log) เริ่มนับใหม่ตั้งแต่บรรทัด "ล้างข้อมูลทดสอบ"
-    await q('TRUNCATE leads, stock_moves, certificates, receipt_items, receipts, sale_items, sales, doc_seq, audit_log RESTART IDENTITY');
+    await q('TRUNCATE leads, stock_moves, certificates, receipt_items, receipts, billings, sale_items, sales, doc_seq, audit_log RESTART IDENTITY');
     if (b.zeroStock) await q('UPDATE items SET qty = 0');
     return { docs };
   });

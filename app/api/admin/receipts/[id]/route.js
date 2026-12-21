@@ -10,7 +10,12 @@ export const GET = adminRoute(async (req, ctx) => {
   const [r] = await query('SELECT * FROM receipts WHERE id=$1', [id]);
   if (!r) throw new HttpError(404, 'ไม่พบใบเสร็จ');
   const items = await query(
-    `SELECT ri.id, ri.sale_id, ri.amount, s.doc_no, s.doc_date, s.total, s.vat_rate,
+    `SELECT ri.id, ri.sale_id, ri.amount, s.doc_no, s.doc_date, s.total, s.vat_rate, s.subtotal, s.discount, s.payment_term,
+            (SELECT code FROM customers WHERE id=s.customer_id) AS code,
+            (SELECT json_agg(p ORDER BY p.id) FROM (
+               SELECT si.*, i.sku FROM sale_items si LEFT JOIN items i ON i.id=si.item_id
+               WHERE si.sale_id=s.id
+            ) p) AS products,
             q.id AS quote_id, q.doc_no AS quote_doc_no, q.po_no AS po_no
        FROM receipt_items ri JOIN sales s ON s.id = ri.sale_id
        LEFT JOIN sales q ON q.id = s.ref_id

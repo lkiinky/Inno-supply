@@ -9,7 +9,7 @@ import ReceiptSheet from '@/components/admin/ReceiptSheet';
 import DocPreview, { printDoc } from '@/components/admin/DocPreview';
 import DocNav from '@/components/admin/DocNav';
 import Icon from '@/components/admin/Icon';
-import { when } from '@/lib/format';
+import { when, thaiMonth } from '@/lib/format';
 
 function VoidForm({ r, onDone, onClose }) {
   const { api } = useAdmin();
@@ -62,9 +62,21 @@ export default function ReceiptDetail() {
                 <h1>{r.doc_no} {r.status === 'void' && <span className="tag void">ยกเลิกแล้ว</span>}</h1>
                 {r.status === 'void' && <p className="muted">เหตุผล: {r.void_reason}</p>}
                 {r.created_by_name && <p className="muted">ออกโดย {r.created_by_name} · {when(r.created_at)}</p>}
-                <p className="muted">รับชำระ: {r.items.map((it, i) => (
-                  <span key={it.id}>{i > 0 && ', '}<Link className="docref" href={'/admin/sales/' + it.sale_id}>{it.doc_no}</Link>{it.po_no ? ` · PO ${it.po_no}` : ''}{it.quote_id ? <> · ใบเสนอราคา <Link className="docref" href={'/admin/sales/' + it.quote_id}>{it.quote_doc_no}</Link></> : ''}</span>
-                ))}</p>
+                <details className="muted">
+                  <summary style={{cursor:'pointer'}}>รับชำระ {r.items.length} ใบกำกับ {r.billing_no && ' · '+r.billing_no}</summary>
+                  {Object.values(r.items.reduce((groups,it)=>{
+                    const key = JSON.stringify([it.doc_date.slice(0,7),it.quote_id,it.po_no]);
+                    (groups[key] ||= []).push(it);
+                    return groups;
+                  },{})).map(group=>{
+                    const first = group[0];
+                    return <div key={first.id} style={{marginTop:8}}>
+                      <b>{thaiMonth(first.doc_date.slice(0,7))}</b> · {first.po_no && 'PO '+first.po_no+' '}
+                      {first.quote_id && <>ใบเสนอราคา <Link className="docref" href={'/admin/sales/'+first.quote_id}>{first.quote_doc_no}</Link></>}
+                      <div>{group.map(it=><Link style={{display:'inline-block',marginRight:12}} key={it.id} className="docref" href={'/admin/sales/'+it.sale_id}>{it.doc_no}</Link>)}</div>
+                    </div>;
+                  })}
+                </details>
               </div>
               <div className="adm-head-actions">
                 <div className="seg" role="tablist" aria-label="ฉบับ">

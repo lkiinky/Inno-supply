@@ -324,7 +324,7 @@ a.kpi:hover{border-color:var(--green2)}
 }
 @media print{.doc-wrap{transform:none!important;width:auto!important;margin:0!important;padding:0!important}}
 /* แท็บเอกสารขาย 4 ขั้น (PO ยุบเข้าหน้าใบเสนอราคาแล้ว) */
-.doc-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;background:#eef2ec;border-radius:14px;padding:5px;margin:0 0 18px}
+.doc-tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;background:#eef2ec;border-radius:14px;padding:5px;margin:0 0 18px}
 .doc-tabs a,.doc-tabs button{font:inherit;display:flex;align-items:center;justify-content:center;gap:7px;padding:10px 8px;border:0;border-radius:10px;background:none;color:var(--muted);font-weight:700;cursor:pointer;text-align:center;line-height:1.25}
 .doc-tabs a:hover,.doc-tabs button:hover{color:var(--green)}
 .doc-tabs .on{background:#fff;color:var(--green);box-shadow:0 1px 3px #0001}
@@ -558,3 +558,25 @@ a.kpi:hover{border-color:var(--green2)}
   .adm-nav .adm-me .account-name{max-width:16vw}
 }
 @media(max-width:370px){.adm-nav .adm-me .account-name{display:none}}
+.doc.rs{display:flex;flex-direction:column;padding:13mm 8mm 10mm;font-size:12px;line-height:1.5;color:#111;overflow-wrap:anywhere}
+.rs header{display:grid;grid-template-columns:auto 1fr 36mm;align-items:center;gap:10px;margin:0 0 10mm}
+.rs header strong{font-size:21px}
+.rs header .c{font-size:16px}
+.rs header img{filter:grayscale(1)}
+.rs-info,.rs-sum,.rs-sign{display:grid;grid-template-columns:59% 41%;border:1px solid}
+.rs-info{line-height:1.9}
+.rs-info>div,.rs-sum>div,.rs-sign>div,.rs-ack,.rs-bottom{padding:5px}
+.rs-info>div+div,.rs-sign>div+div{border-left:1px solid}
+.rs-ack,.rs-bottom{border:1px solid}
+.rs table{table-layout:fixed;font-size:11.5px}
+.rs th,.rs td{border:1px solid #333;padding:3px;font-weight:400;line-height:1.5}
+.rs th{text-align:center}
+.rs .rs-lines td{border:none;vertical-align:top;padding:4px 2px}
+.rs footer{margin-top:auto;background:white;color:#111;padding:0}
+.rs-sum table{table-layout:auto}
+.rs-sum td:first-child{border-bottom:none;border-top:none}
+.rs-sign{grid-template-columns:27% 33% 18% 22%;min-height:34mm;font-size:11px}
+.rs-sign>div{display:flex;flex-direction:column;text-align:center}
+.rs-sign>div:first-child{display:block;text-align:left}
+.rs hr{border:0;border-top:1px solid}
+.rs-bottom{font-size:13px;line-height:2}

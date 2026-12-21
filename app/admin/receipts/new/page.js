@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useAdmin } from '@/components/admin/AdminShell';
 import { useApi, Loading, Msg, PageHead, Field } from '@/components/admin/ui';
 import Icon from '@/components/admin/Icon';
-import { baht, todayISO } from '@/lib/format';
+import { baht, thaiMonth, todayISO } from '@/lib/format';
 import { dueDate, slashDate } from '@/lib/docs';
 
 const METHODS = [['transfer', 'โอนเงิน'], ['cash', 'เงินสด'], ['cheque', 'เช็ค']];
@@ -18,6 +18,7 @@ export default function NewReceipt() {
   const router = useRouter();
   const { api } = useAdmin();
   const { data, error, loading } = useApi('/api/admin/receipts/unpaid');
+  const [billing, setBilling] = useState('');
   const [cust, setCust] = useState('');
   const [picked, setPicked] = useState({}); // sale_id -> amount (ข้อความ)
   const [docDate, setDocDate] = useState(todayISO());
@@ -43,17 +44,34 @@ export default function NewReceipt() {
     }
     return [...m.values()];
   }, [data]);
-  const invoices = (data || []).filter((r) => custKey(r) === cust);
+  const [month,setMonth] = useState('');
+  const [billIds,setBillIds] = useState([]);
+  const available = (data || []).filter(r => custKey(r) === cust && (!billing || billIds.includes(r.id)));
+  const invoices = available.filter(r => r.doc_date.startsWith(month));
 
   // ?invoice=ID = เปิดจากหน้าใบกำกับ: เลือกลูกค้าและติ๊กใบนั้นให้
   useEffect(() => {
     if (!data) return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('bill')) {
+      const ids = params.getAll('sale').map(Number);
+      const rows = data.filter(r => ids.includes(r.id));
+      if (rows.length) {
+        setBillIds(ids);
+        setBilling(params.get('bill'));
+        setCust(custKey(rows[0]));
+        setPicked(Object.fromEntries(rows.map(r => [r.id, left(r).toFixed(2)])));
+      }
+      return;
+    }
     const id = Number(new URLSearchParams(window.location.search).get('invoice'));
     const inv = data.find((r) => r.id === id);
     if (inv) { setCust(custKey(inv)); setPicked({ [inv.id]: String(left(inv)) }); }
   }, [data]);
 
   function pickCustomer(k) {
+    setBilling('');
+    setMonth('');
     setCust(k);
     const list = (data || []).filter((r) => custKey(r) === k);
     setPicked(list.length === 1 ? { [list[0].id]: String(left(list[0])) } : {});
@@ -90,7 +108,7 @@ export default function NewReceipt() {
       const r = await api('/api/admin/receipts', {
         method: 'POST',
         body: {
-          doc_date: docDate, method, bank, cheque_no: chequeNo, cheque_date: chequeDate, wht_pct: whtPct, note,
+          billing_no: billing, doc_date: docDate, method, bank, cheque_no: chequeNo, cheque_date: chequeDate, wht_pct: whtPct, note,
           lines: chosen.map((r) => ({ sale_id: r.id, amount: Number(String(picked[r.id]).replace(/,/g, '')) })),
         },
       });
@@ -104,6 +122,7 @@ export default function NewReceipt() {
 
   return (
     <form onSubmit={submit}>
+      {billing && <p>อ้างอิงใบวางบิล {billing} · เลือกเฉพาะใบกำกับในบิลนี้</p>}
       <PageHead title="ออกใบเสร็จรับเงิน" sub="เลือกลูกค้า แล้วติ๊กใบกำกับที่ลูกค้าจ่าย — แก้ยอดได้ถ้าจ่ายไม่เต็ม" />
       <Loading error={error} loading={loading}>
         {!customers.length ? (
@@ -118,6 +137,16 @@ export default function NewReceipt() {
                   {customers.map((c) => <option key={c.key} value={c.key}>{c.name}{c.branch && c.branch !== 'สำนักงานใหญ่' ? ` (${/^\d+$/.test(c.branch) ? 'สาขา ' + c.branch : c.branch})` : ''} · ค้าง {c.count} ใบ ฿{baht(c.owed)}</option>)}
                 </select>
               </Field>
+              {cust && <Field label="เดือนที่ออกใบกำกับ" wide>
+                <select value={month} onChange={e=>{
+                  const m=e.target.value;
+                  setMonth(m);
+                  setPicked(Object.fromEntries(available.filter(r=>m && r.doc_date.startsWith(m)).map(r=>[r.id,left(r).toFixed(2)])));
+                }}>
+                  <option value="">ทุกเดือน · เลือกเอง</option>
+                  {[...new Set(available.map(r=>r.doc_date.slice(0,7)))].sort().reverse().map(m=><option key={m} value={m}>{thaiMonth(m)} · เลือกทั้งเดือน</option>)}
+                </select>
+              </Field>}
               {cust && (
                 <div className="rc-inv" role="group" aria-label="ใบกำกับค้างชำระ">
                   {invoices.map((r) => {
