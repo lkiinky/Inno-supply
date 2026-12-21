@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { useState } from 'react';
 import { downloadFile } from '@/components/admin/AdminShell';
 import Icon from '@/components/admin/Icon';
@@ -39,7 +40,8 @@ export default function ReportPage() {
   return (
     <>
       <PageHead title="รายงานยอดขาย" sub="สรุปรายเดือนสำหรับทำภาษีขาย (ภ.พ.30) และส่งให้ฝ่ายบัญชี">
-        <button className="btn" onClick={downloadCsv}><Icon name="download" /> รายงานภาษีขาย (Excel)</button>
+        <Link className="btn" href={`/admin/report/tax?month=${month}`}><Icon name="print" /> พิมพ์รายงานภาษีขาย</Link>
+        <button className="btn outline" onClick={downloadCsv}><Icon name="download" /> Excel</button>
       </PageHead>
       <div className="toolbar">
         <MonthPicker value={month} onChange={setMonth} />

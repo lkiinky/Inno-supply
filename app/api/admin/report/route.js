@@ -62,5 +62,9 @@ export const GET = adminRoute(async (req) => {
        FROM sale_items si JOIN sales s ON s.id = si.sale_id
       WHERE s.doc_type='invoice' AND s.doc_date >= $1 AND s.doc_date < $2 AND s.status='active'
       GROUP BY si.name, si.unit ORDER BY SUM(si.amount) DESC`, [from, to]);
-  return json({ month: ym, totals, byCustomer, bySeller, byItem });
+  // รายการใบกำกับภาษีสำหรับพิมพ์ "รายงานภาษีขาย" (เฉพาะใบกำกับที่มี VAT · รวมใบยกเลิกไว้เพื่อคงลำดับเลขที่)
+  const invoices = await query(
+    `SELECT doc_date, doc_no, cust_name, cust_tax_id, cust_branch, subtotal, vat, status
+       FROM sales WHERE doc_type='invoice' AND vat_rate > 0 AND doc_date >= $1 AND doc_date < $2 ORDER BY doc_no`, [from, to]);
+  return json({ month: ym, totals, byCustomer, bySeller, byItem, invoices });
 });
