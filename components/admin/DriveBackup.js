@@ -76,24 +76,31 @@ export default function DriveBackup(){
       setPub(publicKey);setKey(priv);
     }catch{fail('ไฟล์กุญแจไม่ถูกต้อง')}
   }
-  return <section className="card" style={{marginTop:18}}>
-    <h2 className="card-title">สำรองข้อมูลไป Google Drive</h2>
-    {error || (!s?'กำลังตรวจสอบ…':<>
-      <b>{s.connected?'เชื่อมต่อแล้ว · '+s.email:s.ready?'รอเชื่อมบัญชีบริษัท':'รอตั้งค่าเซิร์ฟเวอร์'}</b>
-      <p>สำรองอัตโนมัติ · {s.auto?'เปิด':'ปิด'} · ทุกวันช่วง 22 น. เวลาไทย</p>
-      <p className="muted">ไฟล์เข้ารหัสรวมสินค้า ลูกค้า เอกสารขาย สต็อกและคำขอราคา ไม่รวมบัญชีผู้ใช้ การตั้งค่า และประวัติการเข้าระบบ เก็บไฟล์เดิมไว้จนกว่าจะจัดการเองใน Drive</p>
+  return <>
+    <section className="card pref-drive">
+      <div className="pref-cover">
+        <svg width="44" height="40" viewBox="0 0 44 40" aria-hidden="true">
+          <path fill="#16a36b" d="M0 27 15 1h14L7 39Z"/>
+          <path fill="#f7b928" d="M15 1h14l15 26H30Z"/>
+          <path fill="#4487ed" d="M14 27h30l-7 12H7Z"/>
+        </svg>
+        <div><h2>Google Drive</h2><span>สำรองข้อมูลบนคลาวด์</span></div>
+      </div>
+      {error || (!s?'กำลังตรวจสอบ…':<>
+      <dl>
+        <div><dt>การเชื่อมต่อ</dt><dd className={'pref-state '+(s.connected?'connected':'')}>{s.connected?'เชื่อมต่อแล้ว · '+s.email:s.ready?'รอเชื่อมบัญชี':'รอตั้งค่าเซิร์ฟเวอร์'}</dd></div>
+        <div><dt>สำรองอัตโนมัติ</dt><dd>{s.auto?'เปิด':'ปิด'}</dd></div>
+        <div><dt>กำหนดเวลา</dt><dd>ทุกวันช่วง 22 น. (ไทย)</dd></div>
+      </dl>
+      <p>ไฟล์เข้ารหัสรวมสินค้า ลูกค้า เอกสารขาย สต็อก และคำขอราคา เก็บไฟล์เดิมไว้จนกว่าจะลบเองใน Drive</p>
+      <p>ไม่รวมบัญชีผู้ใช้ การตั้งค่า และประวัติการเข้าระบบ</p>
       {s.last && <p>สำเร็จล่าสุด {new Date(s.last.at).toLocaleString('th-TH',{timeZone:'Asia/Bangkok'})} · <a className="docref" href={'https://drive.google.com/open?id='+encodeURIComponent(s.last.id)} target="_blank" rel="noreferrer">เปิดไฟล์</a></p>}
       {s.error && <p role="alert">{s.error}</p>}
       {!s.ready && <details><summary style={{cursor:'pointer'}}>สิ่งที่ต้องตั้งค่าก่อนใช้งาน</summary>
         <p>เปิด Google Drive API และสร้าง OAuth Client แบบ Web application ในโปรเจกต์ของบริษัท กำหนด Redirect URI เป็น https://www.innosupply.co/admin/settings</p>
         <p>ตั้งค่า GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, DRIVE_TOKEN_KEY (สุ่มเลขฐานสิบหก 64 ตัว) และ CRON_SECRET (ค่าสุ่มแยก) ใน Vercel Production แล้ว Deploy ใหม่ ห้ามส่งรหัสลับในแชต</p>
       </details>}
-      {isSuper?<><hr/>
-        <h3>กุญแจกู้คืน</h3>
-        <p>สร้างครั้งแรกที่เครื่องเจ้าของบริษัท แล้วเลือกไฟล์เดิมกลับมาตรวจสอบ เก็บแยกจาก Drive หากกุญแจหายจะเปิดไฟล์สำรองเดิมไม่ได้</p>
-        {!s.connected && <button className="btn outline" disabled={!s.ready||busy} onClick={()=>generate().catch(()=>fail('สร้างกุญแจไม่สำเร็จ'))}>สร้างและเก็บกุญแจใหม่</button>}
-        <p><label>เลือกกุญแจบนเครื่องนี้ <input type="file" accept=".json" onChange={e=>readKey(e.target.files[0])}/></label></p>
-        {key && <p>ตรวจสอบกุญแจแล้ว · <label>เลือกไฟล์ .innobackup เพื่อถอดรหัสเป็น JSON บนเครื่อง <input type="file" accept=".innobackup" onChange={e=>e.target.files[0] && restore(e.target.files[0],key).catch(()=>fail('เปิดไฟล์ไม่ได้ ตรวจสอบกุญแจและไฟล์สำรอง'))}/></label></p>}
+      {isSuper?<>
         <div style={{display:'grid',gap:10}}>
           {!s.connected?<button className="btn" disabled={!s.ready||!pub||busy} onClick={start}>เชื่อม Google Drive ของบริษัท</button>:
             ['backup','check',s.auto?'disable':'enable','disconnect'].map(a=><button key={a} className={'btn '+(a==='backup'?'':'outline')} disabled={busy||!s.ready} onClick={()=>a==='disconnect'?setReview(true):run(a)}>{actions[a]}</button>)}
@@ -102,5 +109,15 @@ export default function DriveBackup(){
       </>:<p>เฉพาะ Super Admin จัดการการเชื่อมต่อและกุญแจได้</p>}
     </>)}
     <Msg msg={msg}/>
-  </section>;
+    </section>
+    {isSuper && s && <section className="card pref-key">
+        <h2><span className="pref-icon"><svg viewBox="0 0 24 24" width="21" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"><path d="M14 14a6 6 0 1 0-4-4L3 17v4h4v-3h3v-2z"/><circle cx="16" cy="8" r="1"/></svg></span>กุญแจกู้คืน</h2>
+        <p>สร้างครั้งแรกบนเครื่องเจ้าของบริษัท แล้วเลือกไฟล์เพื่อตรวจสอบ เก็บกุญแจแยกจาก Drive หากทำหายจะเปิดไฟล์เดิมไม่ได้</p>
+                {!s.connected && <button className="btn outline" disabled={!s.ready||busy} onClick={()=>generate().catch(()=>fail('สร้างกุญแจไม่สำเร็จ'))}>สร้างและเก็บกุญแจใหม่</button>}
+        <p><label>เลือกกุญแจบนเครื่องนี้ <input type="file" accept=".json" onChange={e=>readKey(e.target.files[0])}/></label></p>
+        {key && <p>ตรวจสอบกุญแจแล้ว · <label>เลือกไฟล์ .innobackup เพื่อถอดรหัสเป็น JSON บนเครื่อง <input type="file" accept=".innobackup" onChange={e=>e.target.files[0] && restore(e.target.files[0],key).catch(()=>fail('เปิดไฟล์ไม่ได้ ตรวจสอบกุญแจและไฟล์สำรอง'))}/></label></p>}
+
+        {msg?.kind==='err' && <Msg msg={msg}/>}
+    </section>}
+  </>;
 }

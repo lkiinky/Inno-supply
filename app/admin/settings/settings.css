@@ -1,0 +1,50 @@
+.prefs{--pref-ink:#172f2b;--pref-faint:#e0e9e6;--pref-green:#11543f;max-width:1100px;margin:0 auto;padding:4px 0 32px;color:var(--pref-ink)}
+.prefs [hidden]{display:none!important}
+.prefs .adm-head{margin-bottom:18px}
+.prefs .pref-switch{display:inline-flex;gap:4px;border:1px solid #e0e8e6;background:#edf2f1;padding:4px;border-radius:14px;margin-bottom:22px}
+.pref-switch button{display:flex;gap:8px;align-items:center;justify-content:center;color:#526861;background:transparent;padding:10px 21px;border:0;border-radius:10px;font:inherit;font-weight:600;cursor:pointer}
+.pref-switch button:hover{background:#fff9}
+.pref-switch button[aria-pressed=true]{background:#fff;color:var(--pref-green);box-shadow:0 2px 6px #183c3217}
+.prefs .pref-grid{display:grid;grid-template-columns:minmax(0,1.14fr) minmax(0,1fr);gap:20px;align-items:start}
+.prefs section.card{min-width:0;margin:0;padding:24px 26px;border:1px solid var(--pref-faint);border-radius:20px;box-shadow:0 5px 18px #1f443609;background:white;overflow-wrap:anywhere}
+.prefs .pref-drive{grid-row:1/3;grid-column:1}
+.prefs .local-copy{grid-column:2;grid-row:1}
+.prefs .pref-key{grid-column:2;grid-row:2}
+.prefs .card h2{display:flex;align-items:center;gap:12px;font-size:1.15rem;letter-spacing:-.015em;line-height:1.4;margin:0;color:var(--pref-ink)}
+.prefs .card p{font-size:.94rem;line-height:1.65;color:#536761;margin:12px 0 16px}
+.prefs .card .btn{border-radius:11px;min-height:44px;font-size:.94rem;white-space:normal;line-height:1.5;padding:10px 16px}
+.prefs .pref-grid .btn{width:100%}
+.prefs .card .btn:disabled{background:#eff3f2;color:#61736e;border:1px solid #e1e8e5;opacity:1;cursor:not-allowed}
+.prefs .pref-icon{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:12px;background:#e6f5ee;color:#12664a}
+.prefs .pref-icon .ico{width:21px;height:21px}
+.prefs .pref-key .pref-icon{background:#fff3dc;color:#996116}
+.prefs .pref-cover{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;gap:16px;padding:28px 26px;background:linear-gradient(110deg,#103e33,#17634d);color:#ddf3e9;margin:-24px -26px 8px;border-radius:19px 19px 0 0;font-size:.91rem}
+.prefs .pref-cover:after{content:'';position:absolute;right:-62px;top:-80px;width:220px;height:220px;border-radius:50%;box-shadow:0 0 0 25px #ffffff09,0 0 0 50px #ffffff09,0 0 0 75px #ffffff09;border:1px solid #ffffff24;z-index:-1}
+.prefs .pref-cover svg{background:white;padding:10px;width:54px;height:54px;box-sizing:border-box;border-radius:15px}
+.prefs .pref-cover h2{color:white;font-size:1.35rem;margin-bottom:2px}
+.prefs dl{margin:0 0 18px}
+.prefs dl>div{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;min-height:56px;border-bottom:1px solid #e9eeec;padding:12px 0;font-size:.95rem}
+.prefs dt{color:#526861}
+.prefs dd{font-weight:600;margin:0}
+.prefs .pref-state{display:flex;align-items:center;gap:7px;color:#885410;background:#fff3db;padding:5px 11px;border-radius:24px;font-size:.84rem}
+.prefs .pref-state:before{content:'';width:7px;height:7px;border-radius:50%;background:currentColor}
+.prefs .connected{color:#0d674b;background:#def6ec}
+.prefs details{background:#f4f8f7;border-radius:12px;padding:14px 16px;margin:18px 0}
+.prefs summary{font-weight:600;color:#195340}
+.prefs .pref-key p:last-of-type{margin-bottom:0}
+.prefs .pref-key label{display:block;font-weight:600;color:#344842}
+.prefs .pref-key input[type=file]{display:block;width:100%;max-width:100%;margin-top:6px;padding:8px;border:1px dashed #b8cec6;background:#f8fbfa;border-radius:11px;color:#657670;font-size:.85rem}
+.prefs input::file-selector-button{border:1px solid #d7e4de;padding:7px 11px;border-radius:8px;background:white;color:#155140;font:inherit;cursor:pointer;margin-right:10px}
+.prefs .sig-preview{border:1px dashed #afcbc1;background:#f6faf8;min-height:145px;text-align:center}
+.prefs .sig-preview img{background:repeating-conic-gradient(#f4f6f2 0 25%,white 0 50%) 0 0/16px 16px}
+.prefs .pref-sign .modal-actions{border-top:1px solid var(--pref-faint);padding-top:18px}
+@media(max-width:850px){
+ .prefs .pref-grid{display:flex;flex-direction:column;gap:16px}
+ .prefs section.card{width:100%;padding:18px}
+ .prefs .pref-cover{margin:-18px -18px 6px;padding:22px 18px}
+ .prefs .local-copy{order:1}
+ .prefs .pref-key{order:2}
+ .prefs .pref-switch{display:flex;margin-bottom:16px}
+ .pref-switch button{flex:1;font-size:.9rem;padding:10px 4px;gap:5px}
+ .prefs dl>div{font-size:.9rem}
+}
